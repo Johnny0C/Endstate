@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1f4e79" />
+    <link rel="icon" href="icon-192.png" />
+    <title>NATO Operational Sketch Tool (spike)</title>
+  </head>
+  <body>
+    <main>
+      <h1>Offline spike</h1>
+      <p>Version <span id="version"></span>. Online: <span id="online"></span>. Service worker: <span id="sw">none</span>.</p>
+      <div id="symbol"></div>
+      <p id="saved"></p>
+      <p id="update" hidden>A new version is available. <button id="reload">Reload</button></p>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

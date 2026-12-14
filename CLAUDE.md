@@ -17,7 +17,7 @@ Read this file first in every session.
 - Spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.
   - (b) DONE. Vector PDF export: exact page sizes for ISO 216 and custom sizes, fonts embedded.
-  - (c) PWA offline install: service worker, install prompt, works with the network off.
+  - (c) DONE. Offline PWA: works offline and is installable, from a host or from the zip launcher; use hash routes.
   - (d) SVG scene performance with 2,000+ objects (pan, zoom, select, move).
 
 ## 3. Decisions (owner-approved) and amendments to the master prompt
