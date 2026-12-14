@@ -1,5 +1,4 @@
-// A white page at the paper's true aspect ratio, in mm units. Used in the new-project dialog and
-// on the project page until the sheet itself is drawn (stage 2.4).
+// A white page at the paper's true aspect ratio, in mm units: the new-project dialog's preview.
 import { t } from '../i18n/t';
 import type { LayoutNode, SheetTemplate } from '../model/template';
 

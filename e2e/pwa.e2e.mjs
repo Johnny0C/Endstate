@@ -69,6 +69,22 @@ function stopServer(proc) {
 const appVersion = (page) =>
   page.getAttribute('.app', 'data-app-version', { timeout: 10000 }).catch(() => null);
 
+/** Back to the start screen through the workspace's Project menu. */
+async function backToProjects(page) {
+  await page.getByRole('button', { name: /^Project/ }).click();
+  await page.getByRole('menuitem', { name: 'Back to projects' }).click();
+  await page.waitForSelector('[data-testid="project-list"]', { timeout: 8000 });
+}
+
+/** Height in mm of a sheet block on screen, from its pixel height and the sheet's px-per-mm. */
+const blockHeightMm = (page, id) =>
+  page.evaluate((blockId) => {
+    const sheet = document.querySelector('[data-testid="paper"]');
+    const block = document.querySelector(`[data-block-id="${blockId}"]`);
+    const pxPerMm = sheet.getBoundingClientRect().width / Number(sheet.dataset.widthMm);
+    return block.getBoundingClientRect().height / pxPerMm;
+  }, id);
+
 async function suite(kind, port) {
   const base = `http://localhost:${port}/`;
   const results = [];
@@ -179,23 +195,26 @@ async function suite(kind, port) {
       await dlg.getByRole('button', { name: 'Create' }).click();
       await page.waitForSelector('.project-page', { timeout: 8000 });
       const shape = await page.evaluate(() => {
-        const svg = document.querySelector('.project-page [data-testid="paper"]');
-        const r = svg?.getBoundingClientRect();
+        const sheet = document.querySelector('.project-page [data-testid="paper"]');
+        const r = sheet?.getBoundingClientRect();
         return {
-          text: document.querySelector('.project-page')?.textContent ?? '',
+          text: document.querySelector('[data-testid="paper-info"]')?.textContent ?? '',
+          blocks: document.querySelectorAll('.project-page [data-block-id]').length,
           w: r?.width ?? 0,
           h: r?.height ?? 1,
         };
       });
       const ratioOk = Math.abs(shape.w / shape.h - c.w / c.h) < 0.01;
       check(
-        `new project ${c.label}: title, paper and page aspect ratio match`,
-        shape.text.includes(c.label) && (await page.getByLabel('Title').inputValue()) === c.title && ratioOk,
-        `${Math.round(shape.w)}×${Math.round(shape.h)} px`,
+        `new project ${c.label}: title, paper, page aspect ratio and sheet blocks match`,
+        shape.text.includes(c.label) &&
+          (await page.getByLabel('Title').inputValue()) === c.title &&
+          ratioOk &&
+          shape.blocks === (c.blank ? 0 : 5),
+        `${Math.round(shape.w)}×${Math.round(shape.h)} px, ${shape.blocks} blocks`,
       );
       created.push(page.url());
-      await page.getByRole('link', { name: 'Back to projects' }).click();
-      await page.waitForSelector('[data-testid="project-list"]', { timeout: 8000 });
+      await backToProjects(page);
     }
     // The rest works on the first project.
     await page.goto(created[0]);
@@ -211,6 +230,48 @@ async function suite(kind, port) {
     await page.getByRole('button', { name: 'Redo' }).click();
     await page.getByRole('button', { name: 'Undo' }).click();
     check('undo and redo step through title changes', afterUndo === 'Oefening Noord');
+
+    // The sheet (stage 2.4): type in Opdracht, drag a divider, undo/redo, persist.
+    const opdracht = page.getByTestId('text-opdracht');
+    await opdracht.click();
+    await page.keyboard.type('Beveilig brug X.');
+    await page.locator('[data-block-id="tijdlijn"]').click(); // leaving the field commits the text
+    const tijdlijnBefore = await blockHeightMm(page, 'tijdlijn');
+    const handle = await page.locator('[data-divider="rows:1"]').boundingBox();
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(handle.x + handle.width / 2, handle.y - 400, { steps: 8 });
+    await page.mouse.up();
+    const tijdlijnDragged = await blockHeightMm(page, 'tijdlijn');
+    check(
+      'a divider drag is clamped at the block minimum (Tijdlijn 8 mm)',
+      Math.abs(tijdlijnDragged - 8) < 0.2 && tijdlijnBefore > 20,
+      `${tijdlijnBefore.toFixed(1)} → ${tijdlijnDragged.toFixed(1)} mm`,
+    );
+    await page.getByRole('button', { name: 'Undo' }).click();
+    const afterUndoDrag = await blockHeightMm(page, 'tijdlijn');
+    await page.getByRole('button', { name: 'Undo' }).click();
+    const textAfterUndo = await opdracht.inputValue();
+    await page.getByRole('button', { name: 'Redo' }).click();
+    await page.getByRole('button', { name: 'Redo' }).click();
+    check(
+      'undo/redo: the whole drag is one step, the text edit another',
+      Math.abs(afterUndoDrag - tijdlijnBefore) < 0.2 &&
+        textAfterUndo === '' &&
+        (await opdracht.inputValue()) === 'Beveilig brug X.' &&
+        Math.abs((await blockHeightMm(page, 'tijdlijn')) - 8) < 0.2,
+    );
+    // Rename a label for this project in Properties (the block is selected by clicking it).
+    await page.locator('[data-block-id="tijdlijn"]').click();
+    const labelField = page.getByTestId('properties').getByLabel('Label "Tijdlijn"');
+    await labelField.fill('Tijdbalk');
+    await labelField.press('Enter');
+    check(
+      'a block label can be renamed in Properties',
+      ((await page.locator('[data-block-id="tijdlijn"] .sheet-label').textContent()) ?? '') === 'Tijdbalk',
+    );
+    // Panels collapse, and the choice is remembered (view state, not in the project).
+    await page.getByRole('button', { name: 'Hide the Project panel' }).click();
     await page.waitForFunction(
       () => document.querySelector('[data-testid="save-status"]')?.textContent === 'Saved in this browser',
       null,
@@ -219,11 +280,20 @@ async function suite(kind, port) {
     await page.reload();
     await page.waitForSelector('.project-page', { timeout: 8000 });
     check(
-      'offline: the project is saved in the browser and survives a reload',
-      (await page.getByLabel('Title').inputValue()) === 'Oefening Noord',
+      'offline: title, text, divider and label survive a reload; Undo history does not',
+      (await page.getByLabel('Title').inputValue()) === 'Oefening Noord' &&
+        (await page.getByTestId('text-opdracht').inputValue()) === 'Beveilig brug X.' &&
+        Math.abs((await blockHeightMm(page, 'tijdlijn')) - 8) < 0.2 &&
+        ((await page.locator('[data-block-id="tijdlijn"] .sheet-label').textContent()) ?? '') ===
+          'Tijdbalk' &&
+        (await page.getByRole('button', { name: 'Undo' }).isDisabled()),
     );
-    await page.getByRole('link', { name: 'Back to projects' }).click();
-    await page.waitForSelector('[data-testid="project-list"]', { timeout: 8000 });
+    check(
+      'a collapsed panel stays collapsed after a reload',
+      await page.getByRole('button', { name: 'Show the Project panel' }).isVisible(),
+    );
+    await page.getByRole('button', { name: 'Show the Project panel' }).click();
+    await backToProjects(page);
     const rows = page.locator('[data-testid="project-list"] tbody tr');
     const row = rows.filter({ hasText: 'Oefening Noord' });
     const rowText = (await row.first().textContent()) ?? '';

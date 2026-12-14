@@ -26,7 +26,13 @@ Read this file first in every session.
   - Sketch frames, the whole-page sketch and opening a sketch full-size are built now.
   - Stage progress: **2.1 DONE.** It covers the scaffold, the shell, the PWA and the zip; 16 unit tests and 24/24 e2e checks pass.
   - **2.2 DONE.** `src/model` (Zod schemas for the whole stored format, integrity rules, template rules, loader with migrations), `src/project` (factory, Immer undo/redo store with gestures, debounced save, start screen, interim project page), `src/storage` (Dexie: projects + sketches tables). 130 unit tests and 36/36 e2e checks pass.
-  - **2.3 DONE.** New-project dialog (`src/project/NewProjectDialog.tsx`, logic in `newProjectForm.ts`), page preview, page outline on the project page. Component tests use jsdom + Testing Library (`// @vitest-environment jsdom`; jsdom has no modal `<dialog>`, so the form is tested on its own). 148 unit/component tests and 42/42 e2e checks pass. **Next: 2.4** (workspace and sheet).
+  - **2.3 DONE.** New-project dialog (`src/project/NewProjectDialog.tsx`, logic in `newProjectForm.ts`), page preview, page outline on the project page. Component tests use jsdom + Testing Library (`// @vitest-environment jsdom`; jsdom has no modal `<dialog>`, so the form is tested on its own). 148 unit/component tests and 42/42 e2e checks pass.
+  - **2.4 DONE.** `src/sheet` (layout engine in mm with `minMm` clamping, sheet edits as recipes, `SheetView`), `src/workspace` (top-bar controls via a portal slot, collapsible panels, Fit/zoom presets, Project menu). 182 unit/component tests and 50/50 e2e checks pass. **Next: 2.5** (frames, page sketch, navigation).
+  - Stage 2.4 notes:
+    - The sheet is HTML positioned in mm (`--mm` = px per mm), not SVG; sketches inside frames will be SVG. Frame x/y are measured from the sketch area's content rectangle (after the 6 mm left-vertical label strip, `contentRect()`).
+    - Frames are already drawn, clipped and selectable, and Properties edits their mm values; adding, moving, resizing with handles, the clipped flag and double-click are 2.5.
+    - Vitest's fs module cache is off (`fsModuleCache: false` in `vite.config.ts`): it went stale and failed every suite with "reading 'config'".
+    - The owner may run a dev server on port 5173; Vite refuses a second one for the same project, so reuse it for screenshots.
   - Stage 2.2 notes:
     - Until 2.4, the project page shows only the editable title, Undo/Redo, the paper and a page outline.
     - Data model §9 amended (decision 19): project-template frames use `sketchIndex`, plus `pageSketchIndex`.

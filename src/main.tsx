@@ -5,6 +5,7 @@ import '@fontsource/roboto/500.css';
 import '@fontsource/roboto/700.css';
 import './shell/tokens.css';
 import './shell/shell.css';
+import './workspace/workspace.css';
 import { App } from './shell/App';
 
 const root = document.getElementById('root');

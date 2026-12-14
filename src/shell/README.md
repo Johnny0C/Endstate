@@ -6,6 +6,11 @@ The application frame around every screen.
 - `router.ts`: hash routes (`#/`, `#/project/:id`, `#/project/:id/sketch/:sketchId`). Hash routes, not
   paths, because only they load offline on any host path and from the zip (spike c, finding 1).
   `parseHash` is pure and unit-tested.
+- `topbarSlot.ts`: a slot in the top bar where a screen puts its own controls with a portal
+  (the workspace's title, Undo/Redo, zoom and Project menu).
+- `CommitField.tsx`: a text field whose edit is one change when the field is left (Enter in a
+  single-line field); Escape restores the old text. Used for every in-place edit.
+- `ConfirmDialog.tsx`: modal yes/no question.
 - `UpdateBanner.tsx`: offers a new version and never applies it unasked (spike c, finding 3).
 - `AboutDialog.tsx`: NATO acknowledgement (decision 9), printing (8) and storage (15) notes.
 - `tokens.css`: every UI colour, size and font as a CSS variable (decision 16). Components use only

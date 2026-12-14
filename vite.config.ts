@@ -47,5 +47,9 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.{ts,tsx}'],
     environment: 'node',
+    // Vitest's file-system module cache (node_modules/.vitest-cache) went stale after new files or
+    // a build, and then every suite failed with "Cannot read properties of undefined (reading
+    // 'config')". The suite is small, so it runs without that cache.
+    fsModuleCache: false,
   },
 });

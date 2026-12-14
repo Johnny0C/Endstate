@@ -13,7 +13,7 @@ Creating, holding and showing a project.
 - `NewProjectDialog.tsx`: wireframe screen 4: title, type, paper (A4, A3, other ISO, Custom),
   orientation (preselected from the template's `suggestedOrientation`), custom width × height with
   per-side messages, printing note, page preview. `newProjectForm.ts` holds its logic, pure.
-- `PaperPreview.tsx`: a white page at the true aspect ratio, optionally with the template's block
-  outlines (by fractions only; the real layout engine is stage 2.4).
-- `ProjectScreen.tsx`: `#/project/:id`: loads and validates; shows a report if the data is refused.
-  Until stage 2.4 it shows the editable title, Undo/Redo, the paper and its page outline.
+- `PaperPreview.tsx`: the dialog's page preview, with the template's block outlines by fractions
+  only (the real layout, with minimum sizes, is `sheet/layout.ts`).
+- `ProjectScreen.tsx`: `#/project/:id`: loads and validates; shows a report if the data is refused,
+  otherwise opens the workspace (`workspace/`).

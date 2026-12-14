@@ -3,16 +3,18 @@ import { hrefFor } from './router';
 
 interface Props {
   onAbout: () => void;
+  /** Receives the element where a screen can put its own controls (see topbarSlot.ts). */
+  slotRef: (el: HTMLDivElement | null) => void;
 }
 
-export function TopBar({ onAbout }: Props) {
+export function TopBar({ onAbout, slotRef }: Props) {
   return (
     <header className="topbar">
       <a className="topbar__brand" href={hrefFor({ name: 'home' })}>
         <img src="./icon.svg" alt="" width={20} height={20} />
         {t('app.name')}
       </a>
-      <div className="topbar__spacer" />
+      <div className="topbar__slot" ref={slotRef} />
       <button type="button" className="btn btn--ghost" onClick={onAbout}>
         {t('menu.about')}
       </button>

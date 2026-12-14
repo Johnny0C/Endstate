@@ -8,7 +8,9 @@ Modules are added as the phases need them (`docs/phase2/plan.md`).
 | `shell/` | App frame, hash router, top bar, About, update prompt, design tokens |
 | `i18n/` | All UI strings (`en.ts`) and the `t()` helper |
 | `model/` | Types and Zod schemas of the stored format, integrity rules, loading, paper, time, ids |
-| `project/` | Project factory, undo/redo store, saving, start screen, project page |
+| `project/` | Project factory, undo/redo store, saving, start screen, loading a project |
+| `sheet/` | Sheet layout engine (mm), sheet edits as store recipes, the sheet view (blocks, labels, dividers) |
+| `workspace/` | The project workspace: top-bar controls, panels, zoom, selection |
 | `storage/` | IndexedDB (Dexie): save, load, list, delete |
 | `templates/` | Built-in sheet templates (the planning sheet JSON and the blank canvas) |
 | `test/` | Test fixtures only |

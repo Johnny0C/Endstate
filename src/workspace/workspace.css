@@ -1,0 +1,408 @@
+/* The project workspace (stage 2.4): panels around the sheet, and the sheet itself.
+   The sheet is paper: white, black ink, sized in mm through --mm (CSS px per mm), set by SheetView. */
+
+.main[data-route='project'] {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* ---- Top-bar controls ---- */
+.ws-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+  margin-left: var(--space-3);
+}
+.ws-toolbar .title-field__input {
+  font-size: var(--font-size-md);
+  font-weight: 500;
+  min-width: 12ch;
+  max-width: 40ch;
+}
+.ws-toolbar__info {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.ws-toolbar__spacer {
+  flex: 1;
+}
+.input--zoom {
+  min-height: 28px;
+  font-size: var(--font-size-sm);
+}
+
+.menu {
+  position: relative;
+}
+.menu__list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-1));
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  padding: var(--space-1);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-dialog);
+}
+.menu__item {
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  color: var(--color-text);
+  text-decoration: none;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+}
+.menu__item:hover,
+.menu__item:focus-visible {
+  background: var(--color-surface-hover);
+}
+
+/* ---- Layout ---- */
+.workspace {
+  --lw: var(--panel-left-width);
+  --rw: var(--panel-right-width);
+  display: grid;
+  height: 100%;
+  grid-template-columns: var(--lw) minmax(0, 1fr) var(--rw);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'left canvas right'
+    'bottom bottom bottom';
+}
+.workspace--left-closed {
+  --lw: var(--panel-collapsed-width);
+}
+.workspace--right-closed {
+  --rw: var(--panel-collapsed-width);
+}
+
+/* ---- Panels ---- */
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  background: var(--color-surface);
+}
+.panel--left {
+  grid-area: left;
+  border-right: 1px solid var(--color-border);
+}
+.panel--right {
+  grid-area: right;
+  border-left: 1px solid var(--color-border);
+}
+.panel--bottom {
+  grid-area: bottom;
+  border-top: 1px solid var(--color-border);
+}
+.panel__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  flex: none;
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: var(--letter-spacing-caps);
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--color-text-muted);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  cursor: pointer;
+}
+.panel__toggle:hover {
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+}
+.panel__toggle-icon {
+  font-size: var(--font-size-md);
+  line-height: 1;
+}
+.panel--right .panel__toggle {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+.panel--collapsed.panel--left .panel__toggle,
+.panel--collapsed.panel--right .panel__toggle {
+  flex-direction: column;
+  justify-content: flex-start;
+  height: 100%;
+  padding: var(--space-2) 0;
+  border-bottom: 0;
+}
+.panel--collapsed.panel--left .panel__toggle-text,
+.panel--collapsed.panel--right .panel__toggle-text {
+  writing-mode: vertical-rl;
+}
+.panel__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-3);
+}
+.panel--bottom .panel__body {
+  height: var(--panel-bottom-height);
+}
+
+.panel-section + .panel-section {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+.panel-section__title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: var(--letter-spacing-caps);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.panel-note {
+  margin: var(--space-1) 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+  color: var(--color-text-faint);
+}
+.panel-line {
+  margin: var(--space-1) 0;
+  font-size: var(--font-size-sm);
+}
+
+.item-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.item-list__row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: var(--radius-sm);
+}
+.item-list__row--selected {
+  background: var(--color-surface-hover);
+}
+.item-list__name {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  color: var(--color-text);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.item-list__tag {
+  margin-left: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+.item-list__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 24px;
+  font-size: var(--font-size-sm);
+}
+.btn--small {
+  min-height: 22px;
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-xs);
+}
+
+.props {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.props--grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.props__field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+.props__field .input {
+  width: 100%;
+}
+
+/* ---- Canvas: the sheet centred, scrollbars when it is larger than the view ---- */
+.ws-canvas {
+  grid-area: canvas;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: var(--color-bg);
+}
+.ws-canvas__stage {
+  margin: auto;
+  padding: 24px; /* = FIT_PADDING_PX in zoom.ts */
+}
+
+/* ---- The sheet (paper) ---- */
+.sheet {
+  --line: max(1px, calc(var(--mm) * 0.35));
+  position: relative;
+  flex: none;
+  background: var(--paper-bg);
+  color: var(--paper-ink);
+  font-family: 'Roboto', sans-serif;
+  line-height: 1.25;
+  box-shadow: 0 2px 16px rgb(0 0 0 / 45%);
+}
+/* The outer border of the area inside the margins; blocks draw their own right and bottom edges,
+   so every line has the same width. */
+.sheet__inner {
+  position: absolute;
+  border-top: var(--line) solid var(--paper-ink);
+  border-left: var(--line) solid var(--paper-ink);
+  pointer-events: none;
+}
+.sheet-block {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-right: var(--line) solid var(--paper-ink);
+  border-bottom: var(--line) solid var(--paper-ink);
+}
+.sheet-block--over-sketch {
+  background: var(--paper-overlay);
+}
+.sheet-block--selected {
+  outline: 2px solid var(--mark-selection);
+  outline-offset: -2px;
+  z-index: 1;
+}
+
+.sheet-label {
+  flex: none;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sheet-label--top {
+  padding: calc(var(--mm) * 1) calc(var(--mm) * 1.5) 0;
+}
+.sheet-label--inline {
+  padding: calc(var(--mm) * 1) 0 0 calc(var(--mm) * 1.5);
+  min-width: calc(var(--mm) * 16);
+}
+.sheet-label--left-vertical {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--strip);
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  text-align: center;
+  border-left: var(--line) solid var(--paper-ink); /* the right edge, after the rotation */
+}
+
+.sheet-fields {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.sheet-field {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.sheet-text {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  margin: 0;
+  padding: calc(var(--mm) * 1) calc(var(--mm) * 1.5);
+  font: inherit;
+  line-height: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  resize: none;
+}
+.sheet-text--beside-strip {
+  margin-left: var(--strip);
+  width: auto;
+}
+.sheet-text:hover {
+  background: rgb(0 0 0 / 3%);
+}
+.sheet-text:focus {
+  background: rgb(29 138 82 / 7%);
+}
+
+.sheet-area {
+  position: absolute;
+  overflow: hidden;
+}
+.sheet-frame {
+  position: absolute;
+  background: var(--paper-bg);
+  border: 1px dashed var(--paper-faint);
+}
+.sheet-frame--selected {
+  outline: 2px solid var(--mark-selection);
+}
+.sheet-frame__name {
+  position: absolute;
+  left: calc(var(--mm) * 1);
+  top: calc(var(--mm) * 0.5);
+  font-size: calc(var(--mm) * 2.5);
+  color: var(--paper-faint);
+}
+
+.sheet-divider {
+  position: absolute;
+  z-index: 2;
+  touch-action: none;
+}
+.sheet-divider--row {
+  width: 8px;
+  margin-left: -4px;
+  cursor: col-resize;
+}
+.sheet-divider--column {
+  height: 8px;
+  margin-top: -4px;
+  cursor: row-resize;
+}
+.sheet-divider:hover,
+.sheet-divider:focus-visible {
+  background: var(--mark-handle);
+  outline: none;
+}

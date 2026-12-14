@@ -1,0 +1,363 @@
+// The workspace's side and bottom panels (wireframe screen 1). Sections that later phases build
+// show a note naming that phase; nothing here is a button that does nothing.
+import { useState, type ReactNode } from 'react';
+import { t } from '../i18n/t';
+import type { Project, Sketch } from '../model/schema';
+import { blocksOf } from '../model/template';
+import type { ProjectStore } from '../project/store';
+import { CommitField } from '../shell/CommitField';
+import { ConfirmDialog } from '../shell/ConfirmDialog';
+import { layoutSheet } from '../sheet/layout';
+import { canDeleteSketch, deleteSketch, renameSketch, setFrameRect, setLabel } from '../sheet/ops';
+import type { Selection } from '../sheet/SheetView';
+import { countLayers, MAX_LAYERS_PER_SKETCH } from '../model/integrity';
+import { CUSTOM_MAX_MM, pageSizeMm } from '../model/paper';
+
+export type PanelSide = 'left' | 'right' | 'bottom';
+
+export function Panel({
+  side,
+  title,
+  collapsed,
+  onToggle,
+  children,
+}: {
+  side: PanelSide;
+  title: string;
+  collapsed: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  const id = `panel-${side}`;
+  return (
+    <aside
+      className={`panel panel--${side} ${collapsed ? 'panel--collapsed' : ''}`}
+      aria-label={title}
+      data-testid={id}
+    >
+      <button
+        type="button"
+        className="panel__toggle"
+        aria-expanded={!collapsed}
+        aria-controls={`${id}-body`}
+        aria-label={t(collapsed ? 'panel.show' : 'panel.hide', { panel: title })}
+        title={t(collapsed ? 'panel.show' : 'panel.hide', { panel: title })}
+        onClick={onToggle}
+      >
+        <span className="panel__toggle-icon" aria-hidden>
+          {toggleIcon(side, collapsed)}
+        </span>
+        <span className="panel__toggle-text">{title}</span>
+      </button>
+      {!collapsed && (
+        <div className="panel__body" id={`${id}-body`}>
+          {children}
+        </div>
+      )}
+    </aside>
+  );
+}
+
+function toggleIcon(side: PanelSide, collapsed: boolean): string {
+  if (side === 'left') return collapsed ? '›' : '‹';
+  if (side === 'right') return collapsed ? '‹' : '›';
+  return collapsed ? '˄' : '˅';
+}
+
+function Section({ title, children, testId }: { title: string; children: ReactNode; testId?: string }) {
+  return (
+    <section className="panel-section" data-testid={testId}>
+      <h3 className="panel-section__title">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function Later({ text }: { text: string }) {
+  return <p className="panel-note">{text}</p>;
+}
+
+// ---- Left: sketches, phases, tasks, symbol library ----
+
+export function LeftPanelBody({
+  project,
+  store,
+  selection,
+  onSelect,
+}: {
+  project: Project;
+  store: ProjectStore;
+  selection: Selection;
+  onSelect: (s: Selection) => void;
+}) {
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [toDelete, setToDelete] = useState<Sketch | null>(null);
+  const selectedSketch = sketchOfSelection(project, selection)?.id;
+  const pageId = project.sheet.pageSketch?.sketchId;
+
+  return (
+    <>
+      <Section title={t('panel.sketches')} testId="sketch-list">
+        {project.sketches.length === 0 ? (
+          <p className="panel-note">{t('panel.sketches.empty')}</p>
+        ) : (
+          <ul className="item-list">
+            {project.sketches.map((s) => (
+              <li
+                key={s.id}
+                className={`item-list__row ${selectedSketch === s.id ? 'item-list__row--selected' : ''}`}
+              >
+                {renaming === s.id ? (
+                  <CommitField
+                    className="input item-list__input"
+                    label={t('panel.sketches.name')}
+                    value={s.name}
+                    allowEmpty={false}
+                    autoFocus
+                    onCommit={(name) => store.commit(renameSketch(s.id, name))}
+                    onDone={() => setRenaming(null)}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    className="item-list__name"
+                    aria-pressed={selectedSketch === s.id}
+                    onClick={() => onSelect({ kind: 'sketch', id: s.id })}
+                    onDoubleClick={() => setRenaming(s.id)}
+                  >
+                    {s.name || t('panel.sketches.unnamed')}
+                    {s.id === pageId && <span className="item-list__tag">{t('panel.sketches.page')}</span>}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--small"
+                  aria-label={t('panel.sketches.renameOne', { name: s.name })}
+                  onClick={() => setRenaming(s.id)}
+                >
+                  {t('panel.sketches.rename')}
+                </button>
+                {canDeleteSketch(project, s.id) && (
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--small"
+                    aria-label={t('panel.sketches.deleteOne', { name: s.name })}
+                    onClick={() => setToDelete(s)}
+                  >
+                    {t('panel.sketches.delete')}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {project.mode === 'planningSheet' && <Later text={t('panel.sketches.addLater')} />}
+      </Section>
+      <Section title={t('panel.phases')}>
+        <Later text={t('panel.later', { phase: 6 })} />
+      </Section>
+      <Section title={t('panel.tasks')}>
+        <Later text={t('panel.later', { phase: 6 })} />
+      </Section>
+      <Section title={t('panel.library')}>
+        <Later text={t('panel.later', { phase: 4 })} />
+      </Section>
+      <ConfirmDialog
+        open={toDelete !== null}
+        title={t('panel.sketches.deleteTitle')}
+        body={t('panel.sketches.deleteBody', { name: toDelete?.name ?? '' })}
+        confirmLabel={t('panel.sketches.delete')}
+        cancelLabel={t('home.delete.cancel')}
+        danger
+        onConfirm={() => {
+          if (toDelete) store.commit(deleteSketch(toDelete.id));
+          setToDelete(null);
+        }}
+        onCancel={() => setToDelete(null)}
+      />
+    </>
+  );
+}
+
+// ---- Right: properties, layers, symbol details ----
+
+/** The sketch a selection is about: the sketch itself, or the sketch a frame shows. */
+export function sketchOfSelection(project: Project, selection: Selection): Sketch | undefined {
+  if (selection?.kind === 'sketch') return project.sketches.find((s) => s.id === selection.id);
+  if (selection?.kind === 'frame') {
+    const f = project.sheet.frames.find((x) => x.id === selection.id);
+    return f && project.sketches.find((s) => s.id === f.sketchId);
+  }
+  return undefined;
+}
+
+const mm = (n: number) => (Math.round(n * 10) / 10).toString();
+
+export function RightPanelBody({
+  project,
+  store,
+  selection,
+}: {
+  project: Project;
+  store: ProjectStore;
+  selection: Selection;
+}) {
+  const sketch = sketchOfSelection(project, selection);
+  return (
+    <>
+      <Section title={t('panel.properties')} testId="properties">
+        <Properties project={project} store={store} selection={selection} />
+      </Section>
+      <Section title={t('panel.layers')} testId="layers">
+        {sketch ? (
+          <>
+            <p className="panel-line">
+              <strong>{sketch.name}</strong>
+            </p>
+            <p className="panel-line" data-testid="layer-count">
+              {t('panel.layers.count', { n: countLayers(sketch.layerTree), max: MAX_LAYERS_PER_SKETCH })}
+            </p>
+            <p className="panel-line">
+              {t('panel.layers.base', { n: sketch.objects.filter((o) => o.layerId === undefined).length })}
+            </p>
+            <Later text={t('panel.layers.addLater')} />
+          </>
+        ) : (
+          <p className="panel-note">{t('panel.layers.none')}</p>
+        )}
+      </Section>
+      <Section title={t('panel.symbol')}>
+        <Later text={t('panel.later', { phase: 4 })} />
+      </Section>
+    </>
+  );
+}
+
+function Properties({
+  project,
+  store,
+  selection,
+}: {
+  project: Project;
+  store: ProjectStore;
+  selection: Selection;
+}) {
+  if (selection?.kind === 'block') {
+    const block = blocksOf(project.sheet.template).find((b) => b.id === selection.id);
+    if (!block) return null;
+    const rect = layoutSheet(
+      project.sheet.template,
+      project.sheet.splitSizes,
+      pageSizeMm(project.paper),
+    ).blocks.find((b) => b.block.id === block.id)?.rect;
+    const keys = block.kind === 'fields' ? (block.fields ?? []).map((f) => f.labelKey) : [block.labelKey];
+    return (
+      <div className="props">
+        <p className="panel-line">{t(`block.kind.${block.kind}`)}</p>
+        {rect && <p className="panel-line">{t('props.size', { w: mm(rect.w), h: mm(rect.h) })}</p>}
+        {keys.map((key) =>
+          key === undefined ? null : (
+            <label key={key} className="props__field">
+              <span>{t('props.label', { name: project.sheet.template.labels[key] ?? key })}</span>
+              <CommitField
+                className="input"
+                label={t('props.label', { name: project.sheet.template.labels[key] ?? key })}
+                value={project.sheet.labels[key] ?? ''}
+                allowEmpty={false}
+                onCommit={(text) => store.commit(setLabel(key, text))}
+              />
+            </label>
+          ),
+        )}
+        {(block.kind === 'timeline' || block.kind === 'tasks') && (
+          <Later text={t('panel.later', { phase: 6 })} />
+        )}
+      </div>
+    );
+  }
+
+  if (selection?.kind === 'frame') {
+    const frame = project.sheet.frames.find((f) => f.id === selection.id);
+    if (!frame) return null;
+    const fields = [
+      ['x', t('props.x')],
+      ['y', t('props.y')],
+      ['w', t('props.w')],
+      ['h', t('props.h')],
+    ] as const;
+    return (
+      <div className="props props--grid">
+        {fields.map(([key, name]) => (
+          <NumberField
+            key={key}
+            name={name}
+            value={frame[key]}
+            side={key === 'w' || key === 'h'}
+            onCommit={(v) => store.commit(setFrameRect(frame.id, { [key]: v }))}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  const sketch = sketchOfSelection(project, selection);
+  if (sketch) {
+    const isPage = project.sheet.pageSketch?.sketchId === sketch.id;
+    return (
+      <div className="props">
+        <label className="props__field">
+          <span>{t('panel.sketches.name')}</span>
+          <CommitField
+            className="input"
+            label={t('panel.sketches.name')}
+            value={sketch.name}
+            allowEmpty={false}
+            onCommit={(name) => store.commit(renameSketch(sketch.id, name))}
+          />
+        </label>
+        <p className="panel-line">{t('props.size', { w: mm(sketch.widthMm), h: mm(sketch.heightMm) })}</p>
+        {isPage && <p className="panel-line">{t('props.pageSketch')}</p>}
+      </div>
+    );
+  }
+  return <p className="panel-note">{t('props.none')}</p>;
+}
+
+/** A number in mm. A side must be above 0 and at most 5080 mm; a bad entry is refused, with a message. */
+function NumberField({
+  name,
+  value,
+  side,
+  onCommit,
+}: {
+  name: string;
+  value: number;
+  side: boolean;
+  onCommit: (v: number) => void;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <label className="props__field">
+      <span>{name}</span>
+      <CommitField
+        className="input"
+        label={name}
+        value={mm(value)}
+        onCommit={(text) => {
+          const v = Number(text.replace(',', '.'));
+          if (!Number.isFinite(v) || text === '' || (side && (v <= 0 || v > CUSTOM_MAX_MM))) {
+            setError(t(side ? 'props.sideError' : 'props.numberError'));
+            return;
+          }
+          setError(null);
+          if (v !== value) onCommit(v);
+        }}
+      />
+      {error && (
+        <span className="field__error" role="alert">
+          {error}
+        </span>
+      )}
+    </label>
+  );
+}

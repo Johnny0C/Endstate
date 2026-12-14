@@ -5,18 +5,22 @@ import { StartScreen } from '../project/StartScreen';
 import { AboutDialog } from './AboutDialog';
 import { hrefFor, useRoute, type Route } from './router';
 import { TopBar } from './TopBar';
+import { TopBarSlotContext } from './topbarSlot';
 import { UpdateBanner } from './UpdateBanner';
 
 export function App() {
   const route = useRoute();
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
 
   return (
     <div className="app" data-app-version={__APP_VERSION__}>
-      <TopBar onAbout={() => setAboutOpen(true)} />
-      <main className="main" data-route={route.name}>
-        <RouteView route={route} />
-      </main>
+      <TopBar onAbout={() => setAboutOpen(true)} slotRef={setSlot} />
+      <TopBarSlotContext.Provider value={slot}>
+        <main className="main" data-route={route.name}>
+          <RouteView route={route} />
+        </main>
+      </TopBarSlotContext.Provider>
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
       <UpdateBanner />
     </div>

@@ -31,6 +31,12 @@
   --paper-bg: #ffffff;
   --paper-ink: #000000;
   --paper-guide: #9aa5ad; /* thumbnail block outlines on the white page */
+  --paper-overlay: rgb(255 255 255 / 82%); /* blocks over a whole-page sketch (variant A) */
+  --paper-faint: #6b6b6b; /* frame outlines and names on the sheet */
+
+  /* Editor marks drawn over the paper (never printed) */
+  --mark-selection: #1d8a52;
+  --mark-handle: rgb(29 138 82 / 35%);
 
   /* Type */
   --font-ui: 'Roboto', system-ui, sans-serif;
@@ -51,5 +57,9 @@
   --radius-sm: 3px;
   --radius-md: 6px;
   --topbar-height: 44px;
+  --panel-left-width: 250px;
+  --panel-right-width: 270px;
+  --panel-bottom-height: 96px;
+  --panel-collapsed-width: 28px;
   --shadow-dialog: 0 12px 40px rgb(0 0 0 / 55%);
 }
