@@ -138,11 +138,13 @@ function BlockBody({
   const content = project.sheet.blocks[block.id];
 
   if (block.kind === 'fields' && content?.kind === 'fields') {
+    // Each field has its own label: above its text ("top") or beside it (any other position).
+    const fieldLabels = block.labelPosition === 'top' ? 'top' : 'inline';
     return (
       <div className="sheet-fields">
         {(block.fields ?? []).map((f) => (
-          <label key={f.id} className="sheet-field">
-            <Label text={labels[f.labelKey] ?? ''} position="inline" scale={scale} />
+          <label key={f.id} className={`sheet-field sheet-field--${fieldLabels}`}>
+            <Label text={labels[f.labelKey] ?? ''} position={fieldLabels} scale={scale} />
             <CommitField
               multiline
               className="sheet-text"

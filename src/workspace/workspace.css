@@ -341,6 +341,12 @@
   flex: 1;
   min-height: 0;
 }
+.sheet-field--top {
+  flex-direction: column;
+}
+.sheet-field--top .sheet-text {
+  padding-top: calc(var(--mm) * 0.5);
+}
 .sheet-text {
   flex: 1;
   min-height: 0;

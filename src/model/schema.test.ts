@@ -61,6 +61,17 @@ describe('project factory', () => {
       tijdlijn: 'Tijdlijn',
       operatieschets: 'Operatieschets',
       deeltaken: 'Opgedragen deeltaken',
+      verplichtingen: 'Verplichtingen',
+      beperkingen: 'Beperkingen',
+      aannames: 'Aannames/veronderstellingen',
+      feiten: 'Feiten',
+      randvoorwaarden: 'Randvoorwaarden',
+      kritiekePunten: 'Kritieke punten',
+      kansen: 'Kansen',
+      risicos: "Risico's/bedreigingen",
+      coordinatie: 'Coördinatie: wie',
+      inlichtingenbehoefte: 'Inlichtingenbehoefte',
+      vragen: 'Vragen',
     });
     expect(p.sheet.blocks).toEqual({
       opdracht: { kind: 'text', text: '' },
@@ -68,6 +79,11 @@ describe('project factory', () => {
       tijdlijn: { kind: 'timeline' },
       operatieschets: { kind: 'sketchArea' },
       deeltaken: { kind: 'tasks' },
+      verplichtingenBeperkingen: { kind: 'fields', fields: { verplichtingen: '', beperkingen: '' } },
+      aannamesFeiten: { kind: 'fields', fields: { aannames: '', feiten: '' } },
+      randvoorwaardenKritiekePunten: { kind: 'fields', fields: { randvoorwaarden: '', kritiekePunten: '' } },
+      kansenRisicos: { kind: 'fields', fields: { kansen: '', risicos: '', coordinatie: '' } },
+      inlichtingen: { kind: 'fields', fields: { inlichtingenbehoefte: '', vragen: '' } },
     });
     expect(p.sheet.frames).toEqual([]);
     expect(p.sheet.pageSketch).toBeUndefined();

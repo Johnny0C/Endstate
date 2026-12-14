@@ -55,17 +55,32 @@ describe('layoutSheet with the default template', () => {
     expect(op.x).toBe(8);
     expect(op.y).toBe(8);
     expect(close(op.w, 0.47 * 281)).toBe(true);
-    expect(close(op.h, 0.19 * 194)).toBe(true);
+    expect(close(op.h, 0.16 * 194)).toBe(true);
     const tasks = block(l, 'deeltaken');
-    expect(close(tasks.y + tasks.h, 202)).toBe(true);
     expect(close(tasks.w, 281)).toBe(true);
-    expect(l.blocks).toHaveLength(5);
-    // 3 dividers between the 4 rows, 1 between Opdracht and Rol/Effect/Endstate.
+    // The five boxes share the bottom row, each a fifth of the width, down to the bottom margin.
+    const boxes = [
+      'verplichtingenBeperkingen',
+      'aannamesFeiten',
+      'randvoorwaardenKritiekePunten',
+      'kansenRisicos',
+      'inlichtingen',
+    ].map((id) => block(l, id));
+    expect(
+      boxes.every((b) => close(b.w, 281 / 5) && close(b.y, tasks.y + tasks.h) && close(b.y + b.h, 202)),
+    ).toBe(true);
+    expect(l.blocks).toHaveLength(10);
+    // 4 dividers between the 5 rows, 1 in the header, 4 between the boxes.
     expect(l.dividers.map((d) => `${d.splitId}:${d.index}`).sort()).toEqual([
+      'considerations:0',
+      'considerations:1',
+      'considerations:2',
+      'considerations:3',
       'header:0',
       'rows:0',
       'rows:1',
       'rows:2',
+      'rows:3',
     ]);
   });
 
@@ -93,9 +108,9 @@ describe('layoutSheet with the default template', () => {
     });
   }
 
-  it('on A6 landscape the Tijdlijn row (11% of 89 mm = 9.8 mm) stays above its 8 mm minimum', () => {
+  it('on A6 landscape the Tijdlijn row (9% of 89 mm = 8.0 mm) stays at or above its 8 mm minimum', () => {
     const l = layoutSheet(tpl, {}, A6L);
-    expect(block(l, 'tijdlijn').h).toBeGreaterThanOrEqual(8);
+    expect(block(l, 'tijdlijn').h).toBeGreaterThanOrEqual(8 - 1e-9);
   });
 
   it('a blank template has no blocks and no dividers', () => {

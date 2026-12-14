@@ -8,11 +8,14 @@ The "Operational planning sheet" layout is **data, not code** (CLAUDE.md decisio
 
 | Area in `docs/sketch.pdf` | Block id | Kind | Default share |
 |---|---|---|---|
-| Opdracht (top left) | `opdracht` | `text` | 19% of the height, 47% of the width |
-| Rol / Effect / Endstate (top right) | `rolEffectEndstate` | `fields` (3 fields) | 19% of the height, 53% of the width |
-| Tijdlijn (horizontal bar) | `tijdlijn` | `timeline` | 11% |
-| Operatieschets (large middle area) | `operatieschets` | `sketchArea` | 52% |
-| Opgedragen deeltaken (bottom) | `deeltaken` | `tasks` | 18% |
+| Opdracht (top left) | `opdracht` | `text` | 16% of the height, 47% of the width |
+| Rol / Effect / Endstate (top right) | `rolEffectEndstate` | `fields` (3 fields) | 16% of the height, 53% of the width |
+| Tijdlijn (horizontal bar) | `tijdlijn` | `timeline` | 9% |
+| Operatieschets (large middle area) | `operatieschets` | `sketchArea` | 45% |
+| Opgedragen deeltaken | `deeltaken` | `tasks` | 13% |
+| Bottom row of five boxes (added 2026-12-14, decision 20) | split `considerations` | 5 × `fields`, labels on top | 17% of the height, each 20% of the width |
+
+The five boxes, left to right: `verplichtingenBeperkingen` (Verplichtingen, Beperkingen), `aannamesFeiten` (Aannames/veronderstellingen, Feiten), `randvoorwaardenKritiekePunten` (Randvoorwaarden, Kritieke punten), `kansenRisicos` (Kansen, Risico's/bedreigingen, Coördinatie: wie), `inlichtingen` (Inlichtingenbehoefte, Vragen). In a `fields` block with `labelPosition: "top"` each field's label stands above its text; with any other position it stands beside it. The boxes share borders with the rest of the sheet (no gaps); the vertical line at the right of the owner's second sketch is a drawing line only.
 
 - The sketch shows the labels Tijdlijn, Operatieschets and Opgedragen deeltaken written vertically along the left edge. The template keeps that with `labelPosition: "left-vertical"`.
 - **Interpretation (accepted 2026-12-14):** in the sketch the "Opgedragen deeltaken" label sits beside the large area, above the bottom line. I read the bottom line as the border between the sketch area and the task area, with the tasks below it. If the tasks belong elsewhere, only the JSON changes.
@@ -80,7 +83,7 @@ Checked when a template is loaded or imported. A template that fails is refused 
 4. `kind` is one of the five known kinds. Unknown kinds are refused, not ignored.
 5. At most one `sketchArea` block, at most one `timeline` block and at most one `tasks` block. Several `text` and `fields` blocks are allowed.
 6. Every `labelKey` exists in `labels`. A `fields` block has at least one field.
-7. The minimum sizes fit the smallest supported paper (A6, either orientation) inside the margins. For the default template: stacked minimum height is 15 + 8 + 30 + 12 = 65 mm, which fits the 89 mm available on A6 landscape; the widest minimum is 60 mm, which fits the 89 mm available on A6 portrait.
+7. The minimum sizes fit the smallest supported paper (A6, either orientation) inside the margins. For the default template: stacked minimum height is 15 + 8 + 30 + 12 + 12 = 77 mm, which fits the 89 mm available on A6 landscape; the widest minimum is the box row, 5 × 15 = 75 mm, which fits the 89 mm available on A6 portrait.
 8. A template with no blocks at all is valid only as the Blank canvas template.
 
 ## 6. Not decided here

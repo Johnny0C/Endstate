@@ -27,7 +27,7 @@ Read this file first in every session.
   - Stage progress: **2.1 DONE.** It covers the scaffold, the shell, the PWA and the zip; 16 unit tests and 24/24 e2e checks pass.
   - **2.2 DONE.** `src/model` (Zod schemas for the whole stored format, integrity rules, template rules, loader with migrations), `src/project` (factory, Immer undo/redo store with gestures, debounced save, start screen, interim project page), `src/storage` (Dexie: projects + sketches tables). 130 unit tests and 36/36 e2e checks pass.
   - **2.3 DONE.** New-project dialog (`src/project/NewProjectDialog.tsx`, logic in `newProjectForm.ts`), page preview, page outline on the project page. Component tests use jsdom + Testing Library (`// @vitest-environment jsdom`; jsdom has no modal `<dialog>`, so the form is tested on its own). 148 unit/component tests and 42/42 e2e checks pass.
-  - **2.4 DONE.** `src/sheet` (layout engine in mm with `minMm` clamping, sheet edits as recipes, `SheetView`), `src/workspace` (top-bar controls via a portal slot, collapsible panels, Fit/zoom presets, Project menu). 182 unit/component tests and 50/50 e2e checks pass. **Next: 2.5** (frames, page sketch, navigation).
+  - **2.4 DONE.** `src/sheet` (layout engine in mm with `minMm` clamping, sheet edits as recipes, `SheetView`), `src/workspace` (top-bar controls via a portal slot, collapsible panels, Fit/zoom presets, Project menu). 182 unit/component tests and 50/50 e2e checks pass. The bottom row of five boxes (decision 20) was added afterwards. **Next: 2.5** (frames, page sketch, navigation).
   - Stage 2.4 notes:
     - The sheet is HTML positioned in mm (`--mm` = px per mm), not SVG; sketches inside frames will be SVG. Frame x/y are measured from the sketch area's content rectangle (after the 6 mm left-vertical label strip, `contentRect()`).
     - Frames are already drawn, clipped and selectable, and Properties edits their mm values; adding, moving, resizing with handles, the clipped flag and double-click are 2.5.
@@ -100,6 +100,7 @@ Read this file first in every session.
     - Undo history is not kept after closing.
     - The sheet layout reading in `sheet-template.md` section 1 is correct.
 19. **Project-template sketch links (2026-12-14, amends data model §9):** template sketches have no ids, so template frames point to their sketch by position (`sketchIndex`), and `sheet.pageSketchIndex?` keeps a whole-page sketch. Creating a project from a template gives each sketch a new id and links frames to it. Approved by the owner on 2026-12-14.
+20. **Planning sheet bottom row (owner, 2026-12-14, second sketch; amends decision 4):** below Opgedragen deeltaken, a row of five boxes, each a `fields` block with its headings above the text: Verplichtingen / Beperkingen · Aannames/veronderstellingen / Feiten · Randvoorwaarden / Kritieke punten · Kansen / Risico's/bedreigingen / Coördinatie: wie · Inlichtingenbehoefte / Vragen. Shared borders, no gaps. The vertical line at the right of that sketch is only a drawing line. Projects created before this keep their own copy of the old template.
 
 ### Still open (ask the owner)
 

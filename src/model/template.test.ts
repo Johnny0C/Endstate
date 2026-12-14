@@ -25,8 +25,8 @@ describe('the shipped templates', () => {
   it('the blank canvas template passes as a blank canvas', () => {
     expect(validateTemplate(BLANK_CANVAS_TEMPLATE, 'blankCanvas')).toMatchObject({ ok: true });
   });
-  it('rule 7 arithmetic from sheet-template.md: the default needs 60 × 65 mm', () => {
-    expect(minSizeMm(base().root)).toEqual({ w: 60, h: 65 });
+  it('rule 7 arithmetic from sheet-template.md: the default needs 75 × 77 mm', () => {
+    expect(minSizeMm(base().root)).toEqual({ w: 75, h: 77 });
   });
 });
 
@@ -62,18 +62,20 @@ describe('rule 3: splits', () => {
   });
   it('refuses a size count that does not match the children', () => {
     const issues = issuesOf((t) => ((t.root as { sizes: number[] }).sizes = [0.5, 0.5]));
-    expect(issues).toEqual([expect.stringMatching(/Rule 3: 2 sizes for 4 children.*split "rows"/)]);
+    expect(issues).toEqual([expect.stringMatching(/Rule 3: 2 sizes for 5 children.*split "rows"/)]);
   });
   it('refuses a zero or negative size', () => {
-    expect(issuesOf((t) => ((t.root as { sizes: number[] }).sizes = [0, 0.3, 0.52, 0.18]))).toEqual([
+    expect(issuesOf((t) => ((t.root as { sizes: number[] }).sizes = [0, 0.25, 0.45, 0.13, 0.17]))).toEqual([
       expect.stringContaining('Rule 3: every size must be a number greater than 0'),
     ]);
   });
   it('refuses sizes that do not sum to 1, and allows a 0.001 tolerance', () => {
-    expect(issuesOf((t) => ((t.root as { sizes: number[] }).sizes = [0.19, 0.11, 0.52, 0.13]))).toEqual([
-      expect.stringContaining('add up to 0.9500'),
-    ]);
-    expect(issuesOf((t) => ((t.root as { sizes: number[] }).sizes = [0.19, 0.11, 0.52, 0.1805]))).toEqual([]);
+    expect(issuesOf((t) => ((t.root as { sizes: number[] }).sizes = [0.16, 0.09, 0.45, 0.13, 0.12]))).toEqual(
+      [expect.stringContaining('add up to 0.9500')],
+    );
+    expect(
+      issuesOf((t) => ((t.root as { sizes: number[] }).sizes = [0.16, 0.09, 0.45, 0.13, 0.1705])),
+    ).toEqual([]);
   });
 });
 
@@ -141,7 +143,7 @@ describe('rule 6: labels and fields', () => {
 describe('rule 7: minimum sizes fit A6 in either orientation', () => {
   it('refuses blocks that are too tall for A6 landscape', () => {
     const issues = issuesOf((t) => Object.assign(kids(t)[2]!, { minMm: { w: 60, h: 60 } }));
-    expect(issues).toEqual([expect.stringContaining('Rule 7: the blocks need at least 60 × 95 mm')]);
+    expect(issues).toEqual([expect.stringContaining('Rule 7: the blocks need at least 75 × 107 mm')]);
   });
   it('refuses blocks that are too wide for A6 portrait', () => {
     expect(issuesOf((t) => Object.assign(kids(t)[3]!, { minMm: { w: 90, h: 12 } }))).toEqual([

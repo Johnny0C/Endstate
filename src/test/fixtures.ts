@@ -168,7 +168,7 @@ export function richProject(): Project {
     kind: 'fields',
     fields: { rol: 'Voorhoede', effect: 'Vertragen', endstate: 'Brug in eigen hand' },
   };
-  p.sheet.splitSizes.rows = [0.2, 0.1, 0.5, 0.2];
+  p.sheet.splitSizes.rows = [0.2, 0.1, 0.4, 0.15, 0.15];
   p.sheet.labels.opdracht = 'Mission';
 
   p.tasks.push({

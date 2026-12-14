@@ -15,7 +15,8 @@ The planning sheet: where its blocks go, how they are edited, how they are drawn
   page-sketch slot and unlinks tasks and timeline entries; a blank canvas's page sketch cannot be
   deleted. Resizing a frame resizes its sketch's page (1:1, decision 18).
 - `SheetView.tsx`: the sheet as HTML positioned in mm (`--mm` = CSS px per mm). Labels top,
-  inline or left-vertical; text and fields are edited in place (one undo step per finished edit);
+  inline or left-vertical; in a fields block each field has its own label, above its text when
+  the block's position is "top", otherwise beside it; text and fields are edited in place (one undo step per finished edit);
   timeline and tasks blocks show only their label until Phase 6. Dividers: drag (live preview, one
   undo step on release, Escape cancels) or arrow keys (1 mm). Frames are drawn at their stored
   place and clipped by the sketch area; adding, moving and resizing them is stage 2.5.

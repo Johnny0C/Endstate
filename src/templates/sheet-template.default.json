@@ -4,7 +4,12 @@
   "id": "operational-planning-sheet",
   "nameKey": "template.planningSheet.name",
   "suggestedOrientation": "landscape",
-  "marginsMm": { "top": 8, "right": 8, "bottom": 8, "left": 8 },
+  "marginsMm": {
+    "top": 8,
+    "right": 8,
+    "bottom": 8,
+    "left": 8
+  },
   "labels": {
     "opdracht": "Opdracht",
     "rol": "Rol",
@@ -12,13 +17,24 @@
     "endstate": "Endstate",
     "tijdlijn": "Tijdlijn",
     "operatieschets": "Operatieschets",
-    "deeltaken": "Opgedragen deeltaken"
+    "deeltaken": "Opgedragen deeltaken",
+    "verplichtingen": "Verplichtingen",
+    "beperkingen": "Beperkingen",
+    "aannames": "Aannames/veronderstellingen",
+    "feiten": "Feiten",
+    "randvoorwaarden": "Randvoorwaarden",
+    "kritiekePunten": "Kritieke punten",
+    "kansen": "Kansen",
+    "risicos": "Risico's/bedreigingen",
+    "coordinatie": "Coördinatie: wie",
+    "inlichtingenbehoefte": "Inlichtingenbehoefte",
+    "vragen": "Vragen"
   },
   "root": {
     "type": "split",
     "id": "rows",
     "direction": "column",
-    "sizes": [0.19, 0.11, 0.52, 0.18],
+    "sizes": [0.16, 0.09, 0.45, 0.13, 0.17],
     "children": [
       {
         "type": "split",
@@ -32,19 +48,34 @@
             "kind": "text",
             "labelKey": "opdracht",
             "labelPosition": "top",
-            "minMm": { "w": 30, "h": 15 }
+            "minMm": {
+              "w": 30,
+              "h": 15
+            }
           },
           {
             "type": "block",
             "id": "rolEffectEndstate",
             "kind": "fields",
             "fields": [
-              { "id": "rol", "labelKey": "rol" },
-              { "id": "effect", "labelKey": "effect" },
-              { "id": "endstate", "labelKey": "endstate" }
+              {
+                "id": "rol",
+                "labelKey": "rol"
+              },
+              {
+                "id": "effect",
+                "labelKey": "effect"
+              },
+              {
+                "id": "endstate",
+                "labelKey": "endstate"
+              }
             ],
             "labelPosition": "inline",
-            "minMm": { "w": 30, "h": 15 }
+            "minMm": {
+              "w": 30,
+              "h": 15
+            }
           }
         ]
       },
@@ -54,7 +85,10 @@
         "kind": "timeline",
         "labelKey": "tijdlijn",
         "labelPosition": "left-vertical",
-        "minMm": { "w": 60, "h": 8 }
+        "minMm": {
+          "w": 60,
+          "h": 8
+        }
       },
       {
         "type": "block",
@@ -62,7 +96,10 @@
         "kind": "sketchArea",
         "labelKey": "operatieschets",
         "labelPosition": "left-vertical",
-        "minMm": { "w": 60, "h": 30 }
+        "minMm": {
+          "w": 60,
+          "h": 30
+        }
       },
       {
         "type": "block",
@@ -70,7 +107,122 @@
         "kind": "tasks",
         "labelKey": "deeltaken",
         "labelPosition": "left-vertical",
-        "minMm": { "w": 60, "h": 12 }
+        "minMm": {
+          "w": 60,
+          "h": 12
+        }
+      },
+      {
+        "type": "split",
+        "id": "considerations",
+        "direction": "row",
+        "sizes": [0.2, 0.2, 0.2, 0.2, 0.2],
+        "children": [
+          {
+            "type": "block",
+            "id": "verplichtingenBeperkingen",
+            "kind": "fields",
+            "fields": [
+              {
+                "id": "verplichtingen",
+                "labelKey": "verplichtingen"
+              },
+              {
+                "id": "beperkingen",
+                "labelKey": "beperkingen"
+              }
+            ],
+            "labelPosition": "top",
+            "minMm": {
+              "w": 15,
+              "h": 12
+            }
+          },
+          {
+            "type": "block",
+            "id": "aannamesFeiten",
+            "kind": "fields",
+            "fields": [
+              {
+                "id": "aannames",
+                "labelKey": "aannames"
+              },
+              {
+                "id": "feiten",
+                "labelKey": "feiten"
+              }
+            ],
+            "labelPosition": "top",
+            "minMm": {
+              "w": 15,
+              "h": 12
+            }
+          },
+          {
+            "type": "block",
+            "id": "randvoorwaardenKritiekePunten",
+            "kind": "fields",
+            "fields": [
+              {
+                "id": "randvoorwaarden",
+                "labelKey": "randvoorwaarden"
+              },
+              {
+                "id": "kritiekePunten",
+                "labelKey": "kritiekePunten"
+              }
+            ],
+            "labelPosition": "top",
+            "minMm": {
+              "w": 15,
+              "h": 12
+            }
+          },
+          {
+            "type": "block",
+            "id": "kansenRisicos",
+            "kind": "fields",
+            "fields": [
+              {
+                "id": "kansen",
+                "labelKey": "kansen"
+              },
+              {
+                "id": "risicos",
+                "labelKey": "risicos"
+              },
+              {
+                "id": "coordinatie",
+                "labelKey": "coordinatie"
+              }
+            ],
+            "labelPosition": "top",
+            "minMm": {
+              "w": 15,
+              "h": 12
+            }
+          },
+          {
+            "type": "block",
+            "id": "inlichtingen",
+            "kind": "fields",
+            "fields": [
+              {
+                "id": "inlichtingenbehoefte",
+                "labelKey": "inlichtingenbehoefte"
+              },
+              {
+                "id": "vragen",
+                "labelKey": "vragen"
+              }
+            ],
+            "labelPosition": "top",
+            "minMm": {
+              "w": 15,
+              "h": 12
+            }
+          }
+        ]
       }
     ]
   }

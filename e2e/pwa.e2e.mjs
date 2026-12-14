@@ -210,7 +210,7 @@ async function suite(kind, port) {
         shape.text.includes(c.label) &&
           (await page.getByLabel('Title').inputValue()) === c.title &&
           ratioOk &&
-          shape.blocks === (c.blank ? 0 : 5),
+          shape.blocks === (c.blank ? 0 : 10),
         `${Math.round(shape.w)}×${Math.round(shape.h)} px, ${shape.blocks} blocks`,
       );
       created.push(page.url());

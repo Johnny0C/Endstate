@@ -50,9 +50,10 @@ describe('new-project form', () => {
 describe('thumbnail layout', () => {
   it('places the default blocks by their fractions', () => {
     const rects = fractionRects(templateFor('planningSheet').root, { x: 0, y: 0, w: 100, h: 100 });
-    expect(rects).toHaveLength(5);
-    expect(rects[0]).toEqual({ x: 0, y: 0, w: 47, h: 19 });
-    expect(rects[4]!.y + rects[4]!.h).toBeCloseTo(100);
+    expect(rects).toHaveLength(10);
+    expect(rects[0]).toEqual({ x: 0, y: 0, w: 47, h: 16 });
+    expect(rects[9]!.x + rects[9]!.w).toBeCloseTo(100);
+    expect(rects[9]!.y + rects[9]!.h).toBeCloseTo(100);
   });
   it('the blank canvas has no blocks', () => {
     expect(fractionRects(templateFor('blankCanvas').root, { x: 0, y: 0, w: 1, h: 1 })).toEqual([]);

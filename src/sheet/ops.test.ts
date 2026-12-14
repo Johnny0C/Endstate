@@ -44,12 +44,12 @@ describe('sheet edits', () => {
 
   it('a divider drag of many previews is one undo step', () => {
     const store = createProjectStore(richProject());
-    store.preview(setSplitSizes('rows', [0.25, 0.1, 0.45, 0.2]));
-    store.preview(setSplitSizes('rows', [0.3, 0.1, 0.4, 0.2]));
+    store.preview(setSplitSizes('rows', [0.25, 0.1, 0.35, 0.15, 0.15]));
+    store.preview(setSplitSizes('rows', [0.3, 0.1, 0.3, 0.15, 0.15]));
     store.endGesture();
-    expect(store.getState().sheet.splitSizes.rows).toEqual([0.3, 0.1, 0.4, 0.2]);
+    expect(store.getState().sheet.splitSizes.rows).toEqual([0.3, 0.1, 0.3, 0.15, 0.15]);
     store.undo();
-    expect(store.getState().sheet.splitSizes.rows).toEqual([0.2, 0.1, 0.5, 0.2]);
+    expect(store.getState().sheet.splitSizes.rows).toEqual([0.2, 0.1, 0.4, 0.15, 0.15]);
     expect(store.canUndo()).toBe(false);
   });
 });
