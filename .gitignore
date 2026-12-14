@@ -1,0 +1,20 @@
+# NATO APP-6(E) source document: never commit (see CLAUDE.md section 4)
+reference/
+*.pdf
+!docs/sketch.pdf
+
+# Derived text of the standard: local test oracle only, never ship
+tools/**/out/
+
+# Node / build
+node_modules/
+dist/
+spikes/**/out/
+playwright-report/
+test-results/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+tools/**/.venv/
