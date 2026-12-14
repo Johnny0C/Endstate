@@ -130,7 +130,7 @@ async function suite(kind, port) {
     // About: NATO acknowledgement (decision 9) and the version.
     await page.getByRole('button', { name: 'About' }).click();
     const ack = await page.getByTestId('nato-acknowledgement').textContent();
-    const aboutText = await page.locator('dialog').textContent();
+    const aboutText = await page.locator('dialog[open]').textContent();
     check(
       'About shows the NATO acknowledgement and the version',
       /APP-6\(E\) Version 1/.test(ack ?? '') &&
@@ -139,6 +139,64 @@ async function suite(kind, port) {
     );
     await page.keyboard.press('Escape');
     check('About closes with Esc', !(await page.locator('dialog[open]').count()));
+
+    // Projects (stage 2.2), still offline: create, rename, undo/redo, persist, list, delete.
+    await page.getByRole('button', { name: 'New project' }).click();
+    await page.waitForSelector('.project-page', { timeout: 8000 });
+    const projectUrl = page.url();
+    check(
+      'new project opens as an A4 landscape planning sheet',
+      /#\/project\/[0-9a-f-]{36}$/.test(projectUrl) &&
+        (await page.locator('.project-page').textContent()).includes('A4 landscape'),
+    );
+    const titleInput = page.getByLabel('Title');
+    await titleInput.fill('Oefening Noord');
+    await titleInput.press('Enter');
+    await titleInput.fill('Oefening Zuid');
+    await titleInput.press('Enter');
+    await page.getByRole('button', { name: 'Undo' }).click();
+    const afterUndo = await titleInput.inputValue();
+    await page.getByRole('button', { name: 'Redo' }).click();
+    await page.getByRole('button', { name: 'Undo' }).click();
+    check('undo and redo step through title changes', afterUndo === 'Oefening Noord');
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="save-status"]')?.textContent === 'Saved in this browser',
+      null,
+      { timeout: 5000 },
+    );
+    await page.reload();
+    await page.waitForSelector('.project-page', { timeout: 8000 });
+    check(
+      'offline: the project is saved in the browser and survives a reload',
+      (await page.getByLabel('Title').inputValue()) === 'Oefening Noord',
+    );
+    await page.getByRole('link', { name: 'Back to projects' }).click();
+    await page.waitForSelector('[data-testid="project-list"]', { timeout: 8000 });
+    const row = page.locator('[data-testid="project-list"] tbody tr');
+    const rowText = (await row.first().textContent()) ?? '';
+    check(
+      'start screen lists the project with paper and dd-mm-yyyy time',
+      (await row.count()) === 1 &&
+        rowText.includes('Oefening Noord') &&
+        /\d{2}-\d{2}-\d{4} \d{4}/.test(rowText),
+      rowText,
+    );
+    await row.first().getByRole('button', { name: 'Delete' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Cancel' }).click();
+    const keptAfterCancel = (await row.count()) === 1;
+    await row.first().getByRole('button', { name: 'Delete' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Delete' }).click();
+    await page.waitForSelector('text=No projects yet', { timeout: 5000 });
+    check('delete asks for confirmation; Cancel keeps the project, Delete removes it', keptAfterCancel);
+    await page.goto(projectUrl);
+    check(
+      'a deleted project cannot be opened',
+      await page.waitForSelector('text=does not exist in this browser', { timeout: 5000 }).then(
+        () => true,
+        () => false,
+      ),
+    );
+    await page.goto(base);
 
     // Offline hash-route deep link (an app route that is not a file).
     const deep = await ctx.newPage();

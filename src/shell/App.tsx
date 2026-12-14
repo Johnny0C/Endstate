@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { t } from '../i18n/t';
+import { ProjectScreen } from '../project/ProjectScreen';
+import { StartScreen } from '../project/StartScreen';
 import { AboutDialog } from './AboutDialog';
 import { hrefFor, useRoute, type Route } from './router';
 import { TopBar } from './TopBar';
@@ -24,14 +26,10 @@ export function App() {
 function RouteView({ route }: { route: Route }) {
   switch (route.name) {
     case 'home':
-      return (
-        <>
-          <h1 className="page-title">{t('home.title')}</h1>
-          <p className="note">{t('home.stageNote')}</p>
-        </>
-      );
-    // Projects and sketches can't exist until stage 2.2, so these routes have nothing to show yet.
+      return <StartScreen />;
     case 'project':
+      return <ProjectScreen projectId={route.projectId} />;
+    // The full-size sketch view is built in stage 2.5.
     case 'sketch':
     case 'notFound':
       return (

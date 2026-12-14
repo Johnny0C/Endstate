@@ -1,0 +1,146 @@
+// The project store (plan choice 2, data model §11): one immutable project, changed only through
+// Immer recipes. Each user action is one undo step. A drag is a "gesture": its previews are shown
+// live, and the whole drag becomes one step when it ends. View state never goes through here.
+import { applyPatches, enablePatches, produce, produceWithPatches, type Draft, type Patch } from 'immer';
+import { useSyncExternalStore } from 'react';
+import type { Project } from '../model/schema';
+import { isoInAmsterdam } from '../model/time';
+
+enablePatches();
+
+export type Recipe = (draft: Draft<Project>) => void;
+/** "change" = a committed, undo or redo change, which should be saved. "preview" = during a gesture. */
+export type ChangeKind = 'change' | 'preview';
+export type Listener = (kind: ChangeKind) => void;
+
+interface Step {
+  patches: Patch[];
+  inverse: Patch[];
+}
+
+export interface ProjectStore {
+  getState(): Project;
+  subscribe(listener: Listener): () => void;
+  /** One user action = one undo step. Returns false when the recipe changed nothing. */
+  commit(recipe: Recipe): boolean;
+  /** A live change during a gesture (e.g. a drag); not an undo step on its own. */
+  preview(recipe: Recipe): void;
+  /** Ends the gesture: all its previews become one undo step. */
+  endGesture(): boolean;
+  /** Ends the gesture and puts everything back as it was before it. */
+  cancelGesture(): void;
+  undo(): boolean;
+  redo(): boolean;
+  canUndo(): boolean;
+  canRedo(): boolean;
+}
+
+export interface StoreOptions {
+  historyLimit?: number;
+  /** Clock for modifiedAt; injectable for tests. */
+  now?: () => Date;
+}
+
+export function createProjectStore(initial: Project, options: StoreOptions = {}): ProjectStore {
+  const limit = options.historyLimit ?? 500;
+  const now = options.now ?? (() => new Date());
+  let state = initial;
+  const undoStack: Step[] = [];
+  let redoStack: Step[] = [];
+  let gesture: Step | null = null;
+  const listeners = new Set<Listener>();
+
+  const emit = (kind: ChangeKind) => listeners.forEach((l) => l(kind));
+
+  // modifiedAt is bookkeeping, not user content: it is set outside the history, so undo never
+  // moves it back in time.
+  const touch = () => {
+    state = produce(state, (d) => {
+      d.modifiedAt = isoInAmsterdam(now());
+    });
+  };
+
+  const push = (step: Step) => {
+    undoStack.push(step);
+    if (undoStack.length > limit) undoStack.shift();
+    redoStack = [];
+  };
+
+  const apply = (recipe: Recipe): Step | null => {
+    const [next, patches, inverse] = produceWithPatches(state, recipe);
+    if (patches.length === 0) return null;
+    state = next;
+    return { patches, inverse };
+  };
+
+  const endGesture = (): boolean => {
+    const g = gesture;
+    gesture = null;
+    if (!g || g.patches.length === 0) return false;
+    push(g);
+    touch();
+    emit('change');
+    return true;
+  };
+
+  return {
+    getState: () => state,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    commit(recipe) {
+      endGesture();
+      const step = apply(recipe);
+      if (!step) return false;
+      push(step);
+      touch();
+      emit('change');
+      return true;
+    },
+    preview(recipe) {
+      const step = apply(recipe);
+      if (!step) return;
+      gesture ??= { patches: [], inverse: [] };
+      gesture.patches.push(...step.patches);
+      // Inverse patches undo in reverse order: the latest change is undone first.
+      gesture.inverse.unshift(...step.inverse);
+      emit('preview');
+    },
+    endGesture,
+    cancelGesture() {
+      const g = gesture;
+      gesture = null;
+      if (!g || g.inverse.length === 0) return;
+      state = applyPatches(state, g.inverse);
+      emit('preview');
+    },
+    undo() {
+      endGesture();
+      const step = undoStack.pop();
+      if (!step) return false;
+      state = applyPatches(state, step.inverse);
+      redoStack.push(step);
+      touch();
+      emit('change');
+      return true;
+    },
+    redo() {
+      endGesture();
+      const step = redoStack.pop();
+      if (!step) return false;
+      state = applyPatches(state, step.patches);
+      undoStack.push(step);
+      touch();
+      emit('change');
+      return true;
+    },
+    canUndo: () => undoStack.length > 0 || (gesture?.patches.length ?? 0) > 0,
+    canRedo: () => redoStack.length > 0,
+  };
+}
+
+/** Subscribes a component to the project. Re-renders on every change, including previews. */
+export function useProject(store: ProjectStore): Project {
+  return useSyncExternalStore(store.subscribe, store.getState);
+}

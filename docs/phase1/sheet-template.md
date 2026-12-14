@@ -2,7 +2,7 @@
 
 NATO Operational Sketch Tool · Phase 1 · 2026-12-14 · Status: **accepted by the owner, 2026-12-14**
 
-The "Operational planning sheet" layout is **data, not code** (CLAUDE.md decision 3), so the owner can refine it later without a program change. The default template is [`sheet-template.default.json`](sheet-template.default.json). It follows `docs/sketch.pdf`. The data model that uses it is in [`data-model.md`](data-model.md), section 3.2.
+The "Operational planning sheet" layout is **data, not code** (CLAUDE.md decision 3), so the owner can refine it later without a program change. The default template is [`src/templates/sheet-template.default.json`](../../src/templates/sheet-template.default.json) (moved there in Phase 2 stage 2.2; it is the single source). It follows `docs/sketch.pdf`. The data model that uses it is in [`data-model.md`](data-model.md), section 3.2.
 
 ## 1. How the default follows the sketch
 

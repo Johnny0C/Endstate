@@ -316,6 +316,7 @@ interface ProjectTemplate {
 }
 ```
 
+- **Clarified in Phase 2 stage 2.2:** template sketches have no ids, so `sheet.frames` items carry `sketchIndex: number` (an index into `sketches`) instead of `sketchId`, and `sheet.pageSketchIndex?: number` keeps a whole-page sketch. Without this a template could not say which sketch a frame shows, and a Blank canvas template would lose its page sketch.
 - A template keeps the structure: mode, paper, sheet layout and labels, frame positions, phase names, and each sketch's layer and folder structure.
 - It never keeps content: no objects, no block text, no tasks, no timeline entries, no times. In stored layers, `objectIds` is empty.
 - Templates are stored in the browser next to projects and can be exported as a `.nsk` file with `"kind": "template"` in the manifest.
