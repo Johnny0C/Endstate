@@ -1,0 +1,26 @@
+{
+  "name": "b-pdf",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "pdf": "node run.mjs",
+    "verify": "python -I verify.py out"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "private": "true",
+  "dependencies": {
+    "@armyc2.c5isr.renderer/mil-sym-ts": "2.11.1",
+    "@expo-google-fonts/arimo": "0.4.3",
+    "@expo-google-fonts/open-sans": "0.4.2",
+    "@expo-google-fonts/roboto": "0.4.3",
+    "jspdf": "4.2.1",
+    "milsymbol": "3.0.6",
+    "playwright-core": "1.66.0",
+    "svg2pdf.js": "2.9.0"
+  }
+}

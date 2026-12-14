@@ -14,9 +14,9 @@ Read this file first in every session.
 
 - **Phase 0 (feasibility spikes) only.** Write NO application code until the owner approves the Phase 0 report.
 - Deliverable of Phase 0: `PHASE0_REPORT.md`, then STOP and wait for approval.
-- Spikes:
-  - (a) Symbol source: parse the APP-6(E) Annex A tables into a local test oracle (Python, in `tools/`). Run every in-scope code through `milsymbol` and `mil-sym-ts`. Report coverage and mismatches.
-  - (b) Vector PDF export at true A3 and A4 size, portrait and landscape, from an SVG scene (`jsPDF` + `svg2pdf.js` or equivalent). Verify page dimensions.
+- Spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
+  - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.
+  - (b) DONE. Vector PDF export: exact page sizes for ISO 216 and custom sizes, fonts embedded.
   - (c) PWA offline install: service worker, install prompt, works with the network off.
   - (d) SVG scene performance with 2,000+ objects (pan, zoom, select, move).
 
@@ -31,6 +31,12 @@ Read this file first in every session.
 7. **Hosting and install:** static PWA served over HTTPS (internal host preferred). Fallback: the same build as a zip with a one-line local launcher (`localhost` counts as a secure context). No project data ever leaves the user's browser. A desktop wrapper (e.g. Tauri) only if the owner asks.
 8. **Printing:** exact fidelity comes from PDF export. Browser printing cannot guarantee paper size or scale. State this limitation in the UI and in documentation.
 9. **Symbol names in the app (2026-12-14):** the app MAY ship the APP-6(E) Ver 1 code list with the official names (and short meanings), derived from Annex A. Basis: NATO's promulgation terms (free of charge, acknowledge NATO on reproduction). Show the NATO acknowledgement in the About screen. The PDF itself is still never committed or bundled. Library names (milsymbol, mil-sym-ts) are NOT the source of truth, because they follow later revisions and some codes mean a different symbol (see `spikes/a-symbols/FINDINGS.md`).
+
+10. **Paper sizes (2026-12-14, amends master prompt 4.2):**
+    - All ISO 216 sizes (A0 to A6; the B series may be added later) in portrait and landscape, plus custom sizes in mm.
+    - In the new-document dialog, A4 and A3 come first, then the other ISO sizes, then "Custom (mm)".
+    - Custom width and height: about 10 to 5080 mm per side (5080 mm is the PDF page limit; jsPDF silently cuts anything larger). Refuse values outside the range with a clear message.
+    - Browser printing of large sizes is not guaranteed (decision 8). PDF export is the supported route.
 
 ### Proposed but NOT yet confirmed (raise in the Phase 1 report)
 
@@ -74,6 +80,14 @@ Read this file first in every session.
 - Use plan mode for each phase. Wait for owner approval before starting the next phase.
 - When a significant architectural decision is needed, explain it before implementing.
 - Keep the owner informed in plain language. Say what is done, what is not, and what you need.
+
+### Token economy (owner rule, 2026-12-14)
+
+- **Never read the APP-6 PDF into context** (not whole, and not as page images or text dumps). Its tables were extracted once by `tools/app6_oracle/extract.py` into `tools/app6_oracle/out/oracle.json`; use that file, query it with small scripts, and print only what is needed. If the file is missing, re-run the extractor; do not open the PDF. For a single fact not in the oracle, extract just that page's text with a script and print only the relevant lines.
+- Don't re-read `docs/master-prompt.md` (about 7,000 tokens) unless a requirement is unclear; this file carries the decisions. Read only the section you need.
+- One feature per session, with tests, then a commit. The owner clears the context (`/clear` or a new session) after each approved phase. CLAUDE.md and the `FINDINGS.md` files carry the state forward, so keep them up to date before a phase ends.
+- Routine work can run on a lighter model. Architecture and the symbol validation logic stay on the larger model.
+- Keep test and tool output short: print pass/fail summaries and counts, not full logs. Pipe long output through `tail`/`grep`, and write detailed results to git-ignored files instead of the console.
 
 ## 7. Definition of done
 
