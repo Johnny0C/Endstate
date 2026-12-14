@@ -1,0 +1,4 @@
+# Generated files: fixed LF line endings so the generator reproduces them byte for byte on any OS
+data/** text eol=lf
+docs/phase1/coverage.md text eol=lf
+docs/phase1/placeholders.md text eol=lf

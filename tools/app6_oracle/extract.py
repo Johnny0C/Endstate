@@ -56,7 +56,6 @@ def lines_of(words: list[dict], tol: float = 3.0) -> list[list[dict]]:
 
 def text_of(words: list[dict]) -> str:
     s = " ".join(" ".join(w["text"] for w in l) for l in lines_of(words)).strip()
-    s = s.replace("\u00e2\u20ac\u201c", "\u2013").replace("\u00e2\u20ac\u201d", "\u2014")  # en/em dash stored as mis-decoded UTF-8 (cp1252) in the PDF
     s = re.sub(r"(\w)[-–] (\w)", r"\1-\2", s)  # undo line breaks after a hyphen ("Anti- handling")
     return s.replace("/ ", "/")  # undo line breaks after a slash
 
