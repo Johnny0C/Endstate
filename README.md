@@ -2,7 +2,7 @@
 
 A browser app for drawing military operational sketches with NATO **APP-6(E)** symbols, and for building an operational planning sheet around them. It works fully offline and keeps all project data in your own browser.
 
-> **Status: Phase 1 (design) is finished. Building starts in Phase 2.** There is no usable app yet. The repository holds the requirements, feasibility tests, the design, and the symbol data the app will use.
+> **Status: Phase 2 (interface prototype) is being built.** Stage 2.1 is done: the app shell installs and works offline, but you cannot create projects yet (stages 2.2 and 2.3). See `docs/phase2/plan.md`.
 
 ## What it will do
 
@@ -32,6 +32,21 @@ The list of valid codes and official names (`data/app6e-v1/codelist.json`) comes
 
 Symbol codes and names: NATO APP-6 Edition E Version 1, NATO Standardization Office, reproduced with acknowledgement of NATO. The standard itself is not included in this repository.
 
+## Developing
+
+Needs Node 22 or later and Microsoft Edge (used by the end-to-end tests; nothing is downloaded).
+
+```
+npm ci
+npm run dev           # development server
+npm test              # unit tests (Vitest)
+npm run lint          # ESLint; npm run typecheck; npm run format:check
+npm run e2e           # offline, install and update checks in Edge, against `vite preview` and the zip launcher
+npm run package       # builds out/nato-sketch-tool-<version>.zip (app/ + start.cmd)
+```
+
+**Zip version:** extract it and double-click `start.cmd`. It serves the app on `http://localhost:8765` (always this port, because browser data belongs to that address). Once the app is opened or installed, it also starts without the launcher.
+
 ## Repository guide
 
 | Path | Contents |
@@ -39,6 +54,9 @@ Symbol codes and names: NATO APP-6 Edition E Version 1, NATO Standardization Off
 | `docs/master-prompt.md` | Full product requirements |
 | `CLAUDE.md` | Decisions made since the requirements, and current status |
 | `PHASE0_REPORT.md`, `PHASE1_REPORT.md` | Phase reports: feasibility, then design |
+| `src/` | The app, one folder per module, each with a README |
+| `e2e/`, `launcher/`, `scripts/` | End-to-end tests, the zip launcher, build helpers |
+| `docs/phase2/plan.md` | Phase 2 plan, approved |
 | `docs/phase1/` | Data model, planning-sheet template, wireframes (`wireframes/index.html`), symbol coverage |
 | `data/app6e-v1/` | Generated APP-6(E) Ver 1 code list and name review |
 | `spikes/` | Phase 0 feasibility tests (symbols, PDF export, offline, performance) |
@@ -54,7 +72,7 @@ TypeScript, React and Vite; an SVG drawing surface; IndexedDB storage; jsPDF and
 |---|---|---|
 | 0 | Feasibility tests | Done |
 | 1 | Requirements, data model, wireframes, symbol code list | Done |
-| 2 | App shell, new-project dialog, main panels | Next: building starts here |
+| 2 | App shell, new-project dialog, main panels | In progress (stage 2.1 done) |
 | 3 | Drawing surface, tools, undo/redo, layers | |
 | 4 | Symbol library, builder and validation | |
 | 5 | Tactical graphics | |

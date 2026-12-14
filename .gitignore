@@ -18,3 +18,7 @@ __pycache__/
 *.pyc
 .venv/
 tools/**/.venv/
+
+# App build and test output
+dev-dist/
+out/

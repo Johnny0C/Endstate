@@ -1,0 +1,203 @@
+// End-to-end: offline operation, install, deep links, About and the update prompt, in Microsoft
+// Edge (playwright-core, no browser download). Adapted from spikes/c-pwa/test.mjs.
+// Runs every check against both ways of serving the build:
+//   vite    = `vite preview`, standing in for the static HTTPS host
+//   launcher = launcher/start.ps1 on the fixed port 8765, the zip fallback
+// Prints one PASS/FAIL line per check; details go to out/e2e-pwa.json (git-ignored).
+import { execSync, spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const V1 = '0.0.0-e2e.1';
+const V2 = '0.0.0-e2e.2';
+const build = (version) =>
+  execSync('npx vite build', { cwd: repo, env: { ...process.env, APP_VERSION: version }, stdio: 'pipe' });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function waitForUrl(url, tries = 50) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      if ((await fetch(url)).ok) return;
+    } catch {
+      /* not up yet */
+    }
+    await wait(200);
+  }
+  throw new Error(`server at ${url} did not start`);
+}
+
+function startServer(kind, port) {
+  return kind === 'vite'
+    ? spawn(
+        process.execPath,
+        [path.join(repo, 'node_modules/vite/bin/vite.js'), 'preview', '--port', String(port), '--strictPort'],
+        { cwd: repo, stdio: 'ignore' },
+      )
+    : spawn(
+        'powershell.exe',
+        [
+          '-NoProfile',
+          '-ExecutionPolicy',
+          'Bypass',
+          '-File',
+          path.join(repo, 'launcher/start.ps1'),
+          '-Port',
+          String(port),
+          '-Root',
+          path.join(repo, 'dist'),
+          '-NoBrowser',
+        ],
+        { stdio: 'ignore' },
+      );
+}
+
+// Stop only the server this test started, with its children. Never kill by port: the launcher's
+// HttpListener runs inside Windows' HTTP service, so the port's owner shows as System.
+function stopServer(proc) {
+  if (proc.exitCode !== null) return;
+  try {
+    execSync(`taskkill /T /F /PID ${proc.pid}`, { stdio: 'ignore' });
+  } catch {
+    proc.kill();
+  }
+}
+
+const appVersion = (page) =>
+  page.getAttribute('.app', 'data-app-version', { timeout: 10000 }).catch(() => null);
+
+async function suite(kind, port) {
+  const base = `http://localhost:${port}/`;
+  const results = [];
+  const check = (name, ok, detail = '') => {
+    results.push({ kind, name, ok: !!ok, detail });
+    console.log(`${ok ? 'PASS' : 'FAIL'} [${kind}] ${name}${detail ? ' (' + detail + ')' : ''}`);
+  };
+
+  build(V1);
+  const server = startServer(kind, port);
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'nsk-e2e-'));
+  let ctx;
+  try {
+    await waitForUrl(base);
+    ctx = await chromium.launchPersistentContext(profile, { channel: 'msedge', headless: true });
+    const page = ctx.pages()[0] ?? (await ctx.newPage());
+
+    // First visit: the service worker installs and precaches; after a reload it controls the page.
+    await page.goto(base);
+    await page.waitForFunction(() => navigator.serviceWorker.ready.then(() => true), null, {
+      timeout: 15000,
+    });
+    await page.reload();
+    check(
+      'service worker controls the page after the first visit',
+      await page.evaluate(() => !!navigator.serviceWorker.controller),
+    );
+
+    const cdp = await ctx.newCDPSession(page);
+    const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
+    check(
+      'installable (no Chromium installability errors)',
+      installabilityErrors.length === 0,
+      installabilityErrors.map((e) => e.errorId).join(', '),
+    );
+
+    // Network off.
+    await ctx.setOffline(true);
+    await page.reload();
+    const offline = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const icon = document.querySelector('.topbar__brand img');
+      return {
+        // navigator.onLine is unreliable (spike c finding 2): prove the network is cut instead.
+        networkBlocked: await fetch(`./not-cached-${Date.now()}.txt`, { cache: 'no-store' }).then(
+          () => false,
+          () => true,
+        ),
+        title: document.querySelector('.page-title')?.textContent ?? '',
+        roboto: [...document.fonts].some((f) => f.family.includes('Roboto') && f.status === 'loaded'),
+        icon: !!icon && icon.complete && icon.naturalWidth > 0,
+      };
+    });
+    check('network really blocked (an uncached fetch fails)', offline.networkBlocked);
+    check('offline: the app loads (start screen shown)', offline.title === 'Projects', offline.title);
+    check('offline: the bundled Roboto font is loaded', offline.roboto);
+    check('offline: the app icon loads', offline.icon);
+
+    // About: NATO acknowledgement (decision 9) and the version.
+    await page.getByRole('button', { name: 'About' }).click();
+    const ack = await page.getByTestId('nato-acknowledgement').textContent();
+    const aboutText = await page.locator('dialog').textContent();
+    check(
+      'About shows the NATO acknowledgement and the version',
+      /APP-6\(E\) Version 1/.test(ack ?? '') &&
+        /acknowledgement to NATO/.test(ack ?? '') &&
+        aboutText.includes(V1),
+    );
+    await page.keyboard.press('Escape');
+    check('About closes with Esc', !(await page.locator('dialog[open]').count()));
+
+    // Offline hash-route deep link (an app route that is not a file).
+    const deep = await ctx.newPage();
+    await deep.goto(base + '#/project/abc/sketch/def');
+    const deepOk = await deep.waitForSelector('main[data-route="sketch"]', { timeout: 8000 }).then(
+      () => true,
+      () => false,
+    );
+    check('offline: a hash-route deep link loads the app at that route', deepOk);
+    await deep.close();
+
+    // Update: publish a newer build, go online; the app must offer it, not apply it.
+    await ctx.setOffline(false);
+    build(V2);
+    await page.reload();
+    await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.update()));
+    const offered = await page.waitForSelector('[data-testid="update-banner"]', { timeout: 15000 }).then(
+      () => true,
+      () => false,
+    );
+    const stillV1 = (await appVersion(page)) === V1;
+    check('update: a new version is offered while the old one keeps running', offered && stillV1);
+    if (offered) {
+      await Promise.all([
+        page.waitForEvent('load', { timeout: 15000 }),
+        page.getByRole('button', { name: 'Reload' }).click(),
+      ]);
+      check('update: after "Reload" the new version runs', (await appVersion(page)) === V2);
+    }
+
+    // Server gone (launcher window closed, or the host is down): the app still opens.
+    stopServer(server);
+    await wait(500);
+    const serverGone = await fetch(base).then(
+      () => false,
+      () => true,
+    );
+    await page.reload();
+    const opens = (await appVersion(page)) !== null;
+    check(
+      'server stopped: the app still opens from the cache',
+      serverGone && opens,
+      serverGone ? '' : 'server still up',
+    );
+  } catch (e) {
+    check('suite ran without errors', false, String(e).split('\n')[0]);
+  } finally {
+    await ctx?.close();
+    stopServer(server);
+    fs.rmSync(profile, { recursive: true, force: true });
+  }
+  return results;
+}
+
+const all = [...(await suite('vite', 4173)), ...(await suite('launcher', 8765))];
+// Leave a normal build behind, not the e2e "newer version" one.
+build(JSON.parse(fs.readFileSync(path.join(repo, 'package.json'), 'utf8')).version);
+fs.mkdirSync(path.join(repo, 'out'), { recursive: true });
+fs.writeFileSync(path.join(repo, 'out/e2e-pwa.json'), JSON.stringify(all, null, 1));
+const failed = all.filter((r) => !r.ok).length;
+console.log(`\n${all.length - failed}/${all.length} checks passed`);
+process.exit(failed ? 1 : 0);

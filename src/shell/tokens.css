@@ -1,0 +1,54 @@
+/* Design tokens (CLAUDE.md decision 16). All UI colours, sizes and fonts live here, so a light
+   theme can be added later by overriding these variables under another selector.
+   The paper and everything printed stay white with the standard's colours: see --paper-*. */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces, darkest to lightest */
+  --color-bg: #0e1317;
+  --color-surface: #151c22;
+  --color-surface-raised: #1c252d;
+  --color-surface-hover: #24303a;
+  --color-border: #2b3843;
+  --color-border-strong: #3b4b58;
+
+  /* Text */
+  --color-text: #dbe3e9;
+  --color-text-muted: #8d9ba6;
+  --color-text-faint: #63717c;
+
+  /* Accent: muted tactical green; also the focus ring */
+  --color-accent: #6fbf8e;
+  --color-accent-strong: #8fd6aa;
+  --color-accent-contrast: #0e1317;
+  --color-focus: #8fd6aa;
+
+  /* Status */
+  --color-warning: #d9ad4a;
+  --color-danger: #e06459;
+
+  /* Paper (as printed, never themed) */
+  --paper-bg: #ffffff;
+  --paper-ink: #000000;
+
+  /* Type */
+  --font-ui: 'Roboto', system-ui, sans-serif;
+  --font-size-xs: 11px;
+  --font-size-sm: 12px;
+  --font-size-md: 14px;
+  --font-size-lg: 16px;
+  --font-size-xl: 20px;
+  --letter-spacing-caps: 0.08em;
+
+  /* Spacing and shape */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --topbar-height: 44px;
+  --shadow-dialog: 0 12px 40px rgb(0 0 0 / 55%);
+}

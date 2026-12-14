@@ -1,0 +1,10 @@
+dist/
+dev-dist/
+spikes/
+tools/
+docs/
+data/
+reference/
+out/
+package-lock.json
+*.md

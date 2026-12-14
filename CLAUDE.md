@@ -24,7 +24,11 @@ Read this file first in every session.
   - Panels for later phases are shown, with a note naming the phase that builds them, and no dead buttons.
   - Basic IndexedDB saving and a start screen are built now; autosave and journal stay in Phase 7.
   - Sketch frames, the whole-page sketch and opening a sketch full-size are built now.
-  - Stage progress: 2.1 not started.
+  - Stage progress: **2.1 DONE.** It covers the scaffold, the shell, the PWA and the zip; 16 unit tests and 24/24 e2e checks pass. **Next: 2.2** (data model, store, storage, start screen).
+  - Stage 2.1 notes:
+    - TypeScript is pinned to 6.0.3, because typescript-eslint 8.76 does not support 7.x yet.
+    - `npm run e2e` builds throwaway versions and leaves a normal build in `dist/`.
+    - The app icon is deliberately not an APP-6 symbol.
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.
   - (b) DONE. Vector PDF export: exact page sizes for ISO 216 and custom sizes, fonts embedded.
