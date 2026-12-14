@@ -22,10 +22,10 @@ Read this file first in every session.
 
 ## 3. Decisions (owner-approved) and amendments to the master prompt
 
-1. **Symbol scope: land domain only.** In scope: Symbol Sets 10 (land unit), 11 (land civilian unit/organization), 15 (land equipment), 20 (land installations), 27 (dismounted individual), 25 (control measures and mission tasks, required by master prompt section 7), 40 (stability and civil support activities). Out of scope for now: air, air missile, space, sea, mine warfare, cyberspace, meteorological/oceanographic, signals intelligence. Keep the design open so other sets can be added later without redesign. (The owner said "just go with land units"; this is the reading that keeps master prompt sections 5.1 and 7 satisfiable. Confirm it with the owner in the Phase 0 report.)
-2. **Layers:** maximum 10 actual layers PER SKETCH. Folders are unlimited and do not count. New sketches start with no layers. (Resolves master prompt sections 8.1 and 9.4.)
+1. **Symbol scope: land domain only.** In scope: Symbol Sets 10 (land unit), 11 (land civilian unit/organization), 15 (land equipment), 20 (land installations), 27 (dismounted individual), 25 (control measures and mission tasks, required by master prompt section 7), 40 (stability and civil support activities). Out of scope for now: air, air missile, space, sea, mine warfare, cyberspace, meteorological/oceanographic, signals intelligence. Keep the design open so other sets can be added later without redesign. (Confirmed by the owner on 2026-12-14.)
+2. **Layers:** maximum 10 actual layers PER SKETCH. Folders are unlimited and do not count. New sketches start with no layers. (Resolves master prompt sections 8.1 and 9.4. Confirmed by the owner on 2026-12-14.)
 3. **New project dialog:** choose "Operational planning sheet" (based on the sketch) or "Blank canvas". The owner will refine the sheet template later, so define its blocks as data (a template definition), not hard-coded layout.
-4. **Planning sheet:** structured blocks with resizable dividers: Opdracht box; Rol / Effect / Endstate box; Tijdlijn; free-form sketch area where any number of independent sketch frames can be placed (any size or position, each frame is its own sketch with its own layers, double-click opens it full-size); Opgedragen deeltaken area. This is my reading of "free form"; the owner has not explicitly confirmed it, so confirm it in Phase 1.
+4. **Planning sheet:** structured blocks with resizable dividers: Opdracht box; Rol / Effect / Endstate box; Tijdlijn; free-form sketch area where any number of independent sketch frames can be placed (any size or position, each frame is its own sketch with its own layers, double-click opens it full-size); Opgedragen deeltaken area. Confirmed by the owner on 2026-12-14. The owner added that **one sketch can also cover the whole page**. Current reading, to confirm in the Phase 1 wireframe: a single sketch frame can be sized to fill the entire sheet, so it is a page-sized sketch under or instead of the other blocks. (A Blank canvas project is already one page-sized sketch.)
 5. **Language:** the UI is English. Planning-sheet labels default to Dutch (Opdracht, Rol, Effect, Endstate, Tijdlijn, Operatieschets, Opgedragen deeltaken) and are renamable per project. Keep all user-visible strings in one central file so that Dutch or other languages can be added later.
 6. **Time:** absolute only (no D-day/H-hour). Dates are `dd-mm-yyyy`. Times are 24-hour without a colon, e.g. `1700`. Input must accept `1700` directly. Store as ISO 8601 with the Europe/Amsterdam zone recorded.
 7. **Hosting and install:** static PWA served over HTTPS (host: see decision 11). Fallback: the same build as a zip with a one-line local launcher (`localhost` counts as a secure context). No project data ever leaves the user's browser. A desktop wrapper (e.g. Tauri) only if the owner asks.
@@ -54,7 +54,7 @@ Read this file first in every session.
 
 ### Still open (ask the owner)
 
-- Decision 1 (land-only symbol scope), decision 2 (10 layers per sketch) and decision 4 (free-form sketch frames): the owner has not yet confirmed them in reply to the Phase 0 report.
+- Decision 4, "one sketch for the whole page": confirm the exact behaviour with the Phase 1 wireframe.
 - Owner approval of the Phase 0 report itself.
 
 ## 4. Standard and symbol sources

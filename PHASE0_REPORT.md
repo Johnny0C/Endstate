@@ -115,7 +115,7 @@ Please answer these; my recommendation comes first in each.
 7. **Security.** **Confirmed:** no encryption or classification markings at this stage. (Decision 15.)
 8. **Hosting.** **Answered:** a free public static host (e.g. Cloudflare Pages or Netlify) as the main route, with the zip on a fixed port as fallback. (Decision 11.)
 
-Questions 1, 2 and 3 are still open.
+Questions 1 to 3, **answered 2026-12-14:** land-only scope confirmed; 10 layers per sketch confirmed; free-form sketch frames confirmed, with the addition that one sketch can also cover the whole page (the exact behaviour gets confirmed with the Phase 1 wireframe). See CLAUDE.md decisions 1, 2 and 4.
 
 ## 7. Next steps after approval
 
