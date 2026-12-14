@@ -1,0 +1,516 @@
+{
+ "about": "Hand review of codes whose name in mil-sym-ts 2.11.1 differs from APP-6(E) Ver 1, or that mil-sym-ts lacks. Judged on names only. 'wording' = same symbol, the library may draw it. 'different' or 'unsure' = keep the neutral placeholder (CLAUDE.md decision 12). Drawings are still compared visually with the standard in Phase 4.",
+ "reviewedBy": "Claude (Phase 1), 2026-12-14; owner to spot-check",
+ "codes": {
+  "10:110501": {
+   "verdict": "wording",
+   "ver1Name": "Reconnaissance and Liaison Element",
+   "libraryName": "Reconnaissancee and Liaison Element",
+   "note": "library typo"
+  },
+  "10:110600": {
+   "verdict": "wording",
+   "ver1Name": "Psychological Operations (PSYOPS)",
+   "libraryName": "Military Information Support Operations (MISO)",
+   "note": "PSYOPS renamed MISO in later US revisions; same function"
+  },
+  "10:121102": {
+   "verdict": "wording",
+   "ver1Name": "Armoured/Tracked",
+   "libraryName": "Armored/Mechanized/Tracked",
+   "note": "library adds a synonym (Mechanized)"
+  },
+  "10:121105": {
+   "verdict": "unsure",
+   "ver1Name": "Mechanised Infantry with Main Gun System/Heavy Weapon",
+   "libraryName": "Infantry Fighting Vehicle",
+   "note": "Ver 1 describes a capability, library a vehicle type; icon may differ"
+  },
+  "10:121801": {
+   "verdict": "wording",
+   "ver1Name": "Fixed Wing PSYOPS",
+   "libraryName": "Fixed Wing MISO",
+   "note": "PSYOPS/MISO rename"
+  },
+  "10:121900": {
+   "verdict": "wording",
+   "ver1Name": "Unmanned Aircraft Systems (UAS)",
+   "libraryName": "Unmanned Aerial Systems",
+   "note": "Aircraft/Aerial wording"
+  },
+  "10:140100": {
+   "verdict": "wording",
+   "ver1Name": "Chemical Biological Radiological and Nuclear",
+   "libraryName": "Chemical Biological Radiological Nuclear Defense",
+   "note": "library adds \"Defense\""
+  },
+  "10:140105": {
+   "verdict": "different",
+   "ver1Name": "Reconnaissance Motorised",
+   "libraryName": "Reconnaissance Equipped",
+   "note": "Motorised and Equipped are different modifiers"
+  },
+  "10:140106": {
+   "verdict": "wording",
+   "ver1Name": "CBRN and High Yield Explosives",
+   "libraryName": "Chemical, Biological, Radiological, Nuclear, and High-Yield Explosives",
+   "note": "abbreviation written out"
+  },
+  "10:140701": {
+   "verdict": "different",
+   "ver1Name": "Armour",
+   "libraryName": "Mechanized",
+   "note": "Armour and Mechanized are different icons"
+  },
+  "10:142100": {
+   "verdict": "wording",
+   "ver1Name": "Geospatial Information",
+   "libraryName": "Topographic/Geospatial",
+   "note": "library adds Topographic"
+  },
+  "10:150500": {
+   "verdict": "wording",
+   "ver1Name": "Electromagnetic Warfare",
+   "libraryName": "Electronic Warfare",
+   "note": "Electromagnetic/Electronic Warfare rename; same function"
+  },
+  "10:150504": {
+   "verdict": "unsure",
+   "ver1Name": "Jamming",
+   "libraryName": null,
+   "note": "not in mil-sym-ts"
+  },
+  "10:150505": {
+   "verdict": "unsure",
+   "ver1Name": "Search",
+   "libraryName": null,
+   "note": "not in mil-sym-ts"
+  },
+  "10:150800": {
+   "verdict": "unsure",
+   "ver1Name": "Jamming",
+   "libraryName": null,
+   "note": "not in mil-sym-ts"
+  },
+  "10:165400": {
+   "verdict": "unsure",
+   "ver1Name": "Contractor Support",
+   "libraryName": "Contracting Services",
+   "note": "Contractor Support and Contracting Services may be different units"
+  },
+  "10:200900": {
+   "verdict": "wording",
+   "ver1Name": "United States Secret Service (USSS)",
+   "libraryName": "United States Secret Service (Treas) (USSS)",
+   "note": "library adds \"(Treas)\""
+  },
+  "11:110200": {
+   "verdict": "wording",
+   "ver1Name": "Government Organization",
+   "libraryName": "Governmental Organization",
+   "note": "Government/Governmental"
+  },
+  "11:110500": {
+   "verdict": "wording",
+   "ver1Name": "Individual victim; killed by criminal activity",
+   "libraryName": "Killing Victim",
+   "note": "shortened wording"
+  },
+  "11:110600": {
+   "verdict": "wording",
+   "ver1Name": "Group of victims; killed by criminal activity",
+   "libraryName": "Killing Victims",
+   "note": "shortened wording"
+  },
+  "15:110000": {
+   "verdict": "wording",
+   "ver1Name": "Weapons/Weapon System",
+   "libraryName": "Weapon/Weapon System",
+   "note": "singular/plural"
+  },
+  "15:120111": {
+   "verdict": "wording",
+   "ver1Name": "Light Armoured Reconnaissance",
+   "libraryName": "Light Armor Reconnaissance",
+   "note": "spelling"
+  },
+  "15:130000": {
+   "verdict": "wording",
+   "ver1Name": "Engineer Vehicles and Equipment",
+   "libraryName": "Engineer Vehicle and Equipment",
+   "note": "singular/plural"
+  },
+  "15:140100": {
+   "verdict": "unsure",
+   "ver1Name": "Utility",
+   "libraryName": "Vehicle (Generic)",
+   "note": "Utility and Vehicle (Generic) may be different icons"
+  },
+  "15:170800": {
+   "verdict": "wording",
+   "ver1Name": "United States Secret Service (USSS)",
+   "libraryName": "United States Secret Service (Treas) (USSS)",
+   "note": "library adds \"(Treas)\""
+  },
+  "15:200400": {
+   "verdict": "wording",
+   "ver1Name": "CBRN Defence Equipment",
+   "libraryName": "CBRN Equipment",
+   "note": "library drops \"Defence\""
+  },
+  "15:201000": {
+   "verdict": "unsure",
+   "ver1Name": "Laser",
+   "libraryName": "Directed Energy",
+   "note": "Laser narrowed or widened to Directed Energy; icon may differ"
+  },
+  "15:201100": {
+   "verdict": "wording",
+   "ver1Name": "Psychological Operations (PSYOPS)",
+   "libraryName": "Military Information Support Operations (MISO)",
+   "note": "PSYOPS/MISO rename"
+  },
+  "15:210400": {
+   "verdict": "wording",
+   "ver1Name": "Improvised Explosive Device (IED)",
+   "libraryName": "Improvised Explosives Device (IED)",
+   "note": "library typo"
+  },
+  "20:110000": {
+   "verdict": "unsure",
+   "ver1Name": "Installation",
+   "libraryName": "Military/Civilian",
+   "note": "heading renamed; meaning unclear"
+  },
+  "20:112107": {
+   "verdict": "unsure",
+   "ver1Name": "Police",
+   "libraryName": null,
+   "note": "not in mil-sym-ts"
+  },
+  "20:112109": {
+   "verdict": "wording",
+   "ver1Name": "United States Secret Service (USSS)",
+   "libraryName": "United States Secret Service (Treas) (USSS)",
+   "note": "library adds \"(Treas)\""
+  },
+  "20:121301": {
+   "verdict": "different",
+   "ver1Name": "Air Terminal",
+   "libraryName": "Airport/Air Base",
+   "note": "Air Terminal and Airport/Air Base are different"
+  },
+  "20:121309": {
+   "verdict": "different",
+   "ver1Name": "Sea Terminal",
+   "libraryName": "Sea Port/Naval Base",
+   "note": "Sea Terminal and Sea Port/Naval Base are different"
+  },
+  "25:120300": {
+   "verdict": "wording",
+   "ver1Name": "Target Area of Interest",
+   "libraryName": "Targeted Area of Interest",
+   "note": "Target/Targeted"
+  },
+  "25:141200": {
+   "verdict": "different",
+   "ver1Name": "Probable Line of Deployment",
+   "libraryName": "Name Area of Interest Line (NAI)",
+   "note": "confirmed in Phase 0: different symbol in the library"
+  },
+  "25:152300": {
+   "verdict": "different",
+   "ver1Name": "Avenue of Approach",
+   "libraryName": "Supporting Attack",
+   "note": "confirmed in Phase 0: different symbol in the library"
+  },
+  "25:160202": {
+   "verdict": "wording",
+   "ver1Name": "Forward Observer Outpost",
+   "libraryName": "Forward Observer/Spotter Outpost/Position",
+   "note": "library adds \"Spotter\" and \"Position\""
+  },
+  "25:180300": {
+   "verdict": "unsure",
+   "ver1Name": "Isolated Personnel Pick-up Point",
+   "libraryName": "Isolated Recovery Point",
+   "note": "Pick-up Point and Recovery Point may differ"
+  },
+  "25:181600": {
+   "verdict": "wording",
+   "ver1Name": "MW – Fixed Wing",
+   "libraryName": "MIW - Fixed Wing",
+   "note": "abbreviation MW/MIW"
+  },
+  "25:181700": {
+   "verdict": "wording",
+   "ver1Name": "MW – Rotary Wing",
+   "libraryName": "MIW - Rotary Wing",
+   "note": "abbreviation MW/MIW"
+  },
+  "25:182000": {
+   "verdict": "wording",
+   "ver1Name": "Unmanned Aircraft System (UAS)",
+   "libraryName": "Unmanned Aerial System (UAS/UA)",
+   "note": "Aircraft/Aerial wording"
+  },
+  "25:190100": {
+   "verdict": "wording",
+   "ver1Name": "Identification Friend or Foe (IFF) Off Line",
+   "libraryName": "Identification Friend or Foe Off Line",
+   "note": "abbreviation dropped"
+  },
+  "25:190200": {
+   "verdict": "wording",
+   "ver1Name": "Identification Friend or Foe (IFF) On Line",
+   "libraryName": "Identification Friend or Foe On Line",
+   "note": "abbreviation dropped"
+  },
+  "25:213400": {
+   "verdict": "wording",
+   "ver1Name": "Navigational Reference Point",
+   "libraryName": "Navigational Reference Waypoint",
+   "note": "Point/Waypoint wording"
+  },
+  "25:213505": {
+   "verdict": "wording",
+   "ver1Name": "Command Active Multi-Beam Sonobuoy (CAMBS)",
+   "libraryName": "Command Active Multi-Beam (CAMBS)",
+   "note": "library drops \"Sonobuoy\""
+  },
+  "25:213515": {
+   "verdict": "wording",
+   "ver1Name": "Vertical Line Array Directional Frequency Analysis and Recording (VLAD)",
+   "libraryName": "Vertical Line Array Directional Frequency Analysis and Recording (DIFAR)",
+   "note": "same full name; acronym differs"
+  },
+  "25:214900": {
+   "verdict": "wording",
+   "ver1Name": "General Subsurface Station",
+   "libraryName": "General Sea Subsurface Station",
+   "note": "library inserts \"Sea\""
+  },
+  "25:215000": {
+   "verdict": "wording",
+   "ver1Name": "Submarine Subsurface Station",
+   "libraryName": "Submarine Sea Subsurface Station",
+   "note": "library inserts \"Sea\""
+  },
+  "25:215100": {
+   "verdict": "wording",
+   "ver1Name": "Submarine Antisubmarine Warfare Subsurface Station",
+   "libraryName": "Submarine Antisubmarine Warfare Sea Subsurface Station",
+   "note": "library inserts \"Sea\""
+  },
+  "25:215200": {
+   "verdict": "wording",
+   "ver1Name": "Unmanned Underwater Vehicle Subsurface Station",
+   "libraryName": "Unmanned Underwater Vehicle Sea Subsurface Station",
+   "note": "library inserts \"Sea\""
+  },
+  "25:215300": {
+   "verdict": "wording",
+   "ver1Name": "Antisubmarine Warfare (ASW) Unmanned Underwater Vehicle Subsurface Station",
+   "libraryName": "Antisubmarine Warfare (ASW) Unmanned Underwater Vehicle Sea Subsurface Station",
+   "note": "library inserts \"Sea\""
+  },
+  "25:215400": {
+   "verdict": "wording",
+   "ver1Name": "Mine Warfare Unmanned Underwater Vehicle Subsurface Station",
+   "libraryName": "Mine Warfare Unmanned Underwater Vehicle Sea Subsurface Station",
+   "note": "library inserts \"Sea\""
+  },
+  "25:215600": {
+   "verdict": "wording",
+   "ver1Name": "General Surface Station",
+   "libraryName": "General Sea Surface Station",
+   "note": "library inserts \"Sea\""
+  },
+  "25:215700": {
+   "verdict": "wording",
+   "ver1Name": "Antisubmarine Warfare (ASW) Surface Station",
+   "libraryName": "Antisubmarine Warfare (ASW) Sea Surface Station",
+   "note": "library inserts \"Sea\""
+  },
+  "25:215800": {
+   "verdict": "wording",
+   "ver1Name": "Mine Warfare Surface Station",
+   "libraryName": "Mine Warfare Sea Surface Station",
+   "note": "library inserts \"Sea\""
+  },
+  "25:215900": {
+   "verdict": "wording",
+   "ver1Name": "Non-Combatant Surface Station",
+   "libraryName": "Non-Combatant Sea Surface Station",
+   "note": "library inserts \"Sea\""
+  },
+  "25:216000": {
+   "verdict": "wording",
+   "ver1Name": "Picket Surface Station",
+   "libraryName": "Picket Sea Surface Station",
+   "note": "library inserts \"Sea\""
+  },
+  "25:216100": {
+   "verdict": "wording",
+   "ver1Name": "Rendezvous Surface Station",
+   "libraryName": "Rendezvous Sea Surface Station",
+   "note": "library inserts \"Sea\""
+  },
+  "25:216300": {
+   "verdict": "wording",
+   "ver1Name": "Rescue Surface Station",
+   "libraryName": "Rescue Sea Surface Station",
+   "note": "library inserts \"Sea\""
+  },
+  "25:216400": {
+   "verdict": "wording",
+   "ver1Name": "Surface Warfare Surface Station",
+   "libraryName": "Surface Warfare Sea Surface Station",
+   "note": "library inserts \"Sea\""
+  },
+  "25:216500": {
+   "verdict": "wording",
+   "ver1Name": "Unmanned Underwater Vehicle Surface Station",
+   "libraryName": "Unmanned Underwater Vehicle Sea Surface Station",
+   "note": "library inserts \"Sea\""
+  },
+  "25:216600": {
+   "verdict": "wording",
+   "ver1Name": "Antisubmarine Warfare (ASW) Unmanned Underwater Vehicle Surface Station",
+   "libraryName": "Antisubmarine Warfare (ASW) Unmanned Underwater Vehicle Sea Surface Station",
+   "note": "library inserts \"Sea\""
+  },
+  "25:216700": {
+   "verdict": "wording",
+   "ver1Name": "Mine Warfare Unmanned Underwater Vehicle Surface Station",
+   "libraryName": "Mine Warfare Unmanned Underwater Vehicle Sea Surface Station",
+   "note": "library inserts \"Sea\""
+  },
+  "25:216800": {
+   "verdict": "wording",
+   "ver1Name": "Remote Multi-Mission Vehicle Mine Warfare Unmanned Underwater Surface Station",
+   "libraryName": "Remote Multi-Mission Vehicle Mine Warfare Unmanned Underwater Sea Surface Station",
+   "note": "library inserts \"Sea\""
+  },
+  "25:216900": {
+   "verdict": "wording",
+   "ver1Name": "Surface Warfare Mine Warfare Unmanned Underwater Vehicle Surface Station",
+   "libraryName": "Surface Warfare Mine Warfare Unmanned Underwater Vehicle Sea Surface Station",
+   "note": "library inserts \"Sea\""
+  },
+  "25:220102": {
+   "verdict": "wording",
+   "ver1Name": "Electromagnetic Warfare (EW)",
+   "libraryName": "Electronic Warfare (EW)",
+   "note": "Electromagnetic/Electronic Warfare rename"
+  },
+  "25:272101": {
+   "verdict": "wording",
+   "ver1Name": "Multiple Strike - (STRIKWARN)",
+   "libraryName": "Multiple Strikes - STRIKWARN",
+   "note": "singular/plural"
+  },
+  "25:281000": {
+   "verdict": "wording",
+   "ver1Name": "Above Ground Shelter",
+   "libraryName": "Shelter Above Ground",
+   "note": "word order"
+  },
+  "25:281301": {
+   "verdict": "wording",
+   "ver1Name": "Toxic Industrial Material",
+   "libraryName": "Chemical Event - Toxic Undustrial Material",
+   "note": "library prefixes the parent name"
+  },
+  "25:281401": {
+   "verdict": "wording",
+   "ver1Name": "Toxic Industrial Material",
+   "libraryName": "Biological Event - Toxic Undustrial Material",
+   "note": "library prefixes the parent name"
+  },
+  "25:281701": {
+   "verdict": "wording",
+   "ver1Name": "Toxic Industrial Material",
+   "libraryName": "Radiological Event - Toxic Undustrial Material",
+   "note": "library prefixes the parent name"
+  },
+  "25:291000": {
+   "verdict": "different",
+   "ver1Name": "Fortified Position",
+   "libraryName": "Fighting Position",
+   "note": "Fortified Position and Fighting Position are different"
+  },
+  "25:310200": {
+   "verdict": "wording",
+   "ver1Name": "Enemy Prisoner of War Holding Area",
+   "libraryName": "Enemy Prisoner or War Holding Area",
+   "note": "library typo"
+  },
+  "25:310300": {
+   "verdict": "wording",
+   "ver1Name": "Forward Arming and Refuelling Point (FARP)",
+   "libraryName": "Forward Arming and Refueling Point",
+   "note": "spelling; abbreviation dropped"
+  },
+  "25:320800": {
+   "verdict": "wording",
+   "ver1Name": "Enemy Prisoner of War (EPW) Collection Point",
+   "libraryName": "Enemy Prisoner of War Collection Point",
+   "note": "abbreviation dropped"
+  },
+  "25:321900": {
+   "verdict": "wording",
+   "ver1Name": "Mortuary Collection Point",
+   "libraryName": "Mortuary Affairs Collection Point",
+   "note": "library adds \"Affairs\""
+  },
+  "25:342900": {
+   "verdict": "wording",
+   "ver1Name": "Advance to Contact",
+   "libraryName": "Movement to Contact",
+   "note": "Advance to Contact and Movement to Contact are national terms for the same task"
+  },
+  "25:343300": {
+   "verdict": "wording",
+   "ver1Name": "Demonstration/Demonstrate",
+   "libraryName": "Demonstrate/Demonstration",
+   "note": "word order"
+  },
+  "25:343800": {
+   "verdict": "wording",
+   "ver1Name": "Infiltrate",
+   "libraryName": "Infiltration",
+   "note": "verb/noun"
+  },
+  "25:344000": {
+   "verdict": "wording",
+   "ver1Name": "Pursue",
+   "libraryName": "Pursuit",
+   "note": "verb/noun"
+  },
+  "40:110502": {
+   "verdict": "unsure",
+   "ver1Name": "Illegal Drug Lab",
+   "libraryName": null,
+   "note": "not in mil-sym-ts"
+  },
+  "40:130200": {
+   "verdict": "wording",
+   "ver1Name": "Psychological Operations (PSYOPS)",
+   "libraryName": "Military Information Support Operation (MISO)",
+   "note": "PSYOPS/MISO rename"
+  },
+  "40:130402": {
+   "verdict": "unsure",
+   "ver1Name": "Coerced/Impressed",
+   "libraryName": "Unwilling/Coerced",
+   "note": "Impressed and Unwilling may differ"
+  },
+  "40:131509": {
+   "verdict": "wording",
+   "ver1Name": "United States Secret Service (USSS)",
+   "libraryName": "United States Secret Service(Treas) (USSS)",
+   "note": "library adds \"(Treas)\""
+  }
+ }
+}

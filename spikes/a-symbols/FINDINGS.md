@@ -29,6 +29,7 @@ Outputs go to `tools/app6_oracle/out/` and `spikes/a-symbols/out/`. Both folders
 - Two codes appear twice in Table A-32, and both are deliberate cross-references in the standard (the mission-task list re-lists 151204 "Contain" and 230200 "Deceive/Feint"). They are recorded, not counted twice.
 - **Independent cross-check:** the Chapter 3 icon tables (Land Unit, Land Equipment, Land Installation) list their codes separately. All 457 of those codes are found in Annex A. The only Annex codes without a Chapter 3 icon are "unspecified" or heading entries.
 - Not verified: names are taken as printed, and the line breaks inside cells were rejoined automatically. A person has not proofread all 1,678 rows.
+- **Fixed in Phase 1 (2026-12-14):** the extractor mistook the thin box drawn around each line of cell text for a row rule, which split tall cells. As a result, 30 names were cut short or had words from the next row (e.g. 260100 read "Coordination Line" instead of "Fire Support Coordination Line (FSCL)"), and 5 had broken hyphens. Mis-decoded dashes were also repaired. A row rule must now cross every column line. Same 1,678 rows and codes, 0 anomalies. Each changed name was checked against the page text and agrees with the mil-sym-ts name. Odd but faithful: 25:213506 is printed as "Command Active Sonobuoy Directional Command Active Sonobuoy System (CASS)".
 
 ## 2. milsymbol (single symbols)
 

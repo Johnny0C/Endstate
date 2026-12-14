@@ -182,7 +182,7 @@ Symbols are stored as the fields of the APP-6(E) Symbol Identification Code (SID
 
 ```ts
 interface Sidc {
-  version: "14";                    // APP-6(E) Ver 1 version code, as used by the libraries; verify against Ch. 1 in Phase 4
+  version: "14";                    // APP-6(E) Ver 1 (Table A-1, read in spike a)
   context: string;                  // 1 digit: reality, exercise, simulation
   standardIdentity: string;         // 1 digit: pending, unknown, friend, neutral, hostile, ...
   symbolSet: "10" | "11" | "15" | "20" | "25" | "27" | "40";   // decision 1; widened later
@@ -192,7 +192,9 @@ interface Sidc {
   entity: string;                   // 6 digits: entity, type, subtype as one code from the code list
   sector1: string;                  // 2 digits, "00" = none
   sector2: string;                  // 2 digits
-  extension?: string;               // SIDC positions 21+ (common-modifier indicators, frame shape); exact map to verify in Phase 4
+  commonSector1: string;            // SIDC position 21: "0", or the first digit of a 3-digit common code (table A-50) whose last two digits are in sector1
+  commonSector2: string;            // SIDC position 22: same for sector2 and table A-51
+                                    // positions 23-30 are zero (spike a reading; recheck against Ch. 1 in Phase 4)
 }
 ```
 

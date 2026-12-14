@@ -56,6 +56,8 @@ def lines_of(words: list[dict], tol: float = 3.0) -> list[list[dict]]:
 
 def text_of(words: list[dict]) -> str:
     s = " ".join(" ".join(w["text"] for w in l) for l in lines_of(words)).strip()
+    s = s.replace("\u00e2\u20ac\u201c", "\u2013").replace("\u00e2\u20ac\u201d", "\u2014")  # en/em dash stored as mis-decoded UTF-8 (cp1252) in the PDF
+    s = re.sub(r"(\w)[-–] (\w)", r"\1-\2", s)  # undo line breaks after a hyphen ("Anti- handling")
     return s.replace("/ ", "/")  # undo line breaks after a slash
 
 
@@ -87,8 +89,18 @@ def row_rules(page, top: float, bottom: float) -> list[float]:
             groups[-1].append(e)
         else:
             groups.append([e])
+    # Interior column lines. A real row rule also covers the joint where it crosses each of them;
+    # the per-line text boxes stop short of the column lines (they reach about 98% coverage, which
+    # the 90% test alone mistook for rules and so split tall cells into several rows).
+    joints: list[float] = []
+    for x in sorted(e["x0"] for e in vs):
+        if tx0 + 2 < x < tx1 - 2 and (not joints or x - joints[-1] > 3):
+            joints.append(x)
     ys: list[float] = []
     for g in groups:
+        if not all(any(e["x0"] - 0.6 <= j <= e["x1"] + 0.6 and e["x1"] - e["x0"] < 4 or
+                       e["x0"] < j - 1 and e["x1"] > j + 1 for e in g) for j in joints):
+            continue
         covered, end = 0.0, tx0
         for e in sorted(g, key=lambda e: e["x0"]):
             s, t = max(e["x0"], end), min(e["x1"], tx1)
