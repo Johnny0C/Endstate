@@ -1,6 +1,6 @@
 # Phase 0 report: feasibility spikes
 
-NATO Operational Sketch Tool · 2026-12-14 · Status: **waiting for owner approval**
+NATO Operational Sketch Tool · 2026-12-14 · Status: **approved by the owner on 2026-12-14**
 
 ## 1. Summary
 

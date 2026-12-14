@@ -12,9 +12,14 @@ Read this file first in every session.
 
 ## 2. Current status
 
-- **Phase 0 (feasibility spikes) only.** Write NO application code until the owner approves the Phase 0 report.
-- Deliverable of Phase 0: `PHASE0_REPORT.md`, then STOP and wait for approval.
-- Spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
+- **Phase 0 is APPROVED (owner, 2026-12-14).** `PHASE0_REPORT.md` holds the architecture, coverage figures and risks.
+- **Current phase: Phase 1 (finish requirements and architecture). Start it in plan mode, and still write NO application features.** Phase 1 deliverables (from report section 7):
+  1. The full data model document (project, sketches, layers and folders, objects, phases, tasks, timeline; schema versioning).
+  2. The planning-sheet template definition, as data (decisions 3 and 4), including "one sketch can cover the whole page".
+  3. A wireframe of the main screen and the new-project dialog, for the owner to react to.
+  4. The generated APP-6(E) Ver 1 code list (with names, decision 9), its coverage list, and the placeholder list (decision 12).
+  Then a Phase 1 report, and STOP for owner approval before Phase 2.
+- Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.
   - (b) DONE. Vector PDF export: exact page sizes for ISO 216 and custom sizes, fonts embedded.
   - (c) DONE. Offline PWA: works offline and is installable, from a host or from the zip launcher; use hash routes.
@@ -55,7 +60,6 @@ Read this file first in every session.
 ### Still open (ask the owner)
 
 - Decision 4, "one sketch for the whole page": confirm the exact behaviour with the Phase 1 wireframe.
-- Owner approval of the Phase 0 report itself.
 
 ## 4. Standard and symbol sources
 
