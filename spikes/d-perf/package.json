@@ -1,0 +1,19 @@
+{
+  "name": "d-perf",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "bench": "node run.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "private": "true",
+  "dependencies": {
+    "milsymbol": "3.0.6",
+    "playwright-core": "1.66.0"
+  }
+}

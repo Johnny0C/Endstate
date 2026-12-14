@@ -18,7 +18,7 @@ Read this file first in every session.
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.
   - (b) DONE. Vector PDF export: exact page sizes for ISO 216 and custom sizes, fonts embedded.
   - (c) DONE. Offline PWA: works offline and is installable, from a host or from the zip launcher; use hash routes.
-  - (d) SVG scene performance with 2,000+ objects (pan, zoom, select, move).
+  - (d) DONE. SVG scene: 60 fps at 2,000 objects; smooth to about 5,000 with GPU gestures and a drag layer. Konva not needed.
 
 ## 3. Decisions (owner-approved) and amendments to the master prompt
 

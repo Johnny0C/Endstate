@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Spike (d): SVG scene performance</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: sans-serif; }
+  #bar { position: fixed; top: 0; left: 0; right: 0; height: 32px; background: #1f4e79; color: #fff; display: flex; gap: 12px; align-items: center; padding: 0 10px; font-size: 13px; z-index: 2; }
+  #bar a { color: #fff; }
+  svg#scene { position: absolute; top: 32px; left: 0; width: 100%; height: calc(100% - 32px); background: #eef1f4; touch-action: none; user-select: none; }
+  .sel-box { fill: none; stroke: #0a84ff; stroke-width: 0.6; vector-effect: non-scaling-stroke; pointer-events: none; }
+  #marquee { fill: rgba(10, 132, 255, 0.08); stroke: #0a84ff; stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <b>Spike (d)</b>
+  Objects: <a href="?n=2000">2,000</a> <a href="?n=5000">5,000</a> <a href="?n=10000">10,000</a>
+  <span>| Wheel: zoom · Space+drag or middle-drag: pan · Click: select · Shift+click: add · Drag on empty: marquee · Drag selection: move</span>
+  <span id="fps" style="margin-left:auto"></span>
+</div>
+<svg id="scene" xmlns="http://www.w3.org/2000/svg">
+  <defs id="defs"></defs>
+  <g id="viewport">
+    <rect id="paper" x="0" y="0" width="1189" height="841" fill="#fff" stroke="#999" stroke-width="0.5"></rect>
+    <g id="objects"></g>
+    <g id="overlay"></g>
+  </g>
+  <rect id="marquee" x="0" y="0" width="0" height="0" visibility="hidden"></rect>
+</svg>
+<!-- Drag layer: selected objects are moved here during a drag and shifted with a GPU (CSS) transform. -->
+<svg id="dragLayer" xmlns="http://www.w3.org/2000/svg" style="position:absolute;top:32px;left:0;width:100%;height:calc(100% - 32px);pointer-events:none;will-change:transform"><g id="dragViewport"></g></svg>
+<script src="node_modules/milsymbol/dist/milsymbol.js"></script>
+<script src="bench.js"></script>
+</body>
+</html>
