@@ -1,0 +1,77 @@
+{
+  "format": "nato-sketch-sheet-template",
+  "formatVersion": 1,
+  "id": "operational-planning-sheet",
+  "nameKey": "template.planningSheet.name",
+  "suggestedOrientation": "landscape",
+  "marginsMm": { "top": 8, "right": 8, "bottom": 8, "left": 8 },
+  "labels": {
+    "opdracht": "Opdracht",
+    "rol": "Rol",
+    "effect": "Effect",
+    "endstate": "Endstate",
+    "tijdlijn": "Tijdlijn",
+    "operatieschets": "Operatieschets",
+    "deeltaken": "Opgedragen deeltaken"
+  },
+  "root": {
+    "type": "split",
+    "id": "rows",
+    "direction": "column",
+    "sizes": [0.19, 0.11, 0.52, 0.18],
+    "children": [
+      {
+        "type": "split",
+        "id": "header",
+        "direction": "row",
+        "sizes": [0.47, 0.53],
+        "children": [
+          {
+            "type": "block",
+            "id": "opdracht",
+            "kind": "text",
+            "labelKey": "opdracht",
+            "labelPosition": "top",
+            "minMm": { "w": 30, "h": 15 }
+          },
+          {
+            "type": "block",
+            "id": "rolEffectEndstate",
+            "kind": "fields",
+            "fields": [
+              { "id": "rol", "labelKey": "rol" },
+              { "id": "effect", "labelKey": "effect" },
+              { "id": "endstate", "labelKey": "endstate" }
+            ],
+            "labelPosition": "inline",
+            "minMm": { "w": 30, "h": 15 }
+          }
+        ]
+      },
+      {
+        "type": "block",
+        "id": "tijdlijn",
+        "kind": "timeline",
+        "labelKey": "tijdlijn",
+        "labelPosition": "left-vertical",
+        "minMm": { "w": 60, "h": 8 }
+      },
+      {
+        "type": "block",
+        "id": "operatieschets",
+        "kind": "sketchArea",
+        "labelKey": "operatieschets",
+        "labelPosition": "left-vertical",
+        "minMm": { "w": 60, "h": 30 }
+      },
+      {
+        "type": "block",
+        "id": "deeltaken",
+        "kind": "tasks",
+        "labelKey": "deeltaken",
+        "labelPosition": "left-vertical",
+        "minMm": { "w": 60, "h": 12 }
+      }
+    ]
+  }
+}
