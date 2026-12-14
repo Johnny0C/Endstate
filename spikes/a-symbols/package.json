@@ -1,0 +1,21 @@
+{
+  "name": "a-symbols",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "compare": "node compare.mjs",
+    "negatives": "node negatives.mjs",
+    "multipoint": "node multipoint.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "private": "true",
+  "dependencies": {
+    "@armyc2.c5isr.renderer/mil-sym-ts": "2.11.1",
+    "milsymbol": "3.0.6"
+  }
+}

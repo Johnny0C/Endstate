@@ -30,6 +30,7 @@ Read this file first in every session.
 6. **Time:** absolute only (no D-day/H-hour). Dates are `dd-mm-yyyy`. Times are 24-hour without a colon, e.g. `1700`. Input must accept `1700` directly. Store as ISO 8601 with the Europe/Amsterdam zone recorded.
 7. **Hosting and install:** static PWA served over HTTPS (internal host preferred). Fallback: the same build as a zip with a one-line local launcher (`localhost` counts as a secure context). No project data ever leaves the user's browser. A desktop wrapper (e.g. Tauri) only if the owner asks.
 8. **Printing:** exact fidelity comes from PDF export. Browser printing cannot guarantee paper size or scale. State this limitation in the UI and in documentation.
+9. **Symbol names in the app (2026-12-14):** the app MAY ship the APP-6(E) Ver 1 code list with the official names (and short meanings), derived from Annex A. Basis: NATO's promulgation terms (free of charge, acknowledge NATO on reproduction). Show the NATO acknowledgement in the About screen. The PDF itself is still never committed or bundled. Library names (milsymbol, mil-sym-ts) are NOT the source of truth, because they follow later revisions and some codes mean a different symbol (see `spikes/a-symbols/FINDINGS.md`).
 
 ### Proposed but NOT yet confirmed (raise in the Phase 1 report)
 
@@ -40,7 +41,7 @@ Read this file first in every session.
 ## 4. Standard and symbol sources
 
 - **Authoritative:** NATO APP-06 Edition E Version 1 (October 2023, 873 pages, STANAG 2019), at `reference/APP-06_EdE_V1.pdf`.
-  - This path is git-ignored. NEVER commit it, bundle it, or copy its text into the app.
+  - This path is git-ignored. NEVER commit or bundle the PDF. Do not copy its prose into the app. The exception is the code list with names and short meanings (decision 9).
   - Printed page numbers differ from PDF page indices by about 34 (verify).
   - Key parts: Chapter 1 symbol structure and fields; Chapter 3 land; Chapter 4 dismounted; Chapter 7 stability/civil support; Chapter 8 control measures (boundaries, draw rules) and its Appendix A mission tasks; Annex A Symbol Identification Code tables (printed pp. 693 to 795), where Table A-4 is the symbol set list and Table A-20 is Land Unit entity/type/subtype.
   - Provenance: the copy came from a third-party mirror. It is internally consistent, but compare its checksum with the NSO or national authority copy when possible.
