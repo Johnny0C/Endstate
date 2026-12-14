@@ -54,7 +54,7 @@ cd ../.. && tools/app6_oracle/.venv/Scripts/python -I spikes/b-pdf/verify.py spi
 - The master prompt (section 4.2) asks for A4 and A3, portrait and landscape.
 - Technically, **any ISO 216 size and any custom size up to 5080 × 5080 mm costs nothing extra**: the same code path produces exact results.
 - Suggested UI: the new-document dialog keeps A4 and A3 at the top, then offers the other ISO 216 sizes (A0 to A6; the B series works the same way) and "Custom (mm)" with width and height fields.
-- This is a scope addition, so the owner must confirm it before it becomes a requirement. Once confirmed, record it in CLAUDE.md section 3.
+- **Confirmed by the owner on 2026-12-14** as CLAUDE.md decision 10.
 - Large sizes (A0, A1 and custom) affect browser **printing**, which can't guarantee scale (CLAUDE.md decision 8). PDF export is the supported route for them.
 
 ## Not tested yet
