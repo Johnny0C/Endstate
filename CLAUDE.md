@@ -28,7 +28,7 @@ Read this file first in every session.
   - **2.2 DONE.** `src/model` (Zod schemas for the whole stored format, integrity rules, template rules, loader with migrations), `src/project` (factory, Immer undo/redo store with gestures, debounced save, start screen, interim project page), `src/storage` (Dexie: projects + sketches tables). 130 unit tests and 36/36 e2e checks pass. **Next: 2.3** (new-project dialog).
   - Stage 2.2 notes:
     - Until 2.3, "New project" makes an A4 landscape planning sheet. Until 2.4, the project page shows only the editable title, Undo/Redo and the paper.
-    - Data model §9 clarified: project-template frames use `sketchIndex`, plus `pageSketchIndex` (template sketches have no ids).
+    - Data model §9 amended (decision 19): project-template frames use `sketchIndex`, plus `pageSketchIndex`.
     - Stored objects are strict: unknown keys and `null` are refused. Zod's own structural messages are English from the library; our rule messages are in `en.ts`.
     - Fake timers stall `fake-indexeddb`; test debounce logic with an in-memory save.
   - Stage 2.1 notes:
@@ -92,6 +92,7 @@ Read this file first in every session.
     - Text blocks are plain text.
     - Undo history is not kept after closing.
     - The sheet layout reading in `sheet-template.md` section 1 is correct.
+19. **Project-template sketch links (2026-12-14, amends data model §9):** template sketches have no ids, so template frames point to their sketch by position (`sketchIndex`), and `sheet.pageSketchIndex?` keeps a whole-page sketch. Creating a project from a template gives each sketch a new id and links frames to it. Approved by the owner on 2026-12-14.
 
 ### Still open (ask the owner)
 
