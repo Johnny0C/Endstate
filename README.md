@@ -2,7 +2,7 @@
 
 A browser app for drawing military operational sketches with NATO **APP-6(E)** symbols, and for building an operational planning sheet around them. It works fully offline and keeps all project data in your own browser.
 
-> **Status: Phase 1 (design) is finished and awaiting approval.** There is no usable app yet. The repository holds the requirements, feasibility tests, the design, and the symbol data the app will use.
+> **Status: Phase 1 (design) is finished. Building starts in Phase 2.** There is no usable app yet. The repository holds the requirements, feasibility tests, the design, and the symbol data the app will use.
 
 ## What it will do
 
@@ -14,6 +14,7 @@ A browser app for drawing military operational sketches with NATO **APP-6(E)** s
 - **Layers and folders:** up to 10 layers per sketch, with unlimited folders.
 - **Phases, tasks and a timeline** linked to the sketches.
 - **Export** to exact-size vector PDF, and to PNG, JPG and SVG.
+- **Dark, tactical interface** around a print-accurate white sheet.
 - **Offline and private:**
   - installs as an app (PWA) and runs without a network connection
   - project data never leaves the browser
@@ -52,7 +53,7 @@ TypeScript, React and Vite; an SVG drawing surface; IndexedDB storage; jsPDF and
 | Phase | Work | State |
 |---|---|---|
 | 0 | Feasibility tests | Done |
-| 1 | Requirements, data model, wireframes, symbol code list | Done, awaiting approval |
+| 1 | Requirements, data model, wireframes, symbol code list | Done |
 | 2 | App shell, new-project dialog, main panels | Next: building starts here |
 | 3 | Drawing surface, tools, undo/redo, layers | |
 | 4 | Symbol library, builder and validation | |

@@ -1,8 +1,8 @@
 # Data model
 
-NATO Operational Sketch Tool · Phase 1 · 2026-12-14 · Status: **draft for owner approval**
+NATO Operational Sketch Tool · Phase 1 · 2026-12-14 · Status: **accepted by the owner, 2026-12-14**
 
-This document defines what the app stores and how. Phase 2 turns it into TypeScript types and Zod schemas under `src/`. The type sketches below are a specification, not application code. Where this document makes a choice the owner has not yet confirmed, it is marked **[confirm]** and listed in section 12.
+This document defines what the app stores and how. Phase 2 turns it into TypeScript types and Zod schemas under `src/`. The type sketches below are a specification, not application code. The choices listed in section 12 were accepted by the owner on 2026-12-14.
 
 Sources: master prompt §8.3–8.4, §9.3–9.6, §10.3, §13.2; CLAUDE.md decisions 1–15; `docs/phase1/sheet-template.md`.
 
@@ -64,7 +64,7 @@ type Paper =
 - The page size in mm is derived, never stored twice. Portrait A4 = 210 × 297.
 - Custom sizes outside 10 to 5080 mm are refused at input with a clear message, and refused by validation on load.
 - The B series can be added later as another `IsoSize` group without a migration.
-- **One paper size per project** **[confirm]**. The master prompt speaks of one document format per project. A multi-page project is not in scope.
+- **One paper size per project**. The master prompt speaks of one document format per project. A multi-page project is not in scope.
 
 ### 3.2 Sheet
 
@@ -95,25 +95,22 @@ interface SketchFrame {
 }
 ```
 
-- Text blocks store plain text with line breaks. Rich text is not in scope **[confirm]**.
-- A frame shows its sketch at **1:1 scale** **[confirm]**: 10 mm in the sketch is 10 mm on the sheet and on the printout. The frame size and the sketch size are the same thing: resizing the frame resizes the sketch's page, and objects keep their mm positions (objects outside the new size are kept, but clipped and listed).
+- Text blocks store plain text with line breaks. Rich text is not in scope.
+- A frame shows its sketch at **1:1 scale**: 10 mm in the sketch is 10 mm on the sheet and on the printout. The frame size and the sketch size are the same thing: resizing the frame resizes the sketch's page, and objects keep their mm positions (objects outside the new size are kept, but clipped and listed).
 - Double-clicking a frame opens its sketch full-size in the editor. The frame on the sheet is then a live view of the same data.
-- One sketch may appear in at most one frame **[confirm]**. Showing one sketch twice on one sheet is not needed and would confuse selection.
+- One sketch may appear in at most one frame. Showing one sketch twice on one sheet is not needed and would confuse selection.
 
-### 3.3 Whole-page sketch (open decision 4)
+### 3.3 Whole-page sketch (decision 4: variant A, chosen 2026-12-14)
 
 ```ts
 interface PageSketch {
   sketchId: string;
-  placement: "underBlocks" | "insteadOfBlocks";   // variant A or B, owner chooses
 }
 ```
 
 - The sketch's size is the full paper size.
-- Variant A, `underBlocks`: the sketch is drawn first; the blocks sit on top with a semi-transparent background.
-- Variant B, `insteadOfBlocks`: the blocks are hidden and the page shows only the sketch.
-- A Blank canvas project is `mode: "blankCanvas"` with `pageSketch.placement = "insteadOfBlocks"` and a template with no blocks.
-- If the owner picks only one variant, the other value is removed before Phase 2.
+- It lies **under the blocks**: the sketch is drawn first, and the blocks sit on top with a semi-transparent background, like order text on a map. Frames in the sketch area are drawn on top of it as usual.
+- A Blank canvas project is `mode: "blankCanvas"` with a template that has no blocks, so its page sketch is the whole page.
 
 ## 4. Sketch
 
@@ -155,10 +152,10 @@ interface Layer {
 - The limit is checked on every operation that adds a layer: create, duplicate, paste, import, apply template. The operation is refused with a message; it never silently drops a layer.
 - Duplicating a sketch copies its layers, so the copy has its own 10.
 - A new sketch has an empty `layerTree` (master prompt §8.4).
-- Objects drawn while a sketch has no layers go to the sketch's **base**: an implicit bottom level that is not a layer, cannot be renamed or deleted, and does not count toward the limit **[confirm]**. In the stored format the base is the objects whose `layerId` is undefined; its z-order is the order of those objects in `Sketch.objects`. Users can move base objects into a layer at any time.
+- Objects drawn while a sketch has no layers go to the sketch's **base**: an implicit bottom level that is not a layer, cannot be renamed or deleted, and does not count toward the limit. In the stored format the base is the objects whose `layerId` is undefined; its z-order is the order of those objects in `Sketch.objects`. Users can move base objects into a layer at any time.
 - Hiding a folder hides its layers; a layer is drawn only if it and all its folders are visible. Locking works the same way.
 
-**Sketch and phase:** many-to-many **[confirm]**. A sketch can belong to several phases (for example an end-state sketch shared by two phases), and a phase can have several sketches. The link is stored on the sketch (`phaseIds`) only.
+**Sketch and phase:** many-to-many. A sketch can belong to several phases (for example an end-state sketch shared by two phases), and a phase can have several sketches. The link is stored on the sketch (`phaseIds`) only.
 
 ## 5. Objects
 
@@ -265,7 +262,7 @@ interface Phase {
 ```
 
 - `Project.phases` order is the phase order. No fixed number of phases (master prompt §9.5).
-- Duplicating a phase copies name, description and times; it does not copy sketches or tasks (they are linked, not owned) **[confirm]**.
+- Duplicating a phase copies name, description and times; it does not copy sketches or tasks (they are linked, not owned).
 - Deleting a phase removes its id from sketches and tasks; the sketches and tasks remain.
 
 ## 7. Tasks (Opgedragen deeltaken)
@@ -361,13 +358,15 @@ interface ProjectTemplate {
 - Undoable: everything stored in the project (objects, layers, folders, sheet text, labels, dividers, frames, phases, tasks, timeline, sketch names, paper).
 - Not undoable: view state (zoom, pan, selection, open panels, which sketch is open), and app settings.
 - Dragging produces one step on release, not one per mouse move.
-- The undo history is kept per project while it is open. It is not saved in the project file **[confirm]**. The journal (10.1) is for recovery, not for undo after reopening.
+- The undo history is kept per project while it is open. It is not saved in the project file. The journal (10.1) is for recovery, not for undo after reopening.
 
-## 12. Choices to confirm with the owner
+## 12. Choices accepted by the owner (2026-12-14)
 
-| # | Choice | Proposal |
+The owner chose variant A for item 1 and accepted the proposals for the others.
+
+| # | Choice | Decision |
 |---|---|---|
-| 1 | Whole-page sketch | Variant A (under the blocks) or B (instead of the blocks); see the wireframe |
+| 1 | Whole-page sketch | Variant A: under the blocks |
 | 2 | Objects drawn before any layer exists | Go to an implicit base level that is not a layer and does not count |
 | 3 | Sketch and phase | Many-to-many |
 | 4 | Frame scale | A frame shows its sketch at 1:1, so what you draw prints at that size |

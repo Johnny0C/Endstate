@@ -1,6 +1,6 @@
 # Planning-sheet template definition
 
-NATO Operational Sketch Tool · Phase 1 · 2026-12-14 · Status: **draft for owner approval**
+NATO Operational Sketch Tool · Phase 1 · 2026-12-14 · Status: **accepted by the owner, 2026-12-14**
 
 The "Operational planning sheet" layout is **data, not code** (CLAUDE.md decision 3), so the owner can refine it later without a program change. The default template is [`sheet-template.default.json`](sheet-template.default.json). It follows `docs/sketch.pdf`. The data model that uses it is in [`data-model.md`](data-model.md), section 3.2.
 
@@ -15,7 +15,7 @@ The "Operational planning sheet" layout is **data, not code** (CLAUDE.md decisio
 | Opgedragen deeltaken (bottom) | `deeltaken` | `tasks` | 18% |
 
 - The sketch shows the labels Tijdlijn, Operatieschets and Opgedragen deeltaken written vertically along the left edge. The template keeps that with `labelPosition: "left-vertical"`.
-- **Interpretation to confirm:** in the sketch the "Opgedragen deeltaken" label sits beside the large area, above the bottom line. I read the bottom line as the border between the sketch area and the task area, with the tasks below it. If the tasks belong elsewhere, only the JSON changes.
+- **Interpretation (accepted 2026-12-14):** in the sketch the "Opgedragen deeltaken" label sits beside the large area, above the bottom line. I read the bottom line as the border between the sketch area and the task area, with the tasks below it. If the tasks belong elsewhere, only the JSON changes.
 - The sketch is landscape, so the template suggests landscape. The user still picks any paper size and orientation in the new-project dialog (decision 10).
 
 ## 2. Structure
@@ -60,16 +60,13 @@ interface BlockNode {
 ## 3. Sketch frames in the sketch area
 
 - The `sketchArea` block holds any number of **sketch frames**, each placed freely with a position and a size in mm (decision 4). Frames may overlap; the last one is on top.
-- Each frame is its own sketch, with its own layers. It shows that sketch at 1:1 scale **[confirm]**. Resizing the frame changes the sketch's page size.
+- Each frame is its own sketch, with its own layers. It shows that sketch at 1:1 scale. Resizing the frame changes the sketch's page size.
 - Double-clicking a frame opens the sketch full-size.
 - When the sketch area becomes smaller (divider dragged, smaller paper), frames are not moved or shrunk automatically. Frames that no longer fit are clipped at the area's edge and marked in the editor, so the user decides.
 
-## 4. One sketch for the whole page (decision 4, open)
+## 4. One sketch for the whole page (decision 4: variant A)
 
-The owner asked that one sketch can also cover the whole page. This is stored outside the block tree, as `Sheet.pageSketch` (data model 3.3), with the full paper size. The wireframe shows the two ways it can behave:
-
-- **A. Under the blocks:** the sketch fills the page and the blocks sit on top with a semi-transparent background. Useful for a map-style overview with the order text on top.
-- **B. Instead of the blocks:** the blocks are hidden and the page shows only the sketch.
+One sketch can cover the whole page. It is stored outside the block tree, as `Sheet.pageSketch` (data model 3.3), with the full paper size. The owner chose **variant A** on 2026-12-14: the sketch lies **under the blocks**, and the blocks sit on top with a semi-transparent background, like order text on a map.
 
 A **Blank canvas** project uses the same mechanism: a template with no blocks and one page sketch.
 

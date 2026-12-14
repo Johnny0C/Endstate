@@ -1,6 +1,6 @@
 # Phase 1 report: requirements and architecture
 
-NATO Operational Sketch Tool · 2026-12-14 · Status: **waiting for owner approval**
+NATO Operational Sketch Tool · 2026-12-14 · Status: **owner answers received 2026-12-14**
 
 ## 1. Summary
 
@@ -62,6 +62,13 @@ My recommendation comes first in each.
 6. **Planning-sheet layout.** I read your sketch as: Opdracht and Rol/Effect/Endstate on top, then Tijdlijn, then a large Operatieschets area, with Opgedragen deeltaken at the bottom below the line. **Correct?**
 7. **Wireframes.** Anything you want placed differently (panels left/right, timeline at the bottom, symbol library on the left)?
 
-## 5. Next step
+## 5. Owner answers (2026-12-14)
+
+- **Whole-page sketch:** variant A, the sketch lies under the blocks.
+- **Name review and placeholders:** accepted as they are.
+- **Other proposals (questions 2 to 6):** accepted.
+- **UI style:** dark mode, with a clean, modern and tactical look. The paper sheet and exports stay white, as printed. Recorded as CLAUDE.md decision 16.
+
+## 6. Next step
 
 After your answers, I record them in CLAUDE.md and the data model. Then **Phase 2** (the first building phase): the app shell, the new-project dialog with paper sizes, and the main panels, all working offline as an installable app.
