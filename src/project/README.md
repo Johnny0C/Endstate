@@ -8,7 +8,12 @@ Creating, holding and showing a project.
   step on release. `modifiedAt` is set outside the history. `useProject()` subscribes a component.
 - `saveOnChange.ts`: Phase 2 saving: the whole project after each committed change, debounced,
   never overlapping, retried after a failure. Replaced by autosave with a journal in Phase 7.
-- `StartScreen.tsx`: `#/`: the project list, New project, Open, Delete with confirmation.
-  Until stage 2.3, New project makes an A4 landscape planning sheet.
+- `StartScreen.tsx`: `#/`: the project list, New project (opens the dialog), Open, Delete with
+  confirmation.
+- `NewProjectDialog.tsx`: wireframe screen 4: title, type, paper (A4, A3, other ISO, Custom),
+  orientation (preselected from the template's `suggestedOrientation`), custom width × height with
+  per-side messages, printing note, page preview. `newProjectForm.ts` holds its logic, pure.
+- `PaperPreview.tsx`: a white page at the true aspect ratio, optionally with the template's block
+  outlines (by fractions only; the real layout engine is stage 2.4).
 - `ProjectScreen.tsx`: `#/project/:id`: loads and validates; shows a report if the data is refused.
-  Until stage 2.4 it shows the editable title, Undo/Redo and the paper.
+  Until stage 2.4 it shows the editable title, Undo/Redo, the paper and its page outline.

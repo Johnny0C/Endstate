@@ -8,6 +8,7 @@ import { hrefFor } from '../shell/router';
 import { getDb } from '../storage/db';
 import { deleteProject, listProjects, saveProject, type ProjectSummary } from '../storage/projects';
 import { createProject } from './factory';
+import { NewProjectDialog, type NewProjectRequest } from './NewProjectDialog';
 
 type ListState =
   { kind: 'loading' } | { kind: 'error'; error: string } | { kind: 'ready'; items: ProjectSummary[] };
@@ -34,19 +35,14 @@ export function StartScreen() {
     };
   }, [reload]);
 
-  // Until the new-project dialog (stage 2.3), a new project is a planning sheet on A4 landscape,
-  // the template's suggested orientation.
-  const onNew = async () => {
-    try {
-      const project = createProject({
-        mode: 'planningSheet',
-        paper: { kind: 'iso', size: 'A4', orientation: 'landscape' },
-      });
-      await saveProject(getDb(), project);
-      window.location.hash = hrefFor({ name: 'project', projectId: project.id });
-    } catch (e) {
-      setActionError(t('home.createError', { error: message(e) }));
-    }
+  const [creating, setCreating] = useState(false);
+
+  // Errors are shown inside the dialog, which stays open so nothing typed is lost.
+  const onCreate = async ({ title, mode, paper }: NewProjectRequest) => {
+    const project = createProject({ title, mode, paper });
+    await saveProject(getDb(), project);
+    setCreating(false);
+    window.location.hash = hrefFor({ name: 'project', projectId: project.id });
   };
 
   const onConfirmDelete = async () => {
@@ -67,7 +63,7 @@ export function StartScreen() {
         <h1 id="start-title" className="page-title">
           {t('home.title')}
         </h1>
-        <button type="button" className="btn btn--primary" onClick={() => void onNew()}>
+        <button type="button" className="btn btn--primary" onClick={() => setCreating(true)}>
           {t('home.new')}
         </button>
       </div>
@@ -128,6 +124,7 @@ export function StartScreen() {
         </table>
       )}
       <p className="note note--small">{t('home.storageNote')}</p>
+      <NewProjectDialog open={creating} onCreate={onCreate} onCancel={() => setCreating(false)} />
       <ConfirmDialog
         open={toDelete !== null}
         title={t('home.delete.title')}

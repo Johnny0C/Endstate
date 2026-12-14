@@ -2,11 +2,12 @@
 // Stage 2.2 shows the title (editable, undoable, saved) and paper; the workspace is stage 2.4.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { t } from '../i18n/t';
-import { describePaper } from '../model/paper';
+import { describePaper, pageSizeMm } from '../model/paper';
 import type { Project } from '../model/schema';
 import { hrefFor } from '../shell/router';
 import { getDb } from '../storage/db';
 import { loadProject, saveProject, type StoredLoadResult } from '../storage/projects';
+import { PaperPreview } from './PaperPreview';
 import { saveOnChange, type SaveStatus } from './saveOnChange';
 import { createProjectStore, useProject, type ProjectStore } from './store';
 
@@ -85,6 +86,7 @@ function ProjectView({ initial }: { initial: Project }) {
   }, [store]);
 
   useUndoShortcuts(store);
+  const page = pageSizeMm(project.paper);
 
   return (
     <section className="project-page" data-project-id={project.id}>
@@ -106,6 +108,10 @@ function ProjectView({ initial }: { initial: Project }) {
         {t(`project.mode.${project.mode}`)} ·{' '}
         {t('project.paper', { paper: describePaper(project.paper, (o) => t(`orientation.${o}`)) })}
       </p>
+      <div className="project-page__paper">
+        <PaperPreview widthMm={page.w} heightMm={page.h} maxPx={360} />
+        <span className="note note--small">{t('project.paperSize', { w: page.w, h: page.h })}</span>
+      </div>
       <p className="note">{t('project.stageNote')}</p>
       <p>
         <a href={hrefFor({ name: 'home' })}>{t('nav.notFound.back')}</a>

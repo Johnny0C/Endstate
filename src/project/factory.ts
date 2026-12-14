@@ -56,12 +56,7 @@ export function newSketch(name: string, widthMm: number, heightMm: number, id: s
 export function createProject(options: NewProjectOptions): Project {
   const newId = options.newId ?? (() => uuidv7());
   const stamp = isoInAmsterdam(options.now ?? new Date());
-  const check = validateTemplate(
-    options.mode === 'planningSheet' ? PLANNING_SHEET_TEMPLATE : BLANK_CANVAS_TEMPLATE,
-    options.mode,
-  );
-  if (!check.ok) throw new Error(`The built-in template is invalid: ${check.issues.join(' ')}`);
-  const template = structuredClone(check.template);
+  const template = structuredClone(templateFor(options.mode));
 
   const project: Project = {
     id: newId(),
@@ -93,4 +88,14 @@ export function createProject(options: NewProjectOptions): Project {
   }
   // Catches bad paper sizes and any factory mistake before anything is stored.
   return ProjectSchema.parse(project);
+}
+
+/** The sheet template a new project of this mode uses, validated (sheet-template.md §5). */
+export function templateFor(mode: ProjectMode): SheetTemplate {
+  const check = validateTemplate(
+    mode === 'planningSheet' ? PLANNING_SHEET_TEMPLATE : BLANK_CANVAS_TEMPLATE,
+    mode,
+  );
+  if (!check.ok) throw new Error(`The built-in template is invalid: ${check.issues.join(' ')}`);
+  return check.template;
 }

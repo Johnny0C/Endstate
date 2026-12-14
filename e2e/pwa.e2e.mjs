@@ -140,15 +140,67 @@ async function suite(kind, port) {
     await page.keyboard.press('Escape');
     check('About closes with Esc', !(await page.locator('dialog[open]').count()));
 
-    // Projects (stage 2.2), still offline: create, rename, undo/redo, persist, list, delete.
-    await page.getByRole('button', { name: 'New project' }).click();
+    // Projects (stages 2.2, 2.3), still offline: create through the dialog, check the page shape,
+    // rename, undo/redo, persist, list, delete.
+    const created = [];
+    for (const c of [
+      { title: 'A4 staand', paper: 'A4', orientation: 'Portrait', w: 210, h: 297, label: 'A4 portrait' },
+      { title: 'A3 liggend', paper: 'A3', orientation: 'Landscape', w: 420, h: 297, label: 'A3 landscape' },
+      {
+        title: 'Groot',
+        paper: 'custom',
+        custom: ['1500', '600'],
+        w: 1500,
+        h: 600,
+        label: '1500 × 600 mm',
+        blank: true,
+      },
+    ]) {
+      await page.getByRole('button', { name: 'New project' }).click();
+      const dlg = page.locator('dialog[open]');
+      await dlg.getByLabel('Title').fill(c.title);
+      if (c.blank) await dlg.getByText('Blank canvas', { exact: true }).click();
+      await dlg.getByLabel('Paper').selectOption(c.paper);
+      if (c.custom) {
+        // An out-of-range side is refused with a message before the valid size is accepted.
+        await dlg.getByLabel('Width').fill('6000');
+        await dlg.getByRole('button', { name: 'Create' }).click();
+        const refusedMsg = (await dlg.getByRole('alert').first().textContent()) ?? '';
+        check(
+          'custom size above 5080 mm is refused with a clear message',
+          /between 10 and 5080 mm/.test(refusedMsg),
+          refusedMsg,
+        );
+        await dlg.getByLabel('Width').fill(c.custom[0]);
+        await dlg.getByLabel('Height').fill(c.custom[1]);
+      } else {
+        await dlg.getByLabel(c.orientation, { exact: true }).check();
+      }
+      await dlg.getByRole('button', { name: 'Create' }).click();
+      await page.waitForSelector('.project-page', { timeout: 8000 });
+      const shape = await page.evaluate(() => {
+        const svg = document.querySelector('.project-page [data-testid="paper"]');
+        const r = svg?.getBoundingClientRect();
+        return {
+          text: document.querySelector('.project-page')?.textContent ?? '',
+          w: r?.width ?? 0,
+          h: r?.height ?? 1,
+        };
+      });
+      const ratioOk = Math.abs(shape.w / shape.h - c.w / c.h) < 0.01;
+      check(
+        `new project ${c.label}: title, paper and page aspect ratio match`,
+        shape.text.includes(c.label) && (await page.getByLabel('Title').inputValue()) === c.title && ratioOk,
+        `${Math.round(shape.w)}×${Math.round(shape.h)} px`,
+      );
+      created.push(page.url());
+      await page.getByRole('link', { name: 'Back to projects' }).click();
+      await page.waitForSelector('[data-testid="project-list"]', { timeout: 8000 });
+    }
+    // The rest works on the first project.
+    await page.goto(created[0]);
     await page.waitForSelector('.project-page', { timeout: 8000 });
     const projectUrl = page.url();
-    check(
-      'new project opens as an A4 landscape planning sheet',
-      /#\/project\/[0-9a-f-]{36}$/.test(projectUrl) &&
-        (await page.locator('.project-page').textContent()).includes('A4 landscape'),
-    );
     const titleInput = page.getByLabel('Title');
     await titleInput.fill('Oefening Noord');
     await titleInput.press('Enter');
@@ -172,22 +224,32 @@ async function suite(kind, port) {
     );
     await page.getByRole('link', { name: 'Back to projects' }).click();
     await page.waitForSelector('[data-testid="project-list"]', { timeout: 8000 });
-    const row = page.locator('[data-testid="project-list"] tbody tr');
+    const rows = page.locator('[data-testid="project-list"] tbody tr');
+    const row = rows.filter({ hasText: 'Oefening Noord' });
     const rowText = (await row.first().textContent()) ?? '';
     check(
-      'start screen lists the project with paper and dd-mm-yyyy time',
-      (await row.count()) === 1 &&
-        rowText.includes('Oefening Noord') &&
+      'start screen lists all projects, the last changed first, with paper and dd-mm-yyyy time',
+      (await rows.count()) === 3 &&
+        ((await rows.first().textContent()) ?? '').includes('Oefening Noord') &&
+        rowText.includes('A4 portrait') &&
         /\d{2}-\d{2}-\d{4} \d{4}/.test(rowText),
       rowText,
     );
     await row.first().getByRole('button', { name: 'Delete' }).click();
     await page.locator('dialog[open]').getByRole('button', { name: 'Cancel' }).click();
-    const keptAfterCancel = (await row.count()) === 1;
+    const keptAfterCancel = (await rows.count()) === 3;
     await row.first().getByRole('button', { name: 'Delete' }).click();
     await page.locator('dialog[open]').getByRole('button', { name: 'Delete' }).click();
-    await page.waitForSelector('text=No projects yet', { timeout: 5000 });
-    check('delete asks for confirmation; Cancel keeps the project, Delete removes it', keptAfterCancel);
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-testid="project-list"] tbody tr').length === 2,
+      null,
+      { timeout: 5000 },
+    );
+    check(
+      'delete asks for confirmation; Cancel keeps the project, Delete removes only it',
+      keptAfterCancel &&
+        !(await page.locator('[data-testid="project-list"]').textContent()).includes('Oefening Noord'),
+    );
     await page.goto(projectUrl);
     check(
       'a deleted project cannot be opened',

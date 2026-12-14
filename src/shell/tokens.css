@@ -30,6 +30,7 @@
   /* Paper (as printed, never themed) */
   --paper-bg: #ffffff;
   --paper-ink: #000000;
+  --paper-guide: #9aa5ad; /* thumbnail block outlines on the white page */
 
   /* Type */
   --font-ui: 'Roboto', system-ui, sans-serif;

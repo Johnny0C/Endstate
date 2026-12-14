@@ -25,9 +25,10 @@ Read this file first in every session.
   - Basic IndexedDB saving and a start screen are built now; autosave and journal stay in Phase 7.
   - Sketch frames, the whole-page sketch and opening a sketch full-size are built now.
   - Stage progress: **2.1 DONE.** It covers the scaffold, the shell, the PWA and the zip; 16 unit tests and 24/24 e2e checks pass.
-  - **2.2 DONE.** `src/model` (Zod schemas for the whole stored format, integrity rules, template rules, loader with migrations), `src/project` (factory, Immer undo/redo store with gestures, debounced save, start screen, interim project page), `src/storage` (Dexie: projects + sketches tables). 130 unit tests and 36/36 e2e checks pass. **Next: 2.3** (new-project dialog).
+  - **2.2 DONE.** `src/model` (Zod schemas for the whole stored format, integrity rules, template rules, loader with migrations), `src/project` (factory, Immer undo/redo store with gestures, debounced save, start screen, interim project page), `src/storage` (Dexie: projects + sketches tables). 130 unit tests and 36/36 e2e checks pass.
+  - **2.3 DONE.** New-project dialog (`src/project/NewProjectDialog.tsx`, logic in `newProjectForm.ts`), page preview, page outline on the project page. Component tests use jsdom + Testing Library (`// @vitest-environment jsdom`; jsdom has no modal `<dialog>`, so the form is tested on its own). 148 unit/component tests and 42/42 e2e checks pass. **Next: 2.4** (workspace and sheet).
   - Stage 2.2 notes:
-    - Until 2.3, "New project" makes an A4 landscape planning sheet. Until 2.4, the project page shows only the editable title, Undo/Redo and the paper.
+    - Until 2.4, the project page shows only the editable title, Undo/Redo, the paper and a page outline.
     - Data model §9 amended (decision 19): project-template frames use `sketchIndex`, plus `pageSketchIndex`.
     - Stored objects are strict: unknown keys and `null` are refused. Zod's own structural messages are English from the library; our rule messages are in `en.ts`.
     - Fake timers stall `fake-indexeddb`; test debounce logic with an in-memory save.
