@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n/t';
 import { hrefFor } from '../shell/router';
 
-export function ProjectMenu({ onRename }: { onRename: () => void }) {
+/** `onRename` left out: no title field on this screen, so the menu has no Rename item. */
+export function ProjectMenu({ onRename }: { onRename?: (() => void) | undefined }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -36,17 +37,19 @@ export function ProjectMenu({ onRename }: { onRename: () => void }) {
       </button>
       {open && (
         <div className="menu__list" role="menu">
-          <button
-            type="button"
-            role="menuitem"
-            className="menu__item"
-            onClick={() => {
-              setOpen(false);
-              onRename();
-            }}
-          >
-            {t('menu.project.rename')}
-          </button>
+          {onRename && (
+            <button
+              type="button"
+              role="menuitem"
+              className="menu__item"
+              onClick={() => {
+                setOpen(false);
+                onRename();
+              }}
+            >
+              {t('menu.project.rename')}
+            </button>
+          )}
           <a role="menuitem" className="menu__item" href={hrefFor({ name: 'home' })}>
             {t('nav.notFound.back')}
           </a>

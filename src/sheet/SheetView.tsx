@@ -1,10 +1,11 @@
 // The planning sheet as printed: white paper, blocks placed by the layout engine, labels as the
-// template says (top, inline, left-vertical), draggable dividers. Everything is positioned in mm
-// and scaled to the screen with `scale` (CSS px per mm). Selection is view state, kept outside.
+// template says (top, inline, left-vertical), draggable dividers, sketch frames that can be moved
+// and resized, and the whole-page sketch under the blocks (variant A). Everything is positioned in
+// mm and scaled to the screen with `scale` (CSS px per mm). Selection is view state, kept outside.
 import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { t } from '../i18n/t';
 import { pageSizeMm } from '../model/paper';
-import type { Project } from '../model/schema';
+import type { Project, SketchFrame } from '../model/schema';
 import type { BlockNode } from '../model/template';
 import type { ProjectStore } from '../project/store';
 import { CommitField } from '../shell/CommitField';
@@ -17,7 +18,8 @@ import {
   type Rect,
   type SheetLayout,
 } from './layout';
-import { setBlockField, setBlockText, setSplitSizes } from './ops';
+import { HANDLES, isClipped, moveFrame, resizeFrame, type Handle, type Size } from './frames';
+import { setBlockField, setBlockText, setFrameRect, setSplitSizes } from './ops';
 
 export type Selection =
   { kind: 'block'; id: string } | { kind: 'sketch'; id: string } | { kind: 'frame'; id: string } | null;
@@ -25,8 +27,10 @@ export type Selection =
 /** Sheet type sizes in mm: about 10 pt text and 8.5 pt bold labels. */
 const TEXT_MM = 3.5;
 const LABEL_MM = 3;
-/** One arrow-key press on a focused divider moves it this far. */
+/** One arrow-key press on a focused divider or frame moves it this far. */
 const KEY_STEP_MM = 1;
+/** A press on a frame becomes a drag only after the pointer moves this far (CSS px). */
+const DRAG_START_PX = 3;
 
 interface Props {
   project: Project;
@@ -35,12 +39,16 @@ interface Props {
   scale: number;
   selection: Selection;
   onSelect: (s: Selection) => void;
+  /** Opens a sketch full-size (double-click or Enter on a frame or the whole-page sketch). */
+  onOpen: (sketchId: string) => void;
 }
 
-export function SheetView({ project, store, scale, selection, onSelect }: Props) {
+export function SheetView({ project, store, scale, selection, onSelect, onOpen }: Props) {
   const page = pageSizeMm(project.paper);
   const layout = layoutSheet(project.sheet.template, project.sheet.splitSizes, page);
-  const overSketch = project.sheet.pageSketch !== undefined;
+  const pageSketch = project.sheet.pageSketch;
+  const pageSketchName = project.sketches.find((s) => s.id === pageSketch?.sketchId)?.name ?? '';
+  const overSketch = pageSketch !== undefined;
   const px = (mm: number) => mm * scale;
   const box = (r: Rect) => ({ left: px(r.x), top: px(r.y), width: px(r.w), height: px(r.h) });
 
@@ -62,11 +70,32 @@ export function SheetView({ project, store, scale, selection, onSelect }: Props)
         } as CSSProperties
       }
       onPointerDown={(e) => {
-        if (e.target !== e.currentTarget) return;
-        const ps = project.sheet.pageSketch;
-        onSelect(ps ? { kind: 'sketch', id: ps.sketchId } : null);
+        if (e.target === e.currentTarget) onSelect(null);
       }}
     >
+      {pageSketch && (
+        // The whole-page sketch lies under the blocks; it shows where the blocks leave paper free.
+        <div
+          className={`sheet-pagesketch ${
+            selection?.kind === 'sketch' && selection.id === pageSketch.sketchId
+              ? 'sheet-pagesketch--selected'
+              : ''
+          }`}
+          data-testid="page-sketch"
+          role="button"
+          tabIndex={0}
+          aria-label={t('sheet.pageSketch', { name: pageSketchName })}
+          title={t('sheet.openHint')}
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            onSelect({ kind: 'sketch', id: pageSketch.sketchId });
+          }}
+          onDoubleClick={() => onOpen(pageSketch.sketchId)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') onOpen(pageSketch.sketchId);
+          }}
+        />
+      )}
       {layout.blocks.length > 0 && <div className="sheet__inner" style={box(layout.inner)} />}
       {layout.blocks.map(({ block, rect }) => (
         <div
@@ -90,6 +119,7 @@ export function SheetView({ project, store, scale, selection, onSelect }: Props)
             scale={scale}
             selection={selection}
             onSelect={onSelect}
+            onOpen={onOpen}
           />
         </div>
       ))}
@@ -124,6 +154,7 @@ function BlockBody({
   scale,
   selection,
   onSelect,
+  onOpen,
 }: {
   block: BlockNode;
   rect: Rect;
@@ -132,6 +163,7 @@ function BlockBody({
   scale: number;
   selection: Selection;
   onSelect: (s: Selection) => void;
+  onOpen: (sketchId: string) => void;
 }) {
   const labels = project.sheet.labels;
   const label = block.labelKey !== undefined ? (labels[block.labelKey] ?? '') : '';
@@ -178,9 +210,11 @@ function BlockBody({
           area={contentRect(block, rect)}
           origin={rect}
           project={project}
+          store={store}
           scale={scale}
           selection={selection}
           onSelect={onSelect}
+          onOpen={onOpen}
         />
       )}
     </>
@@ -188,48 +222,187 @@ function BlockBody({
 }
 
 /**
- * The frames in the sketch area, at their stored position (mm from the area's top-left). Frames
- * that no longer fit are clipped at the area's edge. Adding, moving and resizing come in stage 2.5.
+ * The frames in the sketch area, at their stored position (mm from the area's top-left); the last
+ * one is on top. Frames that no longer fit are never moved: they are clipped at the area's edge
+ * and marked (sheet-template.md §3).
  */
 function SketchArea({
   area,
   origin,
   project,
+  store,
   scale,
   selection,
   onSelect,
+  onOpen,
 }: {
   area: Rect;
   origin: Rect;
   project: Project;
+  store: ProjectStore;
   scale: number;
   selection: Selection;
   onSelect: (s: Selection) => void;
+  onOpen: (sketchId: string) => void;
 }) {
   const px = (mm: number) => mm * scale;
   return (
     <div
       className="sheet-area"
+      data-testid="sketch-area"
+      data-width-mm={area.w}
+      data-height-mm={area.h}
       style={{ left: px(area.x - origin.x), top: 0, width: px(area.w), height: px(area.h) }}
     >
-      {project.sheet.frames.map((f) => {
-        const sketch = project.sketches.find((s) => s.id === f.sketchId);
-        const selected = selection?.kind === 'frame' && selection.id === f.id;
-        return (
-          <div
-            key={f.id}
-            className={`sheet-frame ${selected ? 'sheet-frame--selected' : ''}`}
-            data-frame-id={f.id}
-            style={{ left: px(f.x), top: px(f.y), width: px(f.w), height: px(f.h) }}
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              onSelect({ kind: 'frame', id: f.id });
-            }}
-          >
-            <span className="sheet-frame__name">{sketch?.name}</span>
-          </div>
-        );
-      })}
+      {project.sheet.frames.map((f) => (
+        <Frame
+          key={f.id}
+          frame={f}
+          name={project.sketches.find((s) => s.id === f.sketchId)?.name ?? ''}
+          area={area}
+          store={store}
+          scale={scale}
+          selected={selection?.kind === 'frame' && selection.id === f.id}
+          onSelect={() => onSelect({ kind: 'frame', id: f.id })}
+          onOpen={() => onOpen(f.sketchId)}
+        />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * One sketch frame. Drag it to move it, drag a handle (shown when selected) to resize it; both
+ * preview live and become one undo step on release, and Escape puts it back. Arrow keys move a
+ * focused frame by 1 mm. Double-click or Enter opens its sketch full-size.
+ */
+function Frame({
+  frame: f,
+  name,
+  area,
+  store,
+  scale,
+  selected,
+  onSelect,
+  onOpen,
+}: {
+  frame: SketchFrame;
+  name: string;
+  area: Size;
+  store: ProjectStore;
+  scale: number;
+  selected: boolean;
+  onSelect: () => void;
+  onOpen: () => void;
+}) {
+  const drag = useRef<{
+    kind: 'move' | Handle;
+    start: Rect;
+    x0: number;
+    y0: number;
+    pointer: number;
+    moved: boolean;
+  } | null>(null);
+  const px = (mm: number) => mm * scale;
+  const clipped = isClipped(f, area);
+
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    onSelect();
+    const handle = (e.target as HTMLElement).dataset.handle as Handle | undefined;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    e.currentTarget.focus();
+    drag.current = {
+      kind: handle ?? 'move',
+      start: { x: f.x, y: f.y, w: f.w, h: f.h },
+      x0: e.clientX,
+      y0: e.clientY,
+      pointer: e.pointerId,
+      moved: false,
+    };
+  };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const g = drag.current;
+    if (!g || g.pointer !== e.pointerId) return;
+    const dxPx = e.clientX - g.x0;
+    const dyPx = e.clientY - g.y0;
+    if (!g.moved && Math.hypot(dxPx, dyPx) < DRAG_START_PX) return;
+    g.moved = true;
+    const [dx, dy] = [dxPx / scale, dyPx / scale];
+    const rect =
+      g.kind === 'move' ? moveFrame(g.start, dx, dy, area) : resizeFrame(g.start, g.kind, dx, dy, area);
+    store.preview(setFrameRect(f.id, rect));
+  };
+  const end = (e: PointerEvent<HTMLDivElement>, keep: boolean) => {
+    const g = drag.current;
+    if (!g || g.pointer !== e.pointerId) return;
+    drag.current = null;
+    if (!g.moved) return;
+    if (keep) store.endGesture();
+    else store.cancelGesture();
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape' && drag.current) {
+      drag.current = null;
+      store.cancelGesture();
+      return;
+    }
+    if (e.key === 'Enter') {
+      onOpen();
+      return;
+    }
+    const steps: Record<string, [number, number]> = {
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+    };
+    const step = steps[e.key];
+    if (!step || drag.current) return;
+    e.preventDefault();
+    const rect = moveFrame(f, step[0] * KEY_STEP_MM, step[1] * KEY_STEP_MM, area);
+    store.commit(setFrameRect(f.id, { x: rect.x, y: rect.y }));
+  };
+
+  return (
+    <div
+      className={[
+        'sheet-frame',
+        selected ? 'sheet-frame--selected' : '',
+        clipped ? 'sheet-frame--clipped' : '',
+      ].join(' ')}
+      data-frame-id={f.id}
+      data-sketch-id={f.sketchId}
+      data-clipped={clipped || undefined}
+      role="button"
+      tabIndex={0}
+      aria-label={t(clipped ? 'sheet.frameClipped' : 'sheet.frame', { name })}
+      title={t('sheet.openHint')}
+      style={{ left: px(f.x), top: px(f.y), width: px(f.w), height: px(f.h) }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={(e) => end(e, true)}
+      onPointerCancel={(e) => end(e, false)}
+      onLostPointerCapture={(e) => end(e, true)}
+      onDoubleClick={(e) => {
+        e.stopPropagation();
+        onOpen();
+      }}
+      onKeyDown={onKeyDown}
+    >
+      {/* The name and the clipped mark sit where the frame is visible, even if its corner is cut off. */}
+      <span
+        className="sheet-frame__name"
+        style={{ marginLeft: px(Math.max(0, -f.x)), marginTop: px(Math.max(0, -f.y)) }}
+      >
+        {name}
+        {clipped && <span className="sheet-frame__clipped">{t('sheet.clipped')}</span>}
+      </span>
+      {selected &&
+        HANDLES.map((h) => (
+          <span key={h} className={`frame-handle frame-handle--${h}`} data-handle={h} aria-hidden />
+        ))}
     </div>
   );
 }

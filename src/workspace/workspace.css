@@ -1,7 +1,9 @@
-/* The project workspace (stage 2.4): panels around the sheet, and the sheet itself.
-   The sheet is paper: white, black ink, sized in mm through --mm (CSS px per mm), set by SheetView. */
+/* The project workspace (stages 2.4 and 2.5): panels around the sheet or an opened sketch, and the
+   paper itself: white, black ink, sized in mm through --mm (CSS px per mm), set by SheetView and
+   SketchPage. Editor marks (selection, handles, the clipped flag) are never printed. */
 
-.main[data-route='project'] {
+.main[data-route='project'],
+.main[data-route='sketch'] {
   padding: 0;
   overflow: hidden;
 }
@@ -28,6 +30,25 @@
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
+}
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  white-space: nowrap;
+}
+.breadcrumb__item {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text-muted);
+}
+.breadcrumb__item--current {
+  color: var(--color-text);
+  font-weight: 500;
+}
+.breadcrumb__sep {
+  color: var(--color-text-muted);
 }
 .ws-toolbar__spacer {
   flex: 1;
@@ -217,6 +238,18 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.item-list__tag.item-list__tag--warning {
+  color: var(--color-warning);
+}
+.panel-line--warning {
+  color: var(--color-warning);
+}
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
 .item-list__tag {
   margin-left: var(--space-2);
   font-size: var(--font-size-xs);
@@ -380,16 +413,113 @@
   position: absolute;
   background: var(--paper-bg);
   border: 1px dashed var(--paper-faint);
+  cursor: move;
+  touch-action: none;
 }
-.sheet-frame--selected {
+.sheet-frame:focus-visible {
+  outline: 2px dashed var(--mark-selection);
+  outline-offset: -2px;
+}
+.sheet-frame--selected,
+.sheet-frame--selected:focus-visible {
   outline: 2px solid var(--mark-selection);
+  outline-offset: -2px;
+}
+/* Clipped: part of the frame lies outside the sketch area (sheet-template.md §3). */
+.sheet-frame--clipped {
+  border: 2px dashed var(--mark-warning);
 }
 .sheet-frame__name {
   position: absolute;
-  left: calc(var(--mm) * 1);
+  left: max(calc(var(--mm) * 1), 11px); /* clear of the corner handle */
   top: calc(var(--mm) * 0.5);
   font-size: calc(var(--mm) * 2.5);
   color: var(--paper-faint);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.sheet-frame__clipped {
+  margin-left: calc(var(--mm) * 1.5);
+  padding: 0 calc(var(--mm) * 0.8);
+  border-radius: 2px;
+  background: var(--mark-warning);
+  color: #000;
+  font-weight: 600;
+}
+.frame-handle {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: var(--paper-bg);
+  border: 1.5px solid var(--mark-selection);
+  touch-action: none;
+}
+/* Handles sit inside the frame, so a frame at the area's edge keeps all of them. */
+.frame-handle--nw {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+}
+.frame-handle--n {
+  left: calc(50% - 4.5px);
+  top: 0;
+  cursor: ns-resize;
+}
+.frame-handle--ne {
+  right: 0;
+  top: 0;
+  cursor: nesw-resize;
+}
+.frame-handle--e {
+  right: 0;
+  top: calc(50% - 4.5px);
+  cursor: ew-resize;
+}
+.frame-handle--se {
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
+}
+.frame-handle--s {
+  left: calc(50% - 4.5px);
+  bottom: 0;
+  cursor: ns-resize;
+}
+.frame-handle--sw {
+  left: 0;
+  bottom: 0;
+  cursor: nesw-resize;
+}
+.frame-handle--w {
+  left: 0;
+  top: calc(50% - 4.5px);
+  cursor: ew-resize;
+}
+
+/* The whole-page sketch (variant A): the paper under the blocks. */
+.sheet-pagesketch {
+  position: absolute;
+  inset: 0;
+}
+.sheet-pagesketch:focus-visible {
+  outline: 2px dashed var(--mark-selection);
+  outline-offset: -2px;
+}
+.sheet-pagesketch--selected,
+.sheet-pagesketch--selected:focus-visible {
+  outline: 3px solid var(--mark-selection);
+  outline-offset: -3px;
+}
+
+/* A sketch opened full-size (canvas/SketchPage). */
+.sketch-page__scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ws-canvas__missing {
+  margin: auto;
+  text-align: center;
 }
 
 .sheet-divider {

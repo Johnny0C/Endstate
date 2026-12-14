@@ -1,0 +1,34 @@
+// One sketch opened full-size (plan stage 2.5, wireframe screen 2): its white page at the sketch's
+// own size in mm, scaled to the screen with `scale` (CSS px per mm). The page holds an empty SVG
+// scene in mm; drawing on it comes in Phase 3.
+import type { CSSProperties } from 'react';
+import { t } from '../i18n/t';
+import type { Sketch } from '../model/schema';
+
+interface Props {
+  sketch: Sketch;
+  /** CSS px per mm. */
+  scale: number;
+  onSelect: () => void;
+}
+
+export function SketchPage({ sketch, scale, onSelect }: Props) {
+  const { widthMm: w, heightMm: h } = sketch;
+  return (
+    <div
+      className="sheet sketch-page"
+      data-testid="paper"
+      data-sketch-id={sketch.id}
+      data-width-mm={w}
+      data-height-mm={h}
+      role="region"
+      aria-label={t('sketch.page.label', { name: sketch.name, w: round(w), h: round(h) })}
+      style={{ width: w * scale, height: h * scale, '--mm': `${scale}px` } as CSSProperties}
+      onPointerDown={onSelect}
+    >
+      <svg className="sketch-page__scene" viewBox={`0 0 ${w} ${h}`} aria-hidden />
+    </div>
+  );
+}
+
+const round = (n: number) => Math.round(n * 10) / 10;

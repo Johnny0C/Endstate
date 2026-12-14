@@ -31,10 +31,12 @@ function RouteView({ route }: { route: Route }) {
   switch (route.name) {
     case 'home':
       return <StartScreen />;
+    // Same element type in the same place for both, so moving between the sheet and a sketch keeps
+    // the loaded project, its store and its undo history.
     case 'project':
       return <ProjectScreen projectId={route.projectId} />;
-    // The full-size sketch view is built in stage 2.5.
     case 'sketch':
+      return <ProjectScreen projectId={route.projectId} sketchId={route.sketchId} />;
     case 'notFound':
       return (
         <>

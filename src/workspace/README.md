@@ -1,16 +1,28 @@
 # workspace
 
-The project screen around the sheet (wireframe screen 1).
+The project screen around the sheet (wireframe screen 1) or around one sketch opened full-size
+(wireframe screen 2, `#/project/:id/sketch/:sketchId`).
 
 - `Workspace.tsx`: holds the project store and saving; puts the title, paper, save status,
   Undo/Redo, zoom and the Project menu into the top bar; lays out the panels and the canvas.
+  Both views share one store (the route keeps the same `ProjectScreen`), so undo history carries
+  across them. In a sketch of a planning sheet the top bar shows a breadcrumb (← Sheet, title ›
+  sketch) and the sketch's size instead of the title field. A blank canvas always opens on its
+  page sketch (`#/project/:id` is replaced by the sketch's address). Switching views resets zoom
+  to Fit; the sketch view selects its sketch, and back on the sheet the frame that was open is
+  selected. A sketch link that no longer exists shows a note with the way back.
   Selection, zoom and panel state are view state: not in the project, not undoable. Which panels
   are collapsed is remembered in this browser (`localStorage`). Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z
   work outside text fields.
-- `Panels.tsx`: left (sketch list: select, rename, delete with confirmation; Phases, Tasks and the
+- `Panels.tsx`: left (sketch list: select, open, rename, delete with confirmation, a "clipped"
+  tag; "+ New sketch" adds a frame and its sketch; "+ Whole-page sketch" / "Remove whole-page
+  sketch" (with confirmation) on a planning sheet; Phases, Tasks and the
   Symbol library name the phase that builds them), right (Properties of the selection: block size
-  and label renames, sketch name and size, frame position and size in mm; Layers: "n of 10" and the
+  and label renames, sketch name and size, frame position and size in mm with the clipped warning,
+  Open full-size; Layers: "n of 10" and the
   base-level object count; Symbol details: Phase 4), bottom (Timeline editor: Phase 6).
-- `ProjectMenu.tsx`: Rename project (focuses the title), Back to projects.
+  In a sketch view the left panel is Tools (Phase 3) and Symbol library (Phase 4).
+- `ProjectMenu.tsx`: Rename project (focuses the title; left out where there is no title field),
+  Back to projects.
 - `zoom.ts`: Fit and presets 25–400%; 100% is real size at 96 dpi. Free pan and wheel zoom come in
   Phase 3.

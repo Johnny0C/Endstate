@@ -85,6 +85,24 @@ const blockHeightMm = (page, id) =>
     return block.getBoundingClientRect().height / pxPerMm;
   }, id);
 
+/** A sketch frame's place and size in mm, from the sheet's px-per-mm and the sketch area. */
+const frameMm = (page) =>
+  page.evaluate(() => {
+    const sheet = document.querySelector('[data-testid="paper"]');
+    const area = document.querySelector('[data-testid="sketch-area"]').getBoundingClientRect();
+    const f = document.querySelector('[data-frame-id]');
+    const r = f.getBoundingClientRect();
+    const k = sheet.getBoundingClientRect().width / Number(sheet.dataset.widthMm);
+    return {
+      x: (r.left - area.left) / k,
+      y: (r.top - area.top) / k,
+      w: r.width / k,
+      h: r.height / k,
+      clipped: f.dataset.clipped === 'true',
+    };
+  });
+const near = (a, b, tol = 0.6) => Math.abs(a - b) < tol;
+
 async function suite(kind, port) {
   const base = `http://localhost:${port}/`;
   const results = [];
@@ -293,6 +311,140 @@ async function suite(kind, port) {
       await page.getByRole('button', { name: 'Show the Project panel' }).isVisible(),
     );
     await page.getByRole('button', { name: 'Show the Project panel' }).click();
+
+    // Frames, whole-page sketch and navigation (stage 2.5).
+    await page.getByRole('button', { name: '+ New sketch' }).click();
+    const added = await frameMm(page);
+    check(
+      '"+ New sketch" places a 100 × 70 mm frame in the sketch area',
+      near(added.w, 100) && near(added.h, 70) && !added.clipped,
+      `${added.w.toFixed(1)} × ${added.h.toFixed(1)} mm`,
+    );
+    const k = await page.evaluate(() => {
+      const sheet = document.querySelector('[data-testid="paper"]');
+      return sheet.getBoundingClientRect().width / Number(sheet.dataset.widthMm);
+    });
+    const frame = page.locator('[data-frame-id]').first();
+    // Move: drag the frame body 20 mm right and 10 mm down.
+    let box = await frame.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 20 * k, box.y + box.height / 2 + 10 * k, { steps: 6 });
+    await page.mouse.up();
+    const moved = await frameMm(page);
+    // Resize: drag the south-east handle 30 mm left and 20 mm down.
+    const se = await page.locator('[data-frame-id] [data-handle="se"]').boundingBox();
+    await page.mouse.move(se.x + se.width / 2, se.y + se.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(se.x + se.width / 2 - 30 * k, se.y + se.height / 2 + 20 * k, { steps: 6 });
+    await page.mouse.up();
+    const resized = await frameMm(page);
+    const propsW = Number(await page.getByTestId('properties').getByLabel('Width (mm)').inputValue());
+    check(
+      'a frame moves by dragging and resizes with a handle; Properties shows the new size',
+      near(moved.x - added.x, 20) &&
+        near(moved.y - added.y, 10) &&
+        near(resized.w, 70) &&
+        near(resized.h, 90) &&
+        near(resized.x, moved.x) &&
+        near(propsW, resized.w, 0.11),
+      `moved ${(moved.x - added.x).toFixed(1)}, ${(moved.y - added.y).toFixed(1)}; ` +
+        `${resized.w.toFixed(1)} × ${resized.h.toFixed(1)} mm`,
+    );
+    await page.getByRole('button', { name: 'Undo' }).click();
+    const undoneResize = await frameMm(page);
+    await page.getByRole('button', { name: 'Redo' }).click();
+    check(
+      'a resize drag is one undo step',
+      near(undoneResize.w, 100) && near(undoneResize.h, 70) && near(undoneResize.x, moved.x),
+    );
+    // Typing a size in Properties resizes the frame too.
+    const hField = page.getByTestId('properties').getByLabel('Height (mm)');
+    await hField.fill('85');
+    await hField.press('Enter');
+    const typed = await frameMm(page);
+    check(
+      'a frame size typed in Properties resizes the frame',
+      near(typed.h, 85),
+      `${typed.h.toFixed(1)} mm`,
+    );
+    // Clipping: shrink the sketch area with the divider below it; the frame stays and is flagged.
+    const dv = await page.locator('[data-divider="rows:2"]').boundingBox();
+    await page.mouse.move(dv.x + dv.width / 2, dv.y + dv.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(dv.x + dv.width / 2, dv.y - 1000, { steps: 8 });
+    await page.mouse.up();
+    const clipped = await frameMm(page);
+    check(
+      'a frame that no longer fits after a divider drag is clipped and flagged, not moved',
+      clipped.clipped &&
+        near(clipped.x, typed.x) &&
+        near(clipped.y, typed.y) &&
+        near(clipped.h, 85) &&
+        (await page.getByTestId('sketch-list').getByText('clipped').count()) === 1,
+    );
+    await page.getByRole('button', { name: 'Undo' }).click();
+    // Double-click opens the sketch full-size, at the frame's size.
+    await frame.dblclick();
+    await page.waitForSelector('[data-testid="paper"][data-sketch-id]', { timeout: 5000 });
+    const sketchPaper = page.locator('[data-testid="paper"]');
+    const sw = Number(await sketchPaper.getAttribute('data-width-mm'));
+    const sh = Number(await sketchPaper.getAttribute('data-height-mm'));
+    const ratio = await sketchPaper.evaluate(
+      (el) => el.getBoundingClientRect().width / el.getBoundingClientRect().height,
+    );
+    check(
+      'double-click opens the sketch full-size: its page is the frame size, with breadcrumb and Tools',
+      near(sw, typed.w, 0.3) &&
+        near(sh, 85, 0.01) &&
+        Math.abs(ratio - sw / sh) < 0.01 &&
+        ((await page.getByTestId('sketch-size').textContent()) ?? '').includes('× 85 mm') &&
+        (await page.getByRole('navigation', { name: 'Breadcrumb' }).isVisible()) &&
+        (await page.getByTestId('tools').isVisible()) &&
+        (await page.locator('[data-block-id]').count()) === 0,
+      `${sw} × ${sh} mm`,
+    );
+    await page.getByTestId('back-to-sheet').click();
+    await page.waitForSelector('[data-block-id="operatieschets"]', { timeout: 5000 });
+    check(
+      'the breadcrumb leads back to the sheet, with the frame selected',
+      page.url() === projectUrl && (await page.locator('.sheet-frame--selected').count()) === 1,
+    );
+    // Whole-page sketch (variant A): under the blocks, which turn semi-transparent.
+    await page.getByRole('button', { name: '+ Whole-page sketch' }).click();
+    const overSketch = await page.locator('.sheet-block--over-sketch').count();
+    const paperBox = await page.getByTestId('paper').boundingBox();
+    await page.mouse.dblclick(paperBox.x + 2 * k, paperBox.y + 2 * k); // in the margin
+    await page.waitForSelector('[data-testid="paper"][data-sketch-id]', { timeout: 5000 });
+    check(
+      'a whole-page sketch lies under the (semi-transparent) blocks and opens at paper size',
+      overSketch === 10 &&
+        (await page.getByTestId('paper').getAttribute('data-width-mm')) === '210' &&
+        (await page.getByTestId('paper').getAttribute('data-height-mm')) === '297',
+    );
+    await page.goBack();
+    await page.waitForSelector('[data-block-id="operatieschets"]', { timeout: 5000 });
+    await page.getByRole('button', { name: 'Remove whole-page sketch' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Cancel' }).click();
+    const keptPage = (await page.getByTestId('page-sketch').count()) === 1;
+    await page.getByRole('button', { name: 'Remove whole-page sketch' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Delete' }).click();
+    check(
+      'removing the whole-page sketch asks first; then the blocks are opaque again',
+      keptPage &&
+        (await page.getByTestId('page-sketch').count()) === 0 &&
+        (await page.locator('.sheet-block--over-sketch').count()) === 0,
+    );
+    // A blank canvas opens straight onto its page sketch.
+    await page.goto(created[2].replace(/\/sketch\/.*$/, ''));
+    await page.waitForURL(/\/sketch\//, { timeout: 8000 });
+    await page.waitForSelector('[data-testid="paper"][data-sketch-id]', { timeout: 8000 });
+    check(
+      'a blank canvas opens straight onto its page sketch (1500 × 600 mm)',
+      (await page.getByTestId('paper').getAttribute('data-width-mm')) === '1500' &&
+        (await page.getByTestId('paper').getAttribute('data-height-mm')) === '600' &&
+        (await page.getByRole('navigation', { name: 'Breadcrumb' }).count()) === 0,
+    );
     await backToProjects(page);
     const rows = page.locator('[data-testid="project-list"] tbody tr');
     const row = rows.filter({ hasText: 'Oefening Noord' });

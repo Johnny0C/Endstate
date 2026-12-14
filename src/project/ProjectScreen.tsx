@@ -1,5 +1,5 @@
-// #/project/:id. Loads and validates the project, then shows it with a store and saving.
-// A valid project opens in the workspace (stage 2.4).
+// #/project/:id and #/project/:id/sketch/:sketchId. Loads and validates the project, then shows it
+// with a store and saving. A valid project opens in the workspace, on the sheet or on one sketch.
 import { useEffect, useState } from 'react';
 import { t } from '../i18n/t';
 import { hrefFor } from '../shell/router';
@@ -7,7 +7,7 @@ import { getDb } from '../storage/db';
 import { loadProject, type StoredLoadResult } from '../storage/projects';
 import { Workspace } from '../workspace/Workspace';
 
-export function ProjectScreen({ projectId }: { projectId: string }) {
+export function ProjectScreen({ projectId, sketchId }: { projectId: string; sketchId?: string | undefined }) {
   const [result, setResult] = useState<{ id: string; value: StoredLoadResult | { error: string } } | null>(
     null,
   );
@@ -40,7 +40,7 @@ export function ProjectScreen({ projectId }: { projectId: string }) {
       </>
     );
   }
-  if (v.ok) return <Workspace key={v.project.id} initial={v.project} />;
+  if (v.ok) return <Workspace key={v.project.id} initial={v.project} sketchId={sketchId} />;
   if (v.reason === 'notFound') {
     return (
       <>

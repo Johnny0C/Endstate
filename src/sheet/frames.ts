@@ -1,0 +1,108 @@
+// Sketch frame geometry (sheet-template.md §3), pure so it is unit-tested. All values are mm,
+// with frame x/y measured from the sketch area's content rectangle (layout.ts contentRect()).
+import { t } from '../i18n/t';
+import { pageSizeMm } from '../model/paper';
+import type { Project, Sketch } from '../model/schema';
+import { contentRect, layoutSheet, type Rect } from './layout';
+
+/** A new frame's size when the area has room for it. */
+export const DEFAULT_FRAME_MM = { w: 100, h: 70 } as const;
+/** No frame side gets smaller than this by dragging a handle (the custom paper minimum). */
+export const MIN_FRAME_MM = 10;
+/** Each new frame is placed this far right and down from the previous one, so none hides another. */
+const CASCADE_MM = 5;
+/** Less than this past the area's edge is rounding, not clipping. */
+const EPS_MM = 0.01;
+
+export interface Size {
+  w: number;
+  h: number;
+}
+
+/** The sketch area's content rectangle on the page (mm), or undefined if the sheet has none. */
+export function sketchAreaRect(project: Project): Rect | undefined {
+  const layout = layoutSheet(project.sheet.template, project.sheet.splitSizes, pageSizeMm(project.paper));
+  const placed = layout.blocks.find((b) => b.block.kind === 'sketchArea');
+  return placed && contentRect(placed.block, placed.rect);
+}
+
+/**
+ * Where a new frame goes: the default size, made smaller to fit the area (never below the
+ * minimum), and cascaded from the top-left by the number of frames already there.
+ */
+export function newFrameRect(area: Size, existing: number): Rect {
+  const w = Math.max(MIN_FRAME_MM, Math.min(DEFAULT_FRAME_MM.w, area.w));
+  const h = Math.max(MIN_FRAME_MM, Math.min(DEFAULT_FRAME_MM.h, area.h));
+  const step = CASCADE_MM * existing;
+  return {
+    x: Math.max(0, Math.min(step, area.w - w)),
+    y: Math.max(0, Math.min(step, area.h - h)),
+    w,
+    h,
+  };
+}
+
+/** True when part of the frame lies outside the area, so the sheet shows it cut off. */
+export function isClipped(frame: Rect, area: Size): boolean {
+  return (
+    frame.x < -EPS_MM ||
+    frame.y < -EPS_MM ||
+    frame.x + frame.w > area.w + EPS_MM ||
+    frame.y + frame.h > area.h + EPS_MM
+  );
+}
+
+/** Keeps `v` in [lo, hi], but never pulls it past where it started (`start`). */
+function clampFrom(v: number, lo: number, hi: number, start: number): number {
+  return Math.min(Math.max(hi, start), Math.max(Math.min(lo, start), v));
+}
+
+/**
+ * Moves a frame by a drag. It stays inside the area; a frame that was already partly outside (it
+ * is clipped) may stay where it was, so a small drag never makes it jump.
+ */
+export function moveFrame(start: Rect, dx: number, dy: number, area: Size): Rect {
+  return {
+    ...start,
+    x: clampFrom(start.x + dx, 0, area.w - start.w, start.x),
+    y: clampFrom(start.y + dy, 0, area.h - start.h, start.y),
+  };
+}
+
+/** A resize handle: which edges it moves. */
+export type Handle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
+export const HANDLES: readonly Handle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+
+/**
+ * Resizes a frame by dragging a handle. Each side stays at least MIN_FRAME_MM, and a moved edge
+ * stays inside the area (unless it started outside, as in moveFrame). The opposite edge stays put.
+ */
+export function resizeFrame(start: Rect, handle: Handle, dx: number, dy: number, area: Size): Rect {
+  let { x, y, w, h } = start;
+  const right = start.x + start.w;
+  const bottom = start.y + start.h;
+  if (handle.includes('e')) {
+    w = clampFrom(right + dx, start.x + MIN_FRAME_MM, area.w, right) - start.x;
+  }
+  if (handle.includes('w')) {
+    x = clampFrom(start.x + dx, 0, right - MIN_FRAME_MM, start.x);
+    w = right - x;
+  }
+  if (handle.includes('s')) {
+    h = clampFrom(bottom + dy, start.y + MIN_FRAME_MM, area.h, bottom) - start.y;
+  }
+  if (handle.startsWith('n')) {
+    y = clampFrom(start.y + dy, 0, bottom - MIN_FRAME_MM, start.y);
+    h = bottom - y;
+  }
+  return { x, y, w, h };
+}
+
+/** "Sketch n" with the lowest n that no sketch of the project is called yet. */
+export function nextSketchName(sketches: readonly Pick<Sketch, 'name'>[]): string {
+  const taken = new Set(sketches.map((s) => s.name));
+  for (let n = 1; ; n++) {
+    const name = t('sketch.defaultName', { n });
+    if (!taken.has(name)) return name;
+  }
+}

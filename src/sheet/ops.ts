@@ -2,8 +2,12 @@
 // user action (one undo step) when committed; setSplitSizes is also used as a drag preview.
 // They keep the project valid (integrity.ts): e.g. a deleted sketch takes its frame with it.
 import type { Draft } from 'immer';
+import { pageSizeMm } from '../model/paper';
 import type { Project } from '../model/schema';
+import { blocksOf } from '../model/template';
+import { newSketch } from '../project/factory';
 import type { Recipe } from '../project/store';
+import type { Rect } from './layout';
 
 export function setTitle(title: string): Recipe {
   return (d) => {
@@ -82,5 +86,30 @@ export function setFrameRect(
       s.widthMm = f.w;
       s.heightMm = f.h;
     }
+  };
+}
+
+/**
+ * Adds a sketch with its frame in the sketch area. The sketch's page is the frame's size (1:1,
+ * decision 18) and it starts with no layers (decision 2). Ids come from the caller.
+ */
+export function addFrame(ids: { frameId: string; sketchId: string }, name: string, rect: Rect): Recipe {
+  return (d) => {
+    if (!blocksOf(d.sheet.template).some((b) => b.kind === 'sketchArea')) return;
+    d.sketches.push(newSketch(name, rect.w, rect.h, ids.sketchId));
+    d.sheet.frames.push({ id: ids.frameId, sketchId: ids.sketchId, ...rect });
+  };
+}
+
+/**
+ * Gives a planning sheet its whole-page sketch (variant A): a new sketch the size of the paper,
+ * under the blocks. Does nothing if the sheet already has one. Removing it is deleteSketch().
+ */
+export function addPageSketch(sketchId: string, name: string): Recipe {
+  return (d) => {
+    if (d.sheet.pageSketch) return;
+    const page = pageSizeMm(d.paper);
+    d.sketches.push(newSketch(name, page.w, page.h, sketchId));
+    d.sheet.pageSketch = { sketchId };
   };
 }

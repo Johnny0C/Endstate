@@ -37,6 +37,7 @@
   /* Editor marks drawn over the paper (never printed) */
   --mark-selection: #1d8a52;
   --mark-handle: rgb(29 138 82 / 35%);
+  --mark-warning: #e0a526; /* a sketch frame clipped by the sketch area */
 
   /* Type */
   --font-ui: 'Roboto', system-ui, sans-serif;

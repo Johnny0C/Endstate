@@ -7,8 +7,18 @@ import { blocksOf } from '../model/template';
 import type { ProjectStore } from '../project/store';
 import { CommitField } from '../shell/CommitField';
 import { ConfirmDialog } from '../shell/ConfirmDialog';
-import { layoutSheet } from '../sheet/layout';
-import { canDeleteSketch, deleteSketch, renameSketch, setFrameRect, setLabel } from '../sheet/ops';
+import { uuidv7 } from '../model/ids';
+import { isClipped, newFrameRect, nextSketchName, sketchAreaRect } from '../sheet/frames';
+import { layoutSheet, type Rect } from '../sheet/layout';
+import {
+  addFrame,
+  addPageSketch,
+  canDeleteSketch,
+  deleteSketch,
+  renameSketch,
+  setFrameRect,
+  setLabel,
+} from '../sheet/ops';
 import type { Selection } from '../sheet/SheetView';
 import { countLayers, MAX_LAYERS_PER_SKETCH } from '../model/integrity';
 import { CUSTOM_MAX_MM, pageSizeMm } from '../model/paper';
@@ -79,21 +89,46 @@ function Later({ text }: { text: string }) {
 
 // ---- Left: sketches, phases, tasks, symbol library ----
 
+/** The sketch ids whose frame is clipped by the sketch area. */
+function clippedSketches(project: Project, area: Rect | undefined): Set<string> {
+  if (!area) return new Set();
+  return new Set(project.sheet.frames.filter((f) => isClipped(f, area)).map((f) => f.sketchId));
+}
+
 export function LeftPanelBody({
   project,
   store,
   selection,
   onSelect,
+  onOpen,
 }: {
   project: Project;
   store: ProjectStore;
   selection: Selection;
   onSelect: (s: Selection) => void;
+  onOpen: (sketchId: string) => void;
 }) {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<Sketch | null>(null);
   const selectedSketch = sketchOfSelection(project, selection)?.id;
   const pageId = project.sheet.pageSketch?.sketchId;
+  const pageSketch = project.sketches.find((s) => s.id === pageId);
+  const area = sketchAreaRect(project);
+  const clipped = clippedSketches(project, area);
+
+  const addSketch = () => {
+    if (!area) return;
+    const ids = { frameId: uuidv7(), sketchId: uuidv7() };
+    const rect = newFrameRect(area, project.sheet.frames.length);
+    if (store.commit(addFrame(ids, nextSketchName(project.sketches), rect))) {
+      onSelect({ kind: 'frame', id: ids.frameId });
+    }
+  };
+  const addPage = () => {
+    const id = uuidv7();
+    if (store.commit(addPageSketch(id, nextSketchName(project.sketches)))) onSelect({ kind: 'sketch', id });
+  };
+  const deletingPage = toDelete !== null && toDelete.id === pageId;
 
   return (
     <>
@@ -127,8 +162,21 @@ export function LeftPanelBody({
                   >
                     {s.name || t('panel.sketches.unnamed')}
                     {s.id === pageId && <span className="item-list__tag">{t('panel.sketches.page')}</span>}
+                    {clipped.has(s.id) && (
+                      <span className="item-list__tag item-list__tag--warning">
+                        {t('panel.sketches.clipped')}
+                      </span>
+                    )}
                   </button>
                 )}
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--small"
+                  aria-label={t('panel.sketches.openOne', { name: s.name })}
+                  onClick={() => onOpen(s.id)}
+                >
+                  {t('panel.sketches.open')}
+                </button>
                 <button
                   type="button"
                   className="btn btn--ghost btn--small"
@@ -151,7 +199,24 @@ export function LeftPanelBody({
             ))}
           </ul>
         )}
-        {project.mode === 'planningSheet' && <Later text={t('panel.sketches.addLater')} />}
+        {project.mode === 'planningSheet' && (
+          <div className="panel-actions">
+            {area && (
+              <button type="button" className="btn" title={t('panel.sketches.addHint')} onClick={addSketch}>
+                {t('panel.sketches.add')}
+              </button>
+            )}
+            {pageSketch ? (
+              <button type="button" className="btn btn--ghost" onClick={() => setToDelete(pageSketch)}>
+                {t('panel.sketches.removePage')}
+              </button>
+            ) : (
+              <button type="button" className="btn" title={t('panel.sketches.addPageHint')} onClick={addPage}>
+                {t('panel.sketches.addPage')}
+              </button>
+            )}
+          </div>
+        )}
       </Section>
       <Section title={t('panel.phases')}>
         <Later text={t('panel.later', { phase: 6 })} />
@@ -164,8 +229,10 @@ export function LeftPanelBody({
       </Section>
       <ConfirmDialog
         open={toDelete !== null}
-        title={t('panel.sketches.deleteTitle')}
-        body={t('panel.sketches.deleteBody', { name: toDelete?.name ?? '' })}
+        title={t(deletingPage ? 'panel.sketches.deletePageTitle' : 'panel.sketches.deleteTitle')}
+        body={t(deletingPage ? 'panel.sketches.deletePageBody' : 'panel.sketches.deleteBody', {
+          name: toDelete?.name ?? '',
+        })}
         confirmLabel={t('panel.sketches.delete')}
         cancelLabel={t('home.delete.cancel')}
         danger
@@ -175,6 +242,21 @@ export function LeftPanelBody({
         }}
         onCancel={() => setToDelete(null)}
       />
+    </>
+  );
+}
+
+// ---- Left, in a sketch opened full-size: tools and the symbol library (wireframe screen 2) ----
+
+export function ToolsPanelBody() {
+  return (
+    <>
+      <Section title={t('panel.tools')} testId="tools">
+        <Later text={t('panel.tools.later')} />
+      </Section>
+      <Section title={t('panel.library')}>
+        <Later text={t('panel.later', { phase: 4 })} />
+      </Section>
     </>
   );
 }
@@ -197,16 +279,19 @@ export function RightPanelBody({
   project,
   store,
   selection,
+  onOpen,
 }: {
   project: Project;
   store: ProjectStore;
   selection: Selection;
+  /** Opens a sketch full-size; left out when a sketch is already open. */
+  onOpen?: ((sketchId: string) => void) | undefined;
 }) {
   const sketch = sketchOfSelection(project, selection);
   return (
     <>
       <Section title={t('panel.properties')} testId="properties">
-        <Properties project={project} store={store} selection={selection} />
+        <Properties project={project} store={store} selection={selection} onOpen={onOpen} />
       </Section>
       <Section title={t('panel.layers')} testId="layers">
         {sketch ? (
@@ -237,11 +322,19 @@ function Properties({
   project,
   store,
   selection,
+  onOpen,
 }: {
   project: Project;
   store: ProjectStore;
   selection: Selection;
+  onOpen?: ((sketchId: string) => void) | undefined;
 }) {
+  const openButton = (sketchId: string) =>
+    onOpen && (
+      <button type="button" className="btn" onClick={() => onOpen(sketchId)}>
+        {t('props.open')}
+      </button>
+    );
   if (selection?.kind === 'block') {
     const block = blocksOf(project.sheet.template).find((b) => b.id === selection.id);
     if (!block) return null;
@@ -285,17 +378,29 @@ function Properties({
       ['w', t('props.w')],
       ['h', t('props.h')],
     ] as const;
+    const area = sketchAreaRect(project);
     return (
-      <div className="props props--grid">
-        {fields.map(([key, name]) => (
-          <NumberField
-            key={key}
-            name={name}
-            value={frame[key]}
-            side={key === 'w' || key === 'h'}
-            onCommit={(v) => store.commit(setFrameRect(frame.id, { [key]: v }))}
-          />
-        ))}
+      <div className="props">
+        <p className="panel-line">
+          <strong>{project.sketches.find((s) => s.id === frame.sketchId)?.name}</strong>
+        </p>
+        <div className="props--grid">
+          {fields.map(([key, name]) => (
+            <NumberField
+              key={key}
+              name={name}
+              value={frame[key]}
+              side={key === 'w' || key === 'h'}
+              onCommit={(v) => store.commit(setFrameRect(frame.id, { [key]: v }))}
+            />
+          ))}
+        </div>
+        {area && isClipped(frame, area) && (
+          <p className="panel-line panel-line--warning" data-testid="frame-clipped">
+            {t('props.clipped')}
+          </p>
+        )}
+        {openButton(frame.sketchId)}
       </div>
     );
   }
@@ -317,6 +422,7 @@ function Properties({
         </label>
         <p className="panel-line">{t('props.size', { w: mm(sketch.widthMm), h: mm(sketch.heightMm) })}</p>
         {isPage && <p className="panel-line">{t('props.pageSketch')}</p>}
+        {openButton(sketch.id)}
       </div>
     );
   }

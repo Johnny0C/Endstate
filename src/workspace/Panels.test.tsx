@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// Component tests for the panels: the sketch list (select, rename, which sketches may be deleted)
-// and Properties for a selected frame. jsdom has no modal <dialog>, so the delete confirmation
+// Component tests for the panels: the sketch list (select, rename, open, which sketches may be
+// deleted, new frames and the whole-page sketch) and Properties for a selected frame. jsdom has no modal <dialog>, so the delete confirmation
 // itself is covered by the e2e suite and deleteSketch() by ops.test.ts.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -16,14 +16,33 @@ afterEach(cleanup);
 HTMLDialogElement.prototype.showModal ??= vi.fn();
 HTMLDialogElement.prototype.close ??= vi.fn();
 
-function Left({ store, onSelect }: { store: ProjectStore; onSelect: (s: Selection) => void }) {
+function Left({
+  store,
+  onSelect,
+  onOpen = vi.fn(),
+}: {
+  store: ProjectStore;
+  onSelect: (s: Selection) => void;
+  onOpen?: (id: string) => void;
+}) {
   const project = useProject(store);
-  return <LeftPanelBody project={project} store={store} selection={null} onSelect={onSelect} />;
+  return (
+    <LeftPanelBody project={project} store={store} selection={null} onSelect={onSelect} onOpen={onOpen} />
+  );
 }
-function Right({ store, selection }: { store: ProjectStore; selection: Selection }) {
+function Right({
+  store,
+  selection,
+  onOpen,
+}: {
+  store: ProjectStore;
+  selection: Selection;
+  onOpen?: (id: string) => void;
+}) {
   const project = useProject(store);
-  return <RightPanelBody project={project} store={store} selection={selection} />;
+  return <RightPanelBody project={project} store={store} selection={selection} onOpen={onOpen} />;
 }
+const a4 = { kind: 'iso', size: 'A4', orientation: 'portrait' } as const;
 
 describe('sketch list', () => {
   it('lists the sketches, selects one, and renames it as one undo step', () => {
@@ -69,6 +88,68 @@ describe('sketch list', () => {
     render(<Left store={createProjectStore(blank)} onSelect={vi.fn()} />);
     expect(screen.getByRole('button', { name: /^Sketch 1/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Delete sketch/ })).toBeNull();
+  });
+});
+
+describe('frames and the whole-page sketch', () => {
+  it('"+ New sketch" adds a frame with its own sketch, selects it, and undoes in one step', () => {
+    const store = createProjectStore(createProject({ mode: 'planningSheet', paper: a4 }));
+    const onSelect = vi.fn();
+    render(<Left store={store} onSelect={onSelect} />);
+    fireEvent.click(screen.getByRole('button', { name: '+ New sketch' }));
+    fireEvent.click(screen.getByRole('button', { name: '+ New sketch' }));
+    const s = store.getState();
+    expect(s.sketches.map((x) => x.name)).toEqual(['Sketch 1', 'Sketch 2']);
+    expect(s.sheet.frames).toHaveLength(2);
+    expect(s.sheet.frames[1]!.x).toBeGreaterThan(s.sheet.frames[0]!.x);
+    expect(onSelect).toHaveBeenLastCalledWith({ kind: 'frame', id: s.sheet.frames[1]!.id });
+    act(() => void store.undo());
+    expect(store.getState().sketches).toHaveLength(1);
+  });
+
+  it('a whole-page sketch can be added once; then the button offers to remove it', () => {
+    const store = createProjectStore(createProject({ mode: 'planningSheet', paper: a4 }));
+    render(<Left store={store} onSelect={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: '+ Whole-page sketch' }));
+    expect(store.getState().sheet.pageSketch).toBeDefined();
+    expect(screen.queryByRole('button', { name: '+ Whole-page sketch' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Remove whole-page sketch' })).toBeTruthy();
+  });
+
+  it('a blank canvas offers neither new frames nor a second page sketch', () => {
+    const store = createProjectStore(createProject({ mode: 'blankCanvas', paper: a4 }));
+    render(<Left store={store} onSelect={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: '+ New sketch' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Whole-page sketch/i })).toBeNull();
+  });
+
+  it('Open in the list and in Properties opens that sketch', () => {
+    const store = createProjectStore(richProject());
+    const sketch = store.getState().sketches[0]!;
+    const onOpen = vi.fn();
+    render(<Left store={store} onSelect={vi.fn()} onOpen={onOpen} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open sketch "Initial situation" full-size' }));
+    expect(onOpen).toHaveBeenCalledWith(sketch.id);
+    cleanup();
+    const frame = store.getState().sheet.frames[0]!;
+    render(<Right store={store} selection={{ kind: 'frame', id: frame.id }} onOpen={onOpen} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open full-size' }));
+    expect(onOpen).toHaveBeenLastCalledWith(sketch.id);
+  });
+
+  it('a frame that does not fit the sketch area is flagged, in Properties and in the list', () => {
+    const store = createProjectStore(richProject());
+    const frame = store.getState().sheet.frames[0]!;
+    render(<Right store={store} selection={{ kind: 'frame', id: frame.id }} />);
+    expect(screen.queryByTestId('frame-clipped')).toBeNull();
+    const x = screen.getByLabelText('X (mm)');
+    fireEvent.focus(x);
+    fireEvent.change(x, { target: { value: '-20' } });
+    fireEvent.blur(x);
+    expect(screen.getByTestId('frame-clipped').textContent).toMatch(/does not fit/);
+    cleanup();
+    render(<Left store={store} onSelect={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /^Initial situation.*clipped$/ })).toBeTruthy();
   });
 });
 

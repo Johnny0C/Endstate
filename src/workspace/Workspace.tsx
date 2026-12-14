@@ -1,29 +1,50 @@
-// The project workspace (plan stage 2.4, wireframe screen 1): the project's controls in the top
-// bar, collapsible left/right/bottom panels, and the sheet in the middle with Fit and zoom presets.
-// Selection, zoom and panel state are view state: never in the project, never undoable.
+// The project workspace (plan stages 2.4 and 2.5, wireframe screens 1 and 2): the project's controls
+// in the top bar, collapsible left/right/bottom panels, and in the middle either the sheet or one
+// sketch opened full-size (#/project/:id/sketch/:sketchId), each with Fit and zoom presets. Both
+// views share one store, so undo history carries across them. A blank canvas always opens on its
+// page sketch. Selection, zoom and panel state are view state: never in the project, never undoable.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../i18n/t';
+import { SketchPage } from '../canvas/SketchPage';
 import { describePaper, pageSizeMm } from '../model/paper';
 import type { Project } from '../model/schema';
 import { saveOnChange, type SaveStatus } from '../project/saveOnChange';
 import { createProjectStore, useProject, type ProjectStore } from '../project/store';
 import { CommitField } from '../shell/CommitField';
+import { hrefFor } from '../shell/router';
 import { useTopBarSlot } from '../shell/topbarSlot';
 import { setTitle } from '../sheet/ops';
 import { SheetView, type Selection } from '../sheet/SheetView';
 import { getDb } from '../storage/db';
 import { saveProject } from '../storage/projects';
-import { LeftPanelBody, Panel, RightPanelBody, type PanelSide } from './Panels';
+import { LeftPanelBody, Panel, RightPanelBody, ToolsPanelBody, type PanelSide } from './Panels';
 import { ProjectMenu } from './ProjectMenu';
 import { parseZoom, PX_PER_MM, ZOOM_PRESETS, zoomFactor, type Zoom } from './zoom';
 
-export function Workspace({ initial }: { initial: Project }) {
+export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: string | undefined }) {
   const [store] = useState(() => createProjectStore(initial));
   const project = useProject(store);
   const [status, setStatus] = useState<SaveStatus>({ state: 'saved' });
   const [selectionRaw, setSelection] = useState<Selection>(null);
   const [zoom, setZoom] = useState<Zoom>('fit');
+  // A blank canvas is its page sketch: it never shows a sheet.
+  const pageSketchId = project.sheet.pageSketch?.sketchId;
+  const viewId = sketchId ?? (project.mode === 'blankCanvas' ? pageSketchId : undefined);
+  const viewSketch = viewId === undefined ? undefined : project.sketches.find((s) => s.id === viewId);
+  // Switching views: zoom goes back to Fit; the sketch view selects its sketch, and coming back to
+  // the sheet selects the frame (or whole-page sketch) that was open (React's "adjust state when a
+  // prop changes" pattern, during render).
+  const [shownView, setShownView] = useState<string | undefined>(undefined);
+  if (shownView !== viewId) {
+    setShownView(viewId);
+    setZoom('fit');
+    if (viewId !== undefined) setSelection({ kind: 'sketch', id: viewId });
+    else if (shownView !== undefined) {
+      const frame = project.sheet.frames.find((f) => f.sketchId === shownView);
+      setSelection(frame ? { kind: 'frame', id: frame.id } : { kind: 'sketch', id: shownView });
+    }
+  }
   const [panels, setPanels] = useState(loadPanels);
   const titleRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
   const slot = useTopBarSlot();
@@ -39,6 +60,18 @@ export function Workspace({ initial }: { initial: Project }) {
     };
   }, [store]);
   useUndoShortcuts(store);
+  useEffect(() => {
+    // #/project/:id of a blank canvas becomes its sketch's address, without a history entry.
+    if (sketchId === undefined && viewId !== undefined) {
+      window.location.replace(hrefFor({ name: 'sketch', projectId: project.id, sketchId: viewId }));
+    }
+  }, [sketchId, viewId, project.id]);
+  const openSketch = (id: string) => {
+    window.location.hash = hrefFor({ name: 'sketch', projectId: project.id, sketchId: id });
+  };
+  const sheetHref = hrefFor({ name: 'project', projectId: project.id });
+  // In a planning sheet, a sketch view is one step below the sheet: show the way back.
+  const inSketchOfSheet = viewId !== undefined && project.mode === 'planningSheet';
 
   const togglePanel = (side: PanelSide) => {
     const next = { ...panels, [side]: !panels[side] };
@@ -48,22 +81,46 @@ export function Workspace({ initial }: { initial: Project }) {
 
   // A selection whose item is gone (deleted, or undone) is dropped.
   const selection = stillExists(project, selectionRaw) ? selectionRaw : null;
-  const page = pageSizeMm(project.paper);
+  const page = viewSketch ? { w: viewSketch.widthMm, h: viewSketch.heightMm } : pageSizeMm(project.paper);
   const factor = zoomFactor(zoom, page, viewSize);
   const scale = factor * PX_PER_MM;
 
   const toolbar = (
     <div className="ws-toolbar">
-      <CommitField
-        ref={titleRef}
-        className="title-field__input"
-        label={t('project.title.label')}
-        value={project.title}
-        allowEmpty={false}
-        onCommit={(text) => store.commit(setTitle(text))}
-      />
-      <span className="ws-toolbar__info" data-testid="paper-info">
-        {describePaper(project.paper, (o) => t(`orientation.${o}`))}
+      {inSketchOfSheet ? (
+        <nav className="breadcrumb" aria-label={t('sketch.breadcrumb')}>
+          <a
+            className="btn"
+            href={sheetHref}
+            aria-label={t('sketch.backToSheetLabel')}
+            data-testid="back-to-sheet"
+          >
+            {t('sketch.backToSheet')}
+          </a>
+          <a className="breadcrumb__item" href={sheetHref}>
+            {project.title}
+          </a>
+          <span className="breadcrumb__sep" aria-hidden>
+            ›
+          </span>
+          <span className="breadcrumb__item breadcrumb__item--current" aria-current="page">
+            {viewSketch?.name ?? '—'}
+          </span>
+        </nav>
+      ) : (
+        <CommitField
+          ref={titleRef}
+          className="title-field__input"
+          label={t('project.title.label')}
+          value={project.title}
+          allowEmpty={false}
+          onCommit={(text) => store.commit(setTitle(text))}
+        />
+      )}
+      <span className="ws-toolbar__info" data-testid={inSketchOfSheet ? 'sketch-size' : 'paper-info'}>
+        {inSketchOfSheet
+          ? viewSketch && t('sketch.size', { w: mm1(viewSketch.widthMm), h: mm1(viewSketch.heightMm) })
+          : describePaper(project.paper, (o) => t(`orientation.${o}`))}
         <span className={`save-status save-status--${status.state}`} role="status" data-testid="save-status">
           {status.state === 'saved' && t('project.saved')}
           {status.state === 'pending' && t('project.saving')}
@@ -93,7 +150,7 @@ export function Workspace({ initial }: { initial: Project }) {
           ))}
         </select>
       </label>
-      <ProjectMenu onRename={() => titleRef.current?.focus()} />
+      <ProjectMenu onRename={inSketchOfSheet ? undefined : () => titleRef.current?.focus()} />
     </div>
   );
 
@@ -103,8 +160,23 @@ export function Workspace({ initial }: { initial: Project }) {
       data-project-id={project.id}
     >
       {slot && createPortal(toolbar, slot)}
-      <Panel side="left" title={t('panel.left')} collapsed={panels.left} onToggle={() => togglePanel('left')}>
-        <LeftPanelBody project={project} store={store} selection={selection} onSelect={setSelection} />
+      <Panel
+        side="left"
+        title={t(viewId === undefined ? 'panel.left' : 'panel.tools')}
+        collapsed={panels.left}
+        onToggle={() => togglePanel('left')}
+      >
+        {viewId === undefined ? (
+          <LeftPanelBody
+            project={project}
+            store={store}
+            selection={selection}
+            onSelect={setSelection}
+            onOpen={openSketch}
+          />
+        ) : (
+          <ToolsPanelBody />
+        )}
       </Panel>
       <div
         className="ws-canvas"
@@ -121,13 +193,29 @@ export function Workspace({ initial }: { initial: Project }) {
         }}
       >
         <div className="ws-canvas__stage">
-          <SheetView
-            project={project}
-            store={store}
-            scale={scale}
-            selection={selection}
-            onSelect={setSelection}
-          />
+          {viewId === undefined ? (
+            <SheetView
+              project={project}
+              store={store}
+              scale={scale}
+              selection={selection}
+              onSelect={setSelection}
+              onOpen={openSketch}
+            />
+          ) : viewSketch ? (
+            <SketchPage
+              sketch={viewSketch}
+              scale={scale}
+              onSelect={() => setSelection({ kind: 'sketch', id: viewSketch.id })}
+            />
+          ) : (
+            <div className="ws-canvas__missing" role="alert">
+              <p className="note">{t('sketch.notFound')}</p>
+              <p>
+                <a href={sheetHref}>{t('sketch.backToSheetLabel')}</a>
+              </p>
+            </div>
+          )}
         </div>
       </div>
       <Panel
@@ -136,7 +224,12 @@ export function Workspace({ initial }: { initial: Project }) {
         collapsed={panels.right}
         onToggle={() => togglePanel('right')}
       >
-        <RightPanelBody project={project} store={store} selection={selection} />
+        <RightPanelBody
+          project={project}
+          store={store}
+          selection={selection}
+          onOpen={viewId === undefined ? openSketch : undefined}
+        />
       </Panel>
       <Panel
         side="bottom"
@@ -149,6 +242,8 @@ export function Workspace({ initial }: { initial: Project }) {
     </section>
   );
 }
+
+const mm1 = (n: number) => (Math.round(n * 10) / 10).toString();
 
 function stillExists(p: Project, s: Selection): boolean {
   if (!s) return true;
