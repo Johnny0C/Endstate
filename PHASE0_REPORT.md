@@ -89,7 +89,7 @@ These choices were confirmed by the spikes:
 - 7 codes mil-sym-ts lacks, such as "Named Area of Interest Line".
 - Some codes mil-sym-ts draws as a *different* symbol than Ver 1 defines. For example, 141200 is "Probable Line of Deployment" in Ver 1 but "Named Area of Interest Line" in the library. Of 1,250 names, 80 differ in more than spelling and need checking one by one.
 
-My proposal: release without the gap symbols at first, listed openly as "not yet available", and draw them ourselves later after checking against the standard. Codes that a library would draw wrongly are **blocked** until verified. **The app will never show a symbol that may be wrong.**
+**Decided (2026-12-14):** the gap symbols are selectable, but they appear as a neutral, clearly labelled placeholder (grey dashed box with the code, name and "Symbol not available"). Codes that a library would draw wrongly get the same placeholder. We draw the real symbols later, after checking them against the standard. **The app never shows a drawing that may be wrong.**
 
 ## 5. Risks
 
@@ -109,11 +109,13 @@ Please answer these; my recommendation comes first in each.
 1. **Symbol scope.** Land domain only: symbol sets 10, 11, 15, 20, 25, 27 and 40. Air, sea, space, cyberspace and the others are left out, but can be added later. **OK?**
 2. **Layer limit.** At most 10 layers **per sketch**. Each sketch on the planning sheet has its own layers, and folders don't count. **OK?**
 3. **Sketch frames on the planning sheet.** In the Operatieschets area you can place any number of sketch frames, of any size and position. Each frame is its own sketch, and double-clicking opens it full-size. **Is this what you meant by "free form"?**
-4. **Missing and conflicting symbols** (section 4). Release without them, clearly marked, and add them after verification. **OK?**
-5. **Colours.** Custom colours apply only to general drawing objects. APP-6 symbols and tactical graphics always keep the standard's colours. **OK?**
-6. **Symbol size and rotation.** Symbols can be resized, keeping their proportions. Rotation is allowed only where the standard permits it. **OK?**
-7. **Security.** No encryption or classification markings in the first version. Note that browser storage is not encrypted, so sensitive plans depend on the security of the computer itself. **OK?**
-8. **Hosting.** Is there an internal HTTPS web server we can use, or is the zip version the main route?
+4. **Missing and conflicting symbols** (section 4). **Answered 2026-12-14:** release them as a clearly labelled placeholder: a grey dashed box with the code, the official name and "Symbol not available", never a generic military icon. Real drawings follow after verification. (CLAUDE.md decision 12.)
+5. **Colours.** **Confirmed:** custom colours for drawing objects only; symbols keep the standard's colours. (Decision 13.)
+6. **Symbol size and rotation.** **Confirmed:** proportions are kept, and rotation follows the standard. (Decision 14.)
+7. **Security.** **Confirmed:** no encryption or classification markings at this stage. (Decision 15.)
+8. **Hosting.** **Answered:** a free public static host (e.g. Cloudflare Pages or Netlify) as the main route, with the zip on a fixed port as fallback. (Decision 11.)
+
+Questions 1, 2 and 3 are still open.
 
 ## 7. Next steps after approval
 

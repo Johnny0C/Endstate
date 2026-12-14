@@ -28,7 +28,7 @@ Read this file first in every session.
 4. **Planning sheet:** structured blocks with resizable dividers: Opdracht box; Rol / Effect / Endstate box; Tijdlijn; free-form sketch area where any number of independent sketch frames can be placed (any size or position, each frame is its own sketch with its own layers, double-click opens it full-size); Opgedragen deeltaken area. This is my reading of "free form"; the owner has not explicitly confirmed it, so confirm it in Phase 1.
 5. **Language:** the UI is English. Planning-sheet labels default to Dutch (Opdracht, Rol, Effect, Endstate, Tijdlijn, Operatieschets, Opgedragen deeltaken) and are renamable per project. Keep all user-visible strings in one central file so that Dutch or other languages can be added later.
 6. **Time:** absolute only (no D-day/H-hour). Dates are `dd-mm-yyyy`. Times are 24-hour without a colon, e.g. `1700`. Input must accept `1700` directly. Store as ISO 8601 with the Europe/Amsterdam zone recorded.
-7. **Hosting and install:** static PWA served over HTTPS (internal host preferred). Fallback: the same build as a zip with a one-line local launcher (`localhost` counts as a secure context). No project data ever leaves the user's browser. A desktop wrapper (e.g. Tauri) only if the owner asks.
+7. **Hosting and install:** static PWA served over HTTPS (host: see decision 11). Fallback: the same build as a zip with a one-line local launcher (`localhost` counts as a secure context). No project data ever leaves the user's browser. A desktop wrapper (e.g. Tauri) only if the owner asks.
 8. **Printing:** exact fidelity comes from PDF export. Browser printing cannot guarantee paper size or scale. State this limitation in the UI and in documentation.
 9. **Symbol names in the app (2026-12-14):** the app MAY ship the APP-6(E) Ver 1 code list with the official names (and short meanings), derived from Annex A. Basis: NATO's promulgation terms (free of charge, acknowledge NATO on reproduction). Show the NATO acknowledgement in the About screen. The PDF itself is still never committed or bundled. Library names (milsymbol, mil-sym-ts) are NOT the source of truth, because they follow later revisions and some codes mean a different symbol (see `spikes/a-symbols/FINDINGS.md`).
 
@@ -38,11 +38,24 @@ Read this file first in every session.
     - Custom width and height: about 10 to 5080 mm per side (5080 mm is the PDF page limit; jsPDF silently cuts anything larger). Refuse values outside the range with a clear message.
     - Browser printing of large sizes is not guaranteed (decision 8). PDF export is the supported route.
 
-### Proposed but NOT yet confirmed (raise in the Phase 1 report)
+11. **Hosting (2026-12-14, replaces "internal host preferred" in decision 7):**
+    - Primary route: a **free public static host** with automatic HTTPS (e.g. Cloudflare Pages or Netlify; GitHub Pages needs a paid plan for a private repo).
+    - Users open the URL once, click Install, and from then on use the app offline. Only program files are hosted; project data never leaves the browser.
+    - Fallback: the zip with `start.cmd`, always on the **fixed port 8765**, because browser data is tied to the origin.
+    - Moving between routes needs Export/Import project; tell users to pick one route.
+12. **Unavailable symbols (2026-12-14):**
+    - Ver 1 codes that no library draws, or that a library would draw as a different symbol, are still selectable.
+    - They render as a **neutral placeholder** that cannot be mistaken for an APP-6 symbol: a grey dashed box with the code, the official name and "Symbol not available". It is never a generic military icon.
+    - The placeholder is marked as such in the library, on the canvas, and in exports.
+    - Real drawings replace placeholders after checking against the standard.
+13. **Colours (confirmed 2026-12-14):** custom colours apply only to general drawing objects. Symbols and tactical graphics always use the standard's colours.
+14. **Symbol size and rotation (confirmed 2026-12-14):** symbols scale uniformly only. Rotation only where the standard allows it.
+15. **Security (confirmed 2026-12-14):** no encryption or classification markings in this stage. Browser storage is unencrypted; state this in the documentation.
 
-- Custom colours apply only to general drawing objects. Symbols and tactical graphics follow the standard's colours (the spec requires strict compliance).
-- Symbols scale uniformly only. Rotation only where the standard allows it.
-- No encryption or classification markings (out of scope) unless the owner asks. Note that browser storage is unencrypted.
+### Still open (ask the owner)
+
+- Decision 1 (land-only symbol scope), decision 2 (10 layers per sketch) and decision 4 (free-form sketch frames): the owner has not yet confirmed them in reply to the Phase 0 report.
+- Owner approval of the Phase 0 report itself.
 
 ## 4. Standard and symbol sources
 
