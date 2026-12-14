@@ -1,0 +1,376 @@
+# Data model
+
+NATO Operational Sketch Tool · Phase 1 · 2026-12-14 · Status: **draft for owner approval**
+
+This document defines what the app stores and how. Phase 2 turns it into TypeScript types and Zod schemas under `src/`. The type sketches below are a specification, not application code. Where this document makes a choice the owner has not yet confirmed, it is marked **[confirm]** and listed in section 12.
+
+Sources: master prompt §8.3–8.4, §9.3–9.6, §10.3, §13.2; CLAUDE.md decisions 1–15; `docs/phase1/sheet-template.md`.
+
+## 1. Conventions
+
+| Topic | Rule |
+|---|---|
+| IDs | UUIDv7 strings (time-ordered, generated offline, no collisions across projects). Every entity has `id`. |
+| Units | All geometry in **millimetres** on paper. Origin top-left, x right, y down. Angles in degrees, clockwise, 0 = up. |
+| Time | Stored as ISO 8601 with offset, e.g. `2026-12-14T17:00:00+01:00`, plus `zone: "Europe/Amsterdam"` once per project. Shown as `dd-mm-yyyy` and `1700` (decision 6). Absolute time only, no D-day/H-hour. |
+| Text | User-entered text is stored as plain UTF-8. UI strings are never stored in projects, except the renamable sheet labels (section 3.2). |
+| Order | Ordered collections are arrays. Order is meaningful (z-order, phase order, task order). |
+| Optional values | `undefined` means "not set". No `null` in the stored format. |
+| Colours | `#rrggbb` or `#rrggbbaa`. Only drawing objects carry custom colours (decision 13). |
+
+## 2. Overview
+
+```
+Project
+ ├─ paper, mode, sheet (template instance + labels + block contents)
+ ├─ sketches[]      each: size, layerTree (folders + max 10 layers), objects[]
+ ├─ phases[]        ordered
+ ├─ tasks[]         ordered, optional link to sketch and phase
+ └─ timeline        range + milestones/events
+```
+
+A **Blank canvas** project is a project whose sheet is one page-sized sketch frame and nothing else. Both modes use the same model; only the sheet differs.
+
+## 3. Project
+
+```ts
+interface Project {
+  id: string;
+  schemaVersion: number;            // section 10
+  title: string;
+  createdAt: string;                // ISO 8601
+  modifiedAt: string;
+  zone: "Europe/Amsterdam";         // decision 6; a field so it can change later
+  mode: "planningSheet" | "blankCanvas";
+  paper: Paper;
+  sheet: Sheet;
+  sketches: Sketch[];
+  phases: Phase[];
+  tasks: Task[];
+  timeline: Timeline;
+  templateId?: string;              // template it was created from, informational only
+}
+```
+
+### 3.1 Paper (decision 10)
+
+```ts
+type IsoSize = "A0" | "A1" | "A2" | "A3" | "A4" | "A5" | "A6";
+type Paper =
+  | { kind: "iso"; size: IsoSize; orientation: "portrait" | "landscape" }
+  | { kind: "custom"; widthMm: number; heightMm: number };   // each 10..5080
+```
+
+- The page size in mm is derived, never stored twice. Portrait A4 = 210 × 297.
+- Custom sizes outside 10 to 5080 mm are refused at input with a clear message, and refused by validation on load.
+- The B series can be added later as another `IsoSize` group without a migration.
+- **One paper size per project** **[confirm]**. The master prompt speaks of one document format per project. A multi-page project is not in scope.
+
+### 3.2 Sheet
+
+The sheet is an instance of a sheet template (`docs/phase1/sheet-template.md`): the block layout, the user's divider positions, the block contents, and the sketch frames.
+
+```ts
+interface Sheet {
+  template: SheetTemplate;          // a copy, so later template edits don't change old projects
+  splitSizes: Record<string, number[]>;  // splitId -> fractions, after the user dragged dividers
+  labels: Record<string, string>;   // labelKey -> text; defaults are Dutch (decision 5)
+  blocks: Record<string, BlockContent>;  // blockId -> content
+  frames: SketchFrame[];            // sketch frames, in z-order (last on top)
+  pageSketch?: PageSketch;          // "one sketch covers the whole page" (section 3.3)
+}
+
+type BlockContent =
+  | { kind: "text"; text: string }                              // Opdracht
+  | { kind: "fields"; fields: Record<string, string> }          // Rol / Effect / Endstate
+  | { kind: "timeline" }        // draws project.timeline, stores nothing itself
+  | { kind: "tasks" }           // draws project.tasks, stores nothing itself
+  | { kind: "sketchArea" };     // holds frames (see Sheet.frames)
+
+interface SketchFrame {
+  id: string;
+  sketchId: string;
+  x: number; y: number;             // mm, relative to the sketch area's top-left
+  w: number; h: number;             // mm
+}
+```
+
+- Text blocks store plain text with line breaks. Rich text is not in scope **[confirm]**.
+- A frame shows its sketch at **1:1 scale** **[confirm]**: 10 mm in the sketch is 10 mm on the sheet and on the printout. The frame size and the sketch size are the same thing: resizing the frame resizes the sketch's page, and objects keep their mm positions (objects outside the new size are kept, but clipped and listed).
+- Double-clicking a frame opens its sketch full-size in the editor. The frame on the sheet is then a live view of the same data.
+- One sketch may appear in at most one frame **[confirm]**. Showing one sketch twice on one sheet is not needed and would confuse selection.
+
+### 3.3 Whole-page sketch (open decision 4)
+
+```ts
+interface PageSketch {
+  sketchId: string;
+  placement: "underBlocks" | "insteadOfBlocks";   // variant A or B, owner chooses
+}
+```
+
+- The sketch's size is the full paper size.
+- Variant A, `underBlocks`: the sketch is drawn first; the blocks sit on top with a semi-transparent background.
+- Variant B, `insteadOfBlocks`: the blocks are hidden and the page shows only the sketch.
+- A Blank canvas project is `mode: "blankCanvas"` with `pageSketch.placement = "insteadOfBlocks"` and a template with no blocks.
+- If the owner picks only one variant, the other value is removed before Phase 2.
+
+## 4. Sketch
+
+```ts
+interface Sketch {
+  id: string;
+  name: string;                     // "Initial situation", "Phase 1 sketch", ...
+  widthMm: number; heightMm: number;// equals its frame, or the paper for a page sketch
+  layerTree: LayerNode[];           // top level, in display order (first = top)
+  objects: SketchObject[];          // all objects of this sketch, see section 5
+  phaseIds: string[];               // association with phases (master prompt 9.4)
+  notes?: string;
+}
+
+type LayerNode = Folder | Layer;
+
+interface Folder {
+  kind: "folder";
+  id: string; name: string;
+  expanded: boolean;
+  visible: boolean;                 // hides everything inside
+  locked: boolean;                  // locks everything inside
+  children: LayerNode[];            // folders nest without a depth limit
+}
+
+interface Layer {
+  kind: "layer";
+  id: string; name: string;
+  visible: boolean;
+  locked: boolean;
+  opacity: number;                  // 0..1
+  objectIds: string[];              // z-order inside the layer, first = bottom
+}
+```
+
+**Layer ownership model** (master prompt §9.4 asks for this):
+
+- Layers and folders belong to exactly one sketch. A sketch has **at most 10 layers**. Folders are unlimited and do not count (decision 2).
+- The limit is checked on every operation that adds a layer: create, duplicate, paste, import, apply template. The operation is refused with a message; it never silently drops a layer.
+- Duplicating a sketch copies its layers, so the copy has its own 10.
+- A new sketch has an empty `layerTree` (master prompt §8.4).
+- Objects drawn while a sketch has no layers go to the sketch's **base**: an implicit bottom level that is not a layer, cannot be renamed or deleted, and does not count toward the limit **[confirm]**. In the stored format the base is the objects whose `layerId` is undefined; its z-order is the order of those objects in `Sketch.objects`. Users can move base objects into a layer at any time.
+- Hiding a folder hides its layers; a layer is drawn only if it and all its folders are visible. Locking works the same way.
+
+**Sketch and phase:** many-to-many **[confirm]**. A sketch can belong to several phases (for example an end-state sketch shared by two phases), and a phase can have several sketches. The link is stored on the sketch (`phaseIds`) only.
+
+## 5. Objects
+
+All three kinds share a base. Objects are stored in `Sketch.objects`; `Layer.objectIds` gives the z-order inside a layer.
+
+```ts
+interface ObjectBase {
+  id: string;
+  layerId?: string;                 // undefined = sketch base
+  name?: string;                    // optional user label for the layers panel
+  hidden: boolean;
+  locked: boolean;
+}
+
+type SketchObject = SymbolObject | TacticalGraphicObject | DrawingObject;
+```
+
+### 5.1 Symbol identification (shared by symbols and tactical graphics)
+
+Symbols are stored as the fields of the APP-6(E) Symbol Identification Code (SIDC), never as images (master prompt §13.2, CLAUDE.md §5). The rendered SIDC string is derived from these fields when needed.
+
+```ts
+interface Sidc {
+  version: "14";                    // APP-6(E) Ver 1 version code, as used by the libraries; verify against Ch. 1 in Phase 4
+  context: string;                  // 1 digit: reality, exercise, simulation
+  standardIdentity: string;         // 1 digit: pending, unknown, friend, neutral, hostile, ...
+  symbolSet: "10" | "11" | "15" | "20" | "25" | "27" | "40";   // decision 1; widened later
+  status: string;                   // 1 digit: present / planned, ...
+  hqTfDummy: string;                // 1 digit
+  amplifier: string;                // 2 digits: echelon, mobility, ...
+  entity: string;                   // 6 digits: entity, type, subtype as one code from the code list
+  sector1: string;                  // 2 digits, "00" = none
+  sector2: string;                  // 2 digits
+  extension?: string;               // SIDC positions 21+ (common-modifier indicators, frame shape); exact map to verify in Phase 4
+}
+```
+
+- `entity`, `sector1` and `sector2` must exist in `data/app6e-v1/codelist.json` for the given symbol set. Validation (Phase 4) uses the code list, never a library's `isValid()` (see `spikes/a-symbols/FINDINGS.md`).
+- The single-digit fields are stored as their code digits. Their allowed values and names come from APP-6(E) Chapter 1 and are added to the code list in Phase 4; until then this document does not list them, to avoid inventing definitions.
+- A symbol that the code list marks `render.engine = "placeholder"` is still a normal, valid object. Only its drawing differs (decision 12).
+
+### 5.2 Symbol (single-point)
+
+```ts
+interface SymbolObject extends ObjectBase {
+  kind: "symbol";
+  sidc: Sidc;
+  x: number; y: number;             // mm, the symbol's anchor point
+  sizeMm: number;                   // uniform size (decision 14); no separate width/height
+  rotation?: number;                // only for codes the standard lets rotate; undefined otherwise
+  modifiers: Record<string, string>;// text amplifiers by APP-6 field id (e.g. "T" unique designation)
+}
+```
+
+### 5.3 Tactical graphic (lines, areas, multi-point control measures)
+
+```ts
+interface TacticalGraphicObject extends ObjectBase {
+  kind: "tacticalGraphic";
+  sidc: Sidc;                       // symbol set 25
+  points: { x: number; y: number }[];  // control points in mm; count within the code's min..max
+  modifiers: Record<string, string>;
+}
+```
+
+- The allowed point count and the geometry kind (point, line, area) come from the code list (`geometry`), which takes them from mil-sym-ts and marks them unverified until checked against Chapter 8.
+- Point-type control measures (single anchor) are stored as `SymbolObject` with `symbolSet: "25"`.
+
+### 5.4 Drawing objects
+
+```ts
+interface Stroke { color: string; widthMm: number; dash: "solid" | "dashed" | "dotted" | number[]; cap?: "butt" | "round"; }
+interface Fill   { color: string; }        // alpha in the colour; omit for no fill
+
+type DrawingObject = ObjectBase & { kind: "drawing" } & (
+  | { shape: "line";     points: [P, P];  stroke: Stroke; startArrow?: Arrow; endArrow?: Arrow }
+  | { shape: "polyline"; points: P[];     stroke: Stroke; startArrow?: Arrow; endArrow?: Arrow }
+  | { shape: "freehand"; points: P[];     stroke: Stroke }
+  | { shape: "polygon";  points: P[];     stroke?: Stroke; fill?: Fill }
+  | { shape: "rect";     x: number; y: number; w: number; h: number; rotation: number; cornerMm?: number; stroke?: Stroke; fill?: Fill }
+  | { shape: "ellipse";  cx: number; cy: number; rx: number; ry: number; rotation: number; stroke?: Stroke; fill?: Fill }
+  | { shape: "text";     x: number; y: number; rotation: number; text: string; font: Font; color: string; box?: { w: number; stroke?: Stroke; fill?: Fill } }
+);
+type P = { x: number; y: number };
+type Arrow = "none" | "open" | "filled";
+interface Font { family: "Roboto" | "Open Sans" | "Arimo"; sizePt: number; bold: boolean; italic: boolean; underline: boolean; align: "left" | "center" | "right"; }
+```
+
+- The exact tool list follows master prompt §6 in Phase 3; this is the storage shape. Adding a shape later is a new union member and needs no migration.
+- Fonts are the three bundled families (CLAUDE.md §5). "Arial" in the UI maps to Arimo.
+
+## 6. Phases
+
+```ts
+interface Phase {
+  id: string;
+  name: string;
+  description?: string;
+  start?: string; end?: string;     // ISO 8601; optional so a phase can be planned before it is timed
+  color?: string;                   // timeline band colour only
+}
+```
+
+- `Project.phases` order is the phase order. No fixed number of phases (master prompt §9.5).
+- Duplicating a phase copies name, description and times; it does not copy sketches or tasks (they are linked, not owned) **[confirm]**.
+- Deleting a phase removes its id from sketches and tasks; the sketches and tasks remain.
+
+## 7. Tasks (Opgedragen deeltaken)
+
+```ts
+interface Task {
+  id: string;
+  name: string;
+  description?: string;
+  responsible?: string;             // unit or person, free text
+  start?: string; end?: string;     // ISO 8601
+  sketchId?: string;
+  phaseId?: string;
+}
+```
+
+- `Project.tasks` order is the user's order.
+- A task appears on the timeline when it has a start time.
+
+## 8. Timeline
+
+```ts
+interface Timeline {
+  start?: string; end?: string;     // visible range; derived from content when undefined
+  entries: TimelineEntry[];
+}
+interface TimelineEntry {
+  id: string;
+  kind: "milestone" | "event";
+  time: string;                     // ISO 8601
+  end?: string;                     // events may have a duration; milestones never
+  label: string;
+  phaseId?: string;
+  sketchId?: string;
+}
+```
+
+- Phases, tasks and sketches are shown on the timeline from their own data (phase start/end, task start/end, a sketch via its phases). They are not copied into `entries`. This keeps one source of truth.
+
+## 9. Project template (master prompt §10.3)
+
+```ts
+interface ProjectTemplate {
+  id: string; name: string; createdAt: string;
+  schemaVersion: number;
+  mode: Project["mode"];
+  paper: Paper;
+  sheet: { template: SheetTemplate; splitSizes: Sheet["splitSizes"]; labels: Sheet["labels"]; frames: Omit<SketchFrame, "id">[] };
+  phases: { name: string; description?: string }[];         // names and order, no times
+  sketches: { name: string; widthMm: number; heightMm: number; layerTree: LayerNode[] }[];  // structure only
+}
+```
+
+- A template keeps the structure: mode, paper, sheet layout and labels, frame positions, phase names, and each sketch's layer and folder structure.
+- It never keeps content: no objects, no block text, no tasks, no timeline entries, no times. In stored layers, `objectIds` is empty.
+- Templates are stored in the browser next to projects and can be exported as a `.nsk` file with `"kind": "template"` in the manifest.
+
+## 10. Storage, file format and versioning
+
+### 10.1 Browser storage (IndexedDB via Dexie)
+
+| Table | Key | Content | Why separate |
+|---|---|---|---|
+| `projects` | id | Project without `sketches[].objects` | small, rewritten often |
+| `sketches` | id | one sketch's objects, plus `projectId` | autosave writes only the sketch that changed |
+| `templates` | id | ProjectTemplate | |
+| `journal` | auto | recent Immer patches since the last full save, with `projectId` and time | crash recovery (master prompt §11.3) |
+| `meta` | key | app settings, last opened project, persistent-storage status | |
+
+- Autosave writes the changed records after a short quiet period and on page hide. After a successful save the journal for that project is cleared.
+- On start, a non-empty journal means the last session ended unexpectedly; the app offers to restore.
+- Everything is validated with Zod when loaded. Invalid data is never silently fixed: the project opens read-only with a report, and the user can export it.
+- Browser storage is unencrypted (decision 15), and may be cleared by the browser unless persistent storage is granted. The app asks for it and reminds users to export backups.
+
+### 10.2 Project file `.nsk`
+
+- A zip archive (fflate, deflate) containing:
+  - `manifest.json`: `{ "format": "nato-sketch", "kind": "project" | "template", "schemaVersion": n, "appVersion": "x.y.z", "createdAt": "..." }`
+  - `project.json` (or `template.json`): the full object, sketches and objects included.
+- Exported files contain no symbol pictures and no fonts. They are rendered again on import from the stored codes.
+- Import always creates a new project id unless the user chooses to replace an existing project.
+
+### 10.3 Schema versions and migrations
+
+- `schemaVersion` starts at **1** with the first release in Phase 7. During development (Phases 2–6) the version stays 1 and stored test data may be discarded.
+- A migration is a pure function `v(n) → v(n+1)`. Loading runs every migration from the stored version up to the current one, then validates with Zod.
+- A file with a **newer** schema version than the app is refused with "This file was made with a newer version of the app. Update the app to open it." It is never partly loaded.
+- Each migration has a test with a stored fixture file of the old version.
+
+## 11. Undo and redo
+
+- All changes to a project go through one store (Immer). Each user action produces one undo step: the patches and inverse patches.
+- Undoable: everything stored in the project (objects, layers, folders, sheet text, labels, dividers, frames, phases, tasks, timeline, sketch names, paper).
+- Not undoable: view state (zoom, pan, selection, open panels, which sketch is open), and app settings.
+- Dragging produces one step on release, not one per mouse move.
+- The undo history is kept per project while it is open. It is not saved in the project file **[confirm]**. The journal (10.1) is for recovery, not for undo after reopening.
+
+## 12. Choices to confirm with the owner
+
+| # | Choice | Proposal |
+|---|---|---|
+| 1 | Whole-page sketch | Variant A (under the blocks) or B (instead of the blocks); see the wireframe |
+| 2 | Objects drawn before any layer exists | Go to an implicit base level that is not a layer and does not count |
+| 3 | Sketch and phase | Many-to-many |
+| 4 | Frame scale | A frame shows its sketch at 1:1, so what you draw prints at that size |
+| 5 | One sketch in more than one frame | Not allowed |
+| 6 | One paper size per project | Yes |
+| 7 | Duplicate phase | Copies the phase only, not its sketches and tasks |
+| 8 | Text blocks | Plain text with line breaks, no rich text |
+| 9 | Undo history after reopening | Not kept |
