@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wireframes: NATO Operational Sketch Tool (Phase 1)</title>
+<style>
+  :root { --ink:#222; --line:#888; --soft:#e6e6e6; --softer:#f3f3f3; --accent:#1f5f8b; --note:#fff6c8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 system-ui, "Segoe UI", Arial, sans-serif; color:var(--ink); background:#fafafa; }
+  header.doc { padding:20px 32px 8px; }
+  header.doc h1 { margin:0 0 4px; font-size:22px; }
+  header.doc p { margin:4px 0; max-width:900px; }
+  nav.toc { padding:0 32px 8px; }
+  nav.toc a { margin-right:16px; color:var(--accent); }
+  section.screen { padding:16px 32px 32px; }
+  section.screen > h2 { font-size:18px; margin:8px 0; }
+  section.screen > p.intro { max-width:1000px; margin:0 0 12px; }
+  .frame { width:1200px; height:720px; border:2px solid var(--ink); background:#fff; position:relative; display:grid; overflow:hidden; }
+  .box { border:1px solid var(--line); background:var(--softer); padding:6px 8px; position:relative; overflow:hidden; }
+  .box h4 { margin:0 0 4px; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:#555; }
+  .btn { display:inline-block; border:1px solid var(--line); background:#fff; padding:2px 8px; margin:2px 2px 2px 0; border-radius:3px; font-size:12px; }
+  .btn.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .row { display:flex; gap:6px; align-items:center; }
+  .muted { color:#777; font-size:12px; }
+  .tree div { font-size:12px; padding:1px 0; white-space:nowrap; }
+  .tree .ind1 { padding-left:14px; } .tree .ind2 { padding-left:28px; }
+  .note { position:absolute; background:var(--note); border:1px solid #c9b64a; padding:4px 8px; font-size:12px; max-width:240px; z-index:5; box-shadow:1px 1px 0 #c9b64a; }
+  .note b { color:#6b5a00; }
+  /* main screen grid */
+  .main { grid-template-columns:220px minmax(0,1fr) 260px; grid-template-rows:40px 1fr 110px; }
+  .topbar { grid-column:1 / 4; display:flex; align-items:center; gap:8px; padding:0 10px; border-bottom:1px solid var(--line); background:var(--soft); }
+  .left { grid-column:1; grid-row:2 / 4; border-right:1px solid var(--line); }
+  .right { grid-column:3; grid-row:2 / 4; border-left:1px solid var(--line); display:grid; grid-template-rows:1fr 1fr 1fr; }
+  .centre { grid-column:2; grid-row:2; background:#d8d8d8; position:relative; display:flex; align-items:center; justify-content:center; }
+  .bottom { grid-column:2; grid-row:3; border-top:1px solid var(--line); }
+  /* paper sheet */
+  .sheet { background:#fff; border:1px solid #555; box-shadow:2px 2px 6px rgba(0,0,0,.25); position:relative; display:grid; }
+  .sheet .blk { border:1px solid #1f5f8b; padding:3px 6px; font-size:11px; position:relative; }
+  .sheet .vlabel { position:absolute; left:2px; top:50%; transform:translateY(-50%) rotate(-90deg); transform-origin:center; font-size:9px; white-space:nowrap; width:14px; }
+  .sk { position:absolute; border:1.5px dashed var(--accent); background:repeating-linear-gradient(45deg,#eef4f9,#eef4f9 6px,#fff 6px,#fff 12px); font-size:10px; padding:2px 4px; }
+  .sk.sel { border-style:solid; border-width:2px; }
+  .sk .handle { position:absolute; width:7px; height:7px; background:#fff; border:1px solid var(--accent); }
+  .divider { position:absolute; background:transparent; }
+  .sym { display:inline-block; width:26px; height:18px; border:1.5px solid #333; background:#80e0ff; margin:2px; vertical-align:middle; }
+  .placeholder { display:inline-block; border:1.5px dashed #888; background:#eee; color:#555; font-size:10px; padding:3px 5px; line-height:1.2; }
+  .timeline-bar { position:relative; height:44px; margin-top:6px; }
+  .timeline-bar .axis { position:absolute; left:0; right:0; top:22px; border-top:2px solid #555; }
+  .timeline-bar .ph { position:absolute; top:4px; height:14px; font-size:10px; padding:0 4px; border:1px solid #777; background:#dfe9f1; }
+  .timeline-bar .ms { position:absolute; top:17px; width:10px; height:10px; transform:rotate(45deg); background:#555; }
+  .timeline-bar .tk { position:absolute; top:30px; height:10px; background:#bbb; font-size:9px; padding:0 3px; }
+  /* dialog */
+  .scrim { background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
+  .dialog { width:760px; background:#fff; border:2px solid var(--ink); padding:16px 20px; }
+  .dialog h3 { margin:0 0 10px; }
+  .choice { border:2px solid var(--line); padding:10px; width:330px; display:inline-block; vertical-align:top; margin-right:12px; min-height:150px; }
+  .choice.on { border-color:var(--accent); background:#eef4f9; }
+  .mini { width:120px; height:84px; border:1px solid #555; background:#fff; display:grid; margin-top:6px; }
+  .mini div { border:1px solid #1f5f8b; }
+  select, input { font:inherit; font-size:13px; }
+  .list { border:1px solid var(--line); width:250px; height:auto; overflow:hidden; font-size:12px; }
+  .list div { padding:2px 6px; border-bottom:1px solid #eee; }
+  .list .sel { background:var(--accent); color:#fff; }
+  .list .grp { background:var(--soft); font-weight:600; color:#444; }
+  .err { color:#a00; font-size:12px; }
+  .pair { display:flex; gap:24px; }
+  .pair .frame { width:588px; height:420px; }
+  figure { margin:0; }
+  figcaption { font-size:13px; margin:6px 0 0; max-width:588px; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Wireframes: NATO Operational Sketch Tool</h1>
+  <p>Phase 1 · 2026-12-14 · <b>Low-fidelity layout only.</b> These show where things go, not the final look. Grey boxes are panels; yellow notes explain a choice. Nothing here is a working screen.</p>
+  <p>The app UI is in English. The planning-sheet labels are Dutch by default and can be renamed per project (decision 5). Blue striped rectangles are <b>sketch frames</b>. Small light-blue boxes only mark "a symbol goes here"; they are not drawings of real APP-6 symbols.</p>
+</header>
+<nav class="toc">
+  <a href="#s1">1. Main screen</a>
+  <a href="#s2">2. Sketch opened full-size</a>
+  <a href="#s3">3. One sketch for the whole page (choose A or B)</a>
+  <a href="#s4">4. New project</a>
+  <a href="#s5">5. Placeholder symbol</a>
+</nav>
+
+<!-- ============ 1. MAIN SCREEN ============ -->
+<section class="screen" id="s1">
+  <h2>1. Main screen: planning sheet</h2>
+  <p class="intro">The paper sheet sits in the middle at its real proportions (here A3 landscape). The left panel holds the project structure, the right panel holds the layers and properties of whatever is selected, and the timeline editor runs along the bottom. Panels can be collapsed to give the sheet more room.</p>
+  <div class="frame main">
+    <div class="topbar">
+      <b>Brigade attack – planning</b>
+      <span class="muted">A3 landscape · saved 1432</span>
+      <span style="flex:1"></span>
+      <span class="btn">↶ Undo</span><span class="btn">↷ Redo</span>
+      <span class="btn">Zoom 62% ▾</span>
+      <span class="btn">Export ▾</span>
+      <span class="btn">Project ▾</span>
+      <span class="btn">?</span>
+    </div>
+
+    <div class="box left">
+      <h4>Sketches</h4>
+      <div class="tree">
+        <div>▣ Initial situation</div>
+        <div>▣ Phase 1 sketch</div>
+        <div>▣ End state</div>
+        <div class="muted">+ New sketch</div>
+      </div>
+      <h4 style="margin-top:12px">Phases</h4>
+      <div class="tree">
+        <div>1 · Approach <span class="muted">14-12 0600–1200</span></div>
+        <div>2 · Seize OBJ BLUE</div>
+        <div>3 · Consolidate</div>
+        <div class="muted">+ New phase</div>
+      </div>
+      <h4 style="margin-top:12px">Tasks</h4>
+      <div class="tree">
+        <div>A Coy: seize bridge</div>
+        <div>B Coy: screen north</div>
+        <div class="muted">+ New task</div>
+      </div>
+      <h4 style="margin-top:12px">Symbol library</h4>
+      <div class="row"><input placeholder="Search name or code" style="width:180px"></div>
+      <div class="muted" style="margin-top:4px">Land unit · Equipment · Installation · Control measures · …</div>
+      <div><span class="sym"></span><span class="sym"></span><span class="sym"></span><span class="sym"></span></div>
+    </div>
+
+    <div class="centre">
+      <div class="sheet" style="width:760px;height:537px;padding:10px;grid-template-rows:19fr 11fr 52fr 18fr;grid-template-columns:47fr 53fr;">
+        <div class="blk"><b>Opdracht</b><br><span class="muted">Free text …</span></div>
+        <div class="blk"><b>Rol</b> …<br><b>Effect</b> …<br><b>Endstate</b> …</div>
+        <div class="blk" style="grid-column:1/3;padding-left:20px"><span class="vlabel">Tijdlijn</span>
+          <div class="timeline-bar" style="margin-top:2px;height:40px">
+            <div class="axis"></div>
+            <div class="ph" style="left:2%;width:30%">1 Approach</div>
+            <div class="ph" style="left:33%;width:35%">2 Seize</div>
+            <div class="ph" style="left:69%;width:28%">3 Consolidate</div>
+            <div class="ms" style="left:33%"></div>
+          </div>
+        </div>
+        <div class="blk" style="grid-column:1/3;padding-left:20px"><span class="vlabel">Operatieschets</span>
+          <div class="sk" style="left:24px;top:8px;width:320px;height:240px">Initial situation<br><span class="sym"></span><span class="sym"></span></div>
+          <div class="sk sel" style="left:360px;top:8px;width:340px;height:130px">Phase 1 sketch
+            <span class="handle" style="right:-4px;bottom:-4px"></span><span class="handle" style="left:-4px;top:-4px"></span><span class="handle" style="right:-4px;top:-4px"></span><span class="handle" style="left:-4px;bottom:-4px"></span>
+          </div>
+          <div class="sk" style="left:360px;top:148px;width:200px;height:100px">End state</div>
+        </div>
+        <div class="blk" style="grid-column:1/3;padding-left:20px"><span class="vlabel">Opgedragen deeltaken</span>
+          <div style="font-size:10px">A Coy: seize bridge (Phase 2, 0900–1100) · B Coy: screen north (Phase 1)</div>
+        </div>
+      </div>
+      <div class="note" style="left:20px;bottom:12px"><b>Dividers:</b> every border between blocks can be dragged. Sizes are saved per project.</div>
+      <div class="note" style="right:16px;top:12px"><b>Frames:</b> place any number, any size. Drag to move, handles to resize. <b>Double-click</b> opens the sketch full-size (screen 2).</div>
+    </div>
+
+    <div class="right">
+      <div class="box">
+        <h4>Layers: Phase 1 sketch <span class="muted" style="text-transform:none">3 of 10 layers</span></h4>
+        <div class="tree">
+          <div>▾ 📁 Friendly forces</div>
+          <div class="ind1">👁 🔓 Land units</div>
+          <div class="ind1">👁 🔓 Supporting units</div>
+          <div>▸ 📁 Opposing forces <span class="muted">(empty)</span></div>
+          <div>👁 🔒 Boundaries</div>
+          <div class="muted">Base (not a layer): 2 objects</div>
+        </div>
+        <div><span class="btn">+ Layer</span><span class="btn">+ Folder</span></div>
+      </div>
+      <div class="box">
+        <h4>Properties</h4>
+        <div class="muted">Selected: sketch frame "Phase 1 sketch"</div>
+        <div style="font-size:12px">Position 120 × 18 mm<br>Size 150 × 58 mm<br>Phases: 1 Approach, 2 Seize</div>
+      </div>
+      <div class="box">
+        <h4>Symbol details</h4>
+        <div class="muted">For a selected symbol: code, official name, identity, status, echelon, modifiers, validation messages.</div>
+      </div>
+    </div>
+
+    <div class="box bottom">
+      <h4>Timeline</h4>
+      <div class="timeline-bar">
+        <div class="axis"></div>
+        <div class="ph" style="left:2%;width:30%">1 Approach</div>
+        <div class="ph" style="left:33%;width:35%">2 Seize OBJ BLUE</div>
+        <div class="ph" style="left:69%;width:28%">3 Consolidate</div>
+        <div class="ms" style="left:33%"></div>
+        <div class="tk" style="left:40%;width:15%">A Coy</div>
+        <div class="tk" style="left:5%;width:20%">B Coy</div>
+      </div>
+      <div class="muted">14-12-2026 &nbsp; 0600 &nbsp;……&nbsp; 1800 &nbsp; · Phases, milestones, events and tasks; drag to change times.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. SKETCH FULL SIZE ============ -->
+<section class="screen" id="s2">
+  <h2>2. A sketch opened full-size</h2>
+  <p class="intro">After double-clicking a frame, the editor shows only that sketch, at its own size. The drawing tools appear on the left. The sheet is one click away (breadcrumb). Everything drawn here also appears in the frame on the sheet, because it is the same sketch.</p>
+  <div class="frame main">
+    <div class="topbar">
+      <span class="btn">← Sheet</span><b>Brigade attack – planning › Phase 1 sketch</b>
+      <span class="muted">150 × 58 mm</span>
+      <span style="flex:1"></span>
+      <span class="btn">↶ Undo</span><span class="btn">↷ Redo</span><span class="btn">Zoom 300% ▾</span><span class="btn">Export ▾</span>
+    </div>
+    <div class="box left">
+      <h4>Tools</h4>
+      <div><span class="btn">Select</span><span class="btn">Pan</span></div>
+      <div><span class="btn">Line</span><span class="btn">Polyline</span><span class="btn">Freehand</span></div>
+      <div><span class="btn">Rectangle</span><span class="btn">Ellipse</span><span class="btn">Polygon</span></div>
+      <div><span class="btn">Arrow</span><span class="btn">Text</span></div>
+      <h4 style="margin-top:12px">Symbol library</h4>
+      <input placeholder="Search name or code" style="width:180px">
+      <div class="tree" style="margin-top:4px">
+        <div>▾ Land unit (10)</div>
+        <div class="ind1">Infantry</div>
+        <div class="ind1">Armour</div>
+        <div>▸ Control measures (25)</div>
+        <div>▸ Favourites</div>
+      </div>
+      <h4 style="margin-top:12px">Tactical graphics</h4>
+      <div class="muted">Boundary, phase line, assembly area, axis of advance … (control points)</div>
+    </div>
+    <div class="centre">
+      <div class="sheet" style="width:690px;height:267px;">
+        <div class="sk" style="inset:0;border:none;background:#fff">
+          <span class="sym" style="position:absolute;left:120px;top:80px"></span>
+          <span class="sym" style="position:absolute;left:180px;top:130px"></span>
+          <svg width="690" height="267" style="position:absolute;inset:0"><polyline points="16,214 246,164 493,189 674,140" fill="none" stroke="#333" stroke-width="2"/><text x="493" y="180" font-size="11">PL GREEN</text></svg>
+        </div>
+      </div>
+      <div class="note" style="left:20px;bottom:16px"><b>Size:</b> the sketch's page is its frame size (1:1). What you draw here prints at that size.</div>
+    </div>
+    <div class="right">
+      <div class="box"><h4>Layers <span class="muted" style="text-transform:none">3 of 10 layers</span></h4>
+        <div class="tree"><div>▾ 📁 Friendly forces</div><div class="ind1">👁 Land units</div><div class="ind1">👁 Supporting units</div><div>👁 🔒 Boundaries</div></div>
+      </div>
+      <div class="box"><h4>Properties</h4><div class="muted">Style for drawings (colour, line, fill). Symbols keep the standard's colours.</div></div>
+      <div class="box"><h4>Symbol details</h4><div class="muted">Code, name, modifiers, validation.</div></div>
+    </div>
+    <div class="box bottom"><h4>Timeline</h4><div class="muted">Same timeline; collapsible.</div></div>
+  </div>
+</section>
+
+<!-- ============ 3. WHOLE-PAGE SKETCH ============ -->
+<section class="screen" id="s3">
+  <h2>3. One sketch for the whole page: please choose A or B</h2>
+  <p class="intro">You asked that one sketch can also cover the whole page. Two ways this can work. Both can coexist with frames in the sketch area.</p>
+  <div class="pair">
+    <figure>
+      <div class="frame" style="display:flex;align-items:center;justify-content:center;background:#d8d8d8">
+        <div class="sheet" style="width:540px;height:382px;padding:8px;grid-template-rows:19fr 11fr 52fr 18fr;grid-template-columns:47fr 53fr;background:repeating-linear-gradient(45deg,#dbe8f2,#dbe8f2 8px,#fff 8px,#fff 16px)">
+          <div class="blk" style="background:rgba(255,255,255,.75)"><b>Opdracht</b></div>
+          <div class="blk" style="background:rgba(255,255,255,.75)"><b>Rol</b> · <b>Effect</b> · <b>Endstate</b></div>
+          <div class="blk" style="grid-column:1/3;background:rgba(255,255,255,.75)">Tijdlijn</div>
+          <div class="blk" style="grid-column:1/3;background:transparent">Operatieschets <span class="muted">(the page sketch shows through)</span>
+            <span class="sym" style="position:absolute;left:200px;top:60px"></span><span class="sym" style="position:absolute;left:300px;top:90px"></span></div>
+          <div class="blk" style="grid-column:1/3;background:rgba(255,255,255,.75)">Opgedragen deeltaken</div>
+        </div>
+      </div>
+      <figcaption><b>A. Under the blocks.</b> The sketch fills the whole page like a map. The text blocks sit on top with a see-through background. Good for an overview with the order text on top of the picture.</figcaption>
+    </figure>
+    <figure>
+      <div class="frame" style="display:flex;align-items:center;justify-content:center;background:#d8d8d8">
+        <div class="sheet" style="width:540px;height:382px;background:repeating-linear-gradient(45deg,#dbe8f2,#dbe8f2 8px,#fff 8px,#fff 16px)">
+          <span class="sym" style="position:absolute;left:200px;top:160px"></span><span class="sym" style="position:absolute;left:300px;top:190px"></span>
+          <div style="position:absolute;left:8px;top:6px;font-size:11px">Whole-page sketch (blocks hidden)</div>
+        </div>
+      </div>
+      <figcaption><b>B. Instead of the blocks.</b> The blocks are hidden and the page shows only the sketch. A switch in the sheet menu turns the blocks back on. This is also how a Blank canvas project looks.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 4. NEW PROJECT ============ -->
+<section class="screen" id="s4">
+  <h2>4. New project</h2>
+  <p class="intro">Two choices, then paper. A4 and A3 come first, then the other ISO sizes, then Custom (decision 10).</p>
+  <div class="frame scrim">
+    <div class="dialog">
+      <h3>New project</h3>
+      <div class="row" style="margin-bottom:10px">Title <input value="Brigade attack – planning" style="width:300px"></div>
+      <div>
+        <div class="choice on"><b>◉ Operational planning sheet</b><br><span class="muted">Opdracht, Rol / Effect / Endstate, Tijdlijn, Operatieschets with sketch frames, Opgedragen deeltaken.</span>
+          <div class="mini" style="grid-template-rows:19fr 11fr 52fr 18fr;grid-template-columns:47fr 53fr"><div></div><div></div><div style="grid-column:1/3"></div><div style="grid-column:1/3"></div><div style="grid-column:1/3"></div></div>
+        </div>
+        <div class="choice"><b>○ Blank canvas</b><br><span class="muted">One sketch the size of the page.</span>
+          <div class="mini"></div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:14px;align-items:flex-start;gap:24px">
+        <div>
+          <div style="font-weight:600;margin-bottom:4px">Paper</div>
+          <div class="list">
+            <div>A4 · 210 × 297 mm</div>
+            <div>A3 · 297 × 420 mm</div>
+            <div class="grp">Other ISO sizes</div>
+            <div>A0 · 841 × 1189 mm</div><div>A1 · 594 × 841 mm</div><div>A2 · 420 × 594 mm</div><div>A5 · 148 × 210 mm</div><div>A6 · 105 × 148 mm</div>
+            <div class="grp">Custom</div><div class="sel">Custom (mm) …</div>
+          </div>
+        </div>
+        <div>
+          <div style="font-weight:600;margin-bottom:4px">Orientation</div>
+          <div>○ Portrait &nbsp; ◉ Landscape</div>
+          <div style="font-weight:600;margin:12px 0 4px">Custom size</div>
+          <div class="row">W <input value="6000" style="width:70px"> × H <input value="400" style="width:70px"> mm</div>
+          <div class="err">Width must be between 10 and 5080 mm (the largest PDF page).</div>
+          <div class="muted" style="margin-top:12px;max-width:300px">Exact paper size and scale come from PDF export. Printing from the browser cannot guarantee them (decision 8).</div>
+        </div>
+      </div>
+      <div style="text-align:right;margin-top:14px"><span class="btn">Cancel</span><span class="btn primary">Create</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. PLACEHOLDER ============ -->
+<section class="screen" id="s5">
+  <h2>5. How an unavailable symbol looks (decision 12)</h2>
+  <p class="intro">Codes in APP-6(E) Ver 1 that no library draws correctly can still be chosen. They appear as this neutral box, in the library, on the canvas and in exports, until a checked drawing replaces them. It cannot be mistaken for a real symbol.</p>
+  <div class="placeholder" style="font-size:12px;padding:6px 10px">Symbol set 25 · 170800 · Base Defence Zone<br><b>Symbol not available</b></div>
+  <span class="muted" style="margin-left:12px">(example; the real list is in docs/phase1/placeholders.md)</span>
+</section>
+</body>
+</html>
