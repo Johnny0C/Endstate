@@ -50,7 +50,7 @@ Lines and areas of symbol set 25 (Phase 5), export (Phase 8), favourites export 
 - **Owner task, after this stage:** the flagged pairs. Later stages do not wait for it.
 
 ### 4.2c Drawings corrected to the standard
-*Added on 2026-12-15 (owner, decisions 32, 35 and 36). Comes before 4.3. **Done on 2026-12-15**; the owner's check of the 41 drawings is open.*
+*Added on 2026-12-15 (owner, decisions 32, 35 and 36). Comes before 4.3. **Done on 2026-12-15**; the owner approved all 41 drawings.*
 - **Size and place:** the land icons whose shape is right but whose size differs more than 15% (142 by the last comparison), or that are placed differently, are scaled and moved to the standard's octagon. The comparison writes the factors to a committed data file (numbers only); the engine applies them to the icon, never to the frame, modifiers or labels. Check that a corrected icon still fits its frame for every identity.
 - **Corrected drawings:** the 41 symbols judged "different". Simple changes to the library's drawing where that is enough (21 air points without the two vertical lines, filled instead of open shapes, a missing square, an extra line, a turn, a colour); our own vector drawing where it is not (e.g. Religious Institution, Utility Vehicle). Drawn by us from the picture, never copied as an image.
 - They sit behind the engine as a renderer of their own, so the code list says which drawing a code uses.

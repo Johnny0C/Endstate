@@ -67,6 +67,7 @@
   "15:111203": "same",
   "15:112000": "same",
   "15:130000": "same",
+  "15:130400": "same",
   "15:130701": "same",
   "15:130800": "same",
   "15:130801": "same",
@@ -199,6 +200,7 @@
   "27:110209": "same",
   "27:110212": "different",
   "27:110303": "same",
+  "27:110307": "same",
   "27:110312": "different",
   "27:110403": "same",
   "40:110101": "same",
@@ -216,5 +218,171 @@
   "40:130200": "different",
   "40:130201": "same",
   "40:130800": "same"
+ },
+ "own": {
+  "10:121801": {
+   "verdict": "same",
+   "drawing": "5d884e5a1364"
+  },
+  "10:130102": {
+   "verdict": "same",
+   "drawing": "821b6b3b0468"
+  },
+  "10:130700": {
+   "verdict": "same",
+   "drawing": "821b6b3b0468"
+  },
+  "10:130900": {
+   "verdict": "same",
+   "drawing": "7c545ef99b6d"
+  },
+  "10:150400": {
+   "verdict": "same",
+   "drawing": "67de3efb103c"
+  },
+  "10:161600": {
+   "verdict": "same",
+   "drawing": "19ffb6dc26f5"
+  },
+  "15:160400": {
+   "verdict": "same",
+   "drawing": "3f7fadae913d"
+  },
+  "15:201100": {
+   "verdict": "same",
+   "drawing": "a6eed463d44e"
+  },
+  "15:210200": {
+   "verdict": "same",
+   "drawing": "463f66a503fe"
+  },
+  "15:210500": {
+   "verdict": "same",
+   "drawing": "27a9a756cbee"
+  },
+  "20:121004": {
+   "verdict": "same",
+   "drawing": "adf530ffd5a2"
+  },
+  "25:180500": {
+   "verdict": "same",
+   "drawing": "c5d6e2b82c3e"
+  },
+  "25:180600": {
+   "verdict": "same",
+   "drawing": "c5d6e2b82c3e"
+  },
+  "25:180700": {
+   "verdict": "same",
+   "drawing": "c5d6e2b82c3e"
+  },
+  "25:180800": {
+   "verdict": "same",
+   "drawing": "c5d6e2b82c3e"
+  },
+  "25:180900": {
+   "verdict": "same",
+   "drawing": "8e5bb3d9e595"
+  },
+  "25:181000": {
+   "verdict": "same",
+   "drawing": "c5d6e2b82c3e"
+  },
+  "25:181100": {
+   "verdict": "same",
+   "drawing": "c5d6e2b82c3e"
+  },
+  "25:181200": {
+   "verdict": "same",
+   "drawing": "c5d6e2b82c3e"
+  },
+  "25:181300": {
+   "verdict": "same",
+   "drawing": "60e291a481bb"
+  },
+  "25:181400": {
+   "verdict": "same",
+   "drawing": "60e291a481bb"
+  },
+  "25:181500": {
+   "verdict": "same",
+   "drawing": "60e291a481bb"
+  },
+  "25:181600": {
+   "verdict": "same",
+   "drawing": "60e291a481bb"
+  },
+  "25:181700": {
+   "verdict": "same",
+   "drawing": "60e291a481bb"
+  },
+  "25:181800": {
+   "verdict": "same",
+   "drawing": "c5d6e2b82c3e"
+  },
+  "25:181900": {
+   "verdict": "same",
+   "drawing": "c5d6e2b82c3e"
+  },
+  "25:182000": {
+   "verdict": "same",
+   "drawing": "3b7e9c4bcd1f"
+  },
+  "25:182100": {
+   "verdict": "same",
+   "drawing": "064dee52133a"
+  },
+  "25:182200": {
+   "verdict": "same",
+   "drawing": "c5d6e2b82c3e"
+  },
+  "25:182300": {
+   "verdict": "same",
+   "drawing": "bcb8709cf6b0"
+  },
+  "25:182400": {
+   "verdict": "same",
+   "drawing": "bcb8709cf6b0"
+  },
+  "25:182500": {
+   "verdict": "same",
+   "drawing": "bcb8709cf6b0"
+  },
+  "25:210100": {
+   "verdict": "same",
+   "drawing": "47b965dc7cb7"
+  },
+  "25:213400": {
+   "verdict": "same",
+   "drawing": "50597f8e8662"
+  },
+  "25:213700": {
+   "verdict": "same",
+   "drawing": "a542f9455bb0"
+  },
+  "25:213900": {
+   "verdict": "same",
+   "drawing": "02d07f45f1d0"
+  },
+  "25:281902": {
+   "verdict": "same",
+   "drawing": "9a73a5880356"
+  },
+  "25:281903": {
+   "verdict": "same",
+   "drawing": "d0245aef2bdb"
+  },
+  "27:110212": {
+   "verdict": "same",
+   "drawing": "2998708d3bf2"
+  },
+  "27:110312": {
+   "verdict": "same",
+   "drawing": "9e9d94ecc368"
+  },
+  "40:130200": {
+   "verdict": "same",
+   "drawing": "a6eed463d44e"
+  }
  }
 }
