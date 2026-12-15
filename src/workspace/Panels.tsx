@@ -252,11 +252,14 @@ export function ToolsPanelBody({
   tool,
   onTool,
   message,
+  selectedCount = 0,
 }: {
   tool: ToolId;
   onTool: (tool: ToolId) => void;
   /** A refusal (e.g. the active layer is locked), shown instead of the tool's hint. */
   message?: string | undefined;
+  /** How many objects are selected (shown with the Select tool). */
+  selectedCount?: number;
 }) {
   return (
     <>
@@ -283,6 +286,13 @@ export function ToolsPanelBody({
         <p className={message ? 'panel-note panel-note--warn' : 'panel-note'} role="status" data-testid="tool-hint">
           {message ?? t(`tool.hint.${tool}`)}
         </p>
+        {tool === 'select' && (
+          <p className="panel-note" data-testid="selection-count">
+            {selectedCount === 0
+              ? t('select.none')
+              : t(selectedCount === 1 ? 'select.one' : 'select.many', { n: selectedCount })}
+          </p>
+        )}
         <p className="panel-note">{t('tool.style')}</p>
       </Section>
       <Section title={t('panel.library')}>

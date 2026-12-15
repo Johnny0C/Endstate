@@ -631,3 +631,55 @@
   overflow: hidden;
   resize: none;
 }
+
+/* ---- Selection and editing (stage 3.3) ---- */
+.sketch-page__editor--select {
+  cursor: default;
+}
+.sketch-hits [data-hit-id] {
+  cursor: move;
+}
+/* The drag layer: objects being moved follow --lift-x/--lift-y, set on the page while dragging.
+   On SVG content, px in a CSS transform are user units, here mm. */
+.sketch-lifted {
+  transform: translate(var(--lift-x, 0px), var(--lift-y, 0px));
+  will-change: transform;
+}
+.sketch-sel__box,
+.sketch-sel__item,
+.sketch-sel__marquee {
+  fill: none;
+  stroke: var(--mark-selection);
+  stroke-width: 1px;
+  pointer-events: none;
+}
+.sketch-sel__item {
+  stroke-dasharray: 3 2;
+  opacity: 0.8;
+}
+.sketch-sel__marquee {
+  fill: var(--mark-handle);
+  fill-opacity: 0.4;
+  stroke-dasharray: 4 3;
+}
+.sketch-sel__handle {
+  fill: var(--paper-bg);
+  stroke: var(--mark-selection);
+  stroke-width: 1.5px;
+}
+.sketch-sel__handle--nw,
+.sketch-sel__handle--se {
+  cursor: nwse-resize;
+}
+.sketch-sel__handle--ne,
+.sketch-sel__handle--sw {
+  cursor: nesw-resize;
+}
+.sketch-sel__handle--n,
+.sketch-sel__handle--s {
+  cursor: ns-resize;
+}
+.sketch-sel__handle--e,
+.sketch-sel__handle--w {
+  cursor: ew-resize;
+}

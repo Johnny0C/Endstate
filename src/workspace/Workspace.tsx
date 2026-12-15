@@ -35,6 +35,8 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
   const [tool, setTool] = useState<ToolId>('select');
   const [style] = useState(DEFAULT_STYLE);
   const [drawMessage, setDrawMessage] = useState<string | undefined>(undefined);
+  // The selected objects in the sketch view (stage 3.3): view state, cleared when the view changes.
+  const [selectedObjects, setSelectedObjects] = useState<string[]>([]);
   // Both modes open on the sheet view (for a blank canvas: the page, with its frames on top).
   const viewId = sketchId;
   const viewSketch = viewId === undefined ? undefined : project.sketches.find((s) => s.id === viewId);
@@ -45,6 +47,7 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
   if (shownView !== viewId) {
     setShownView(viewId);
     setZoom('fit');
+    setSelectedObjects([]);
     if (viewId !== undefined) setSelection({ kind: 'sketch', id: viewId });
     else if (shownView !== undefined) {
       const frame = project.sheet.frames.find((f) => f.sketchId === shownView);
@@ -187,6 +190,7 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
               setDrawMessage(undefined);
             }}
             message={drawMessage}
+            selectedCount={tool === 'select' ? selectedObjects.length : 0}
           />
         )}
       </Panel>
@@ -205,6 +209,7 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
             (e.target as HTMLElement).classList.contains('ws-canvas__stage')
           ) {
             setSelection(null);
+            setSelectedObjects([]);
           }
         }}
       >
@@ -230,6 +235,8 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
               activeLayerId={undefined}
               onMessage={setDrawMessage}
               onSelect={() => setSelection({ kind: 'sketch', id: viewSketch.id })}
+              selectedObjects={selectedObjects}
+              onSelectObjects={setSelectedObjects}
             />
           ) : (
             <div className="ws-canvas__missing" role="alert">

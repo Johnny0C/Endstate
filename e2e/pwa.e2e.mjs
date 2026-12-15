@@ -730,6 +730,142 @@ async function suite(kind, port) {
         (await page.locator('.sketch-page__scene [data-object-id]').count()) === 13,
       shapes,
     );
+
+    // Stage 3.3: selecting and editing with the Select tool (picked after the reload).
+    {
+      await page.waitForTimeout(200);
+      const W = Number(await fullPaper.getAttribute('data-width-mm'));
+      const g = await fullPaper.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.left, y: r.top, w: r.width, h: r.height };
+      });
+      const k = g.w / W; // px per mm
+      const atMm = (x, y) => ({ x: g.x + x * k, y: g.y + y * k });
+      const atF = (fx, fy) => ({ x: g.x + g.w * fx, y: g.y + g.h * fy });
+      const sel = async () =>
+        ((await page.getByTestId('selection-editor').getAttribute('data-selected-ids')) || '').split(' ').filter(Boolean);
+      const num = (id, name) =>
+        page.locator(`.sketch-page__scene [data-object-id="${id}"]`).getAttribute(name).then(Number);
+      const dragPx = async (from, dx, dy, shift = false) => {
+        await page.mouse.move(from.x, from.y);
+        if (shift) await page.keyboard.down('Shift');
+        await page.mouse.down();
+        await page.mouse.move(from.x + dx, from.y + dy, { steps: 6 });
+        await page.mouse.up();
+        if (shift) await page.keyboard.up('Shift');
+      };
+      // A quarter down the left edge: the edge's middle is the west resize handle once selected.
+      const edge = atMm(rect.x, rect.y + rect.h / 4);
+      await page.mouse.click(edge.x, edge.y);
+      const clicked = await sel();
+      await dragPx(edge, 20, 10);
+      const movedX = await num(rect.id, 'x');
+      const movedY = await num(rect.id, 'y');
+      await page.keyboard.press('Control+z');
+      const undoneX = await num(rect.id, 'x');
+      await page.keyboard.press('Control+y');
+      check(
+        'click selects the object under the pointer; dragging moves it, as one undo step',
+        clicked.join() === rect.id &&
+          near(movedX, rect.x + 20 / k, 0.3) &&
+          near(movedY, rect.y + 10 / k, 0.3) &&
+          undoneX === rect.x &&
+          (await num(rect.id, 'x')) === movedX,
+        `${clicked.join() === rect.id} ${clicked.length} selected; k ${k.toFixed(3)}; x ${rect.x} → ${movedX}, y ${rect.y} → ${movedY} → undo ${undoneX}`,
+      );
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Shift+ArrowDown');
+      const nudged = [await num(rect.id, 'x'), await num(rect.id, 'y')];
+      await page.keyboard.press('Control+z');
+      await page.keyboard.press('Control+z');
+      check(
+        'arrow keys move the selection 1 mm, Shift 10 mm; each press is one undo step',
+        near(nudged[0], movedX + 1, 0.011) &&
+          near(nudged[1], movedY + 10, 0.011) &&
+          (await num(rect.id, 'x')) === movedX &&
+          (await num(rect.id, 'y')) === movedY,
+        nudged.join(),
+      );
+      const hb = await page.locator('[data-handle="se"]').boundingBox();
+      await dragPx({ x: hb.x + hb.width / 2, y: hb.y + hb.height / 2 }, 30, 15);
+      const resized = [await num(rect.id, 'x'), await num(rect.id, 'width'), await num(rect.id, 'height')];
+      await page.keyboard.press('Control+z');
+      check(
+        'the corner handle resizes around the opposite corner, as one undo step',
+        resized[0] === movedX &&
+          near(resized[1], rect.w + 30 / k, 0.3) &&
+          near(resized[2], rect.h + 15 / k, 0.3) &&
+          (await num(rect.id, 'width')) === rect.w,
+        `${resized.join()}; from ${rect.w} × ${rect.h}`,
+      );
+      const ell = atMm(ellipse.cx - ellipse.rx, ellipse.cy);
+      await page.keyboard.down('Shift');
+      await page.mouse.click(ell.x, ell.y);
+      await page.keyboard.up('Shift');
+      const two = await sel();
+      const count = () => page.locator('.sketch-page__scene [data-object-id]').count();
+      const n2 = await count();
+      await page.keyboard.press('Control+d');
+      const copies = await sel();
+      const nDup = await count();
+      const copyX = await num(copies[0], 'x');
+      await page.keyboard.press('Delete');
+      const nDel = await count();
+      await page.keyboard.press('Control+z');
+      const nUndo1 = await count();
+      await page.keyboard.press('Control+z');
+      const nUndo2 = await count();
+      check(
+        'Shift-click adds to the selection; Ctrl+D duplicates it (+5 mm, copies selected); Delete deletes; each is one undo step',
+        two.length === 2 &&
+          two.includes(rect.id) &&
+          two.includes(ellipse.id) &&
+          copies.length === 2 &&
+          !copies.includes(rect.id) &&
+          near(copyX, movedX + 5, 0.011) &&
+          nDup === n2 + 2 &&
+          nDel === n2 &&
+          nUndo1 === n2 + 2 &&
+          nUndo2 === n2,
+        `${two.length} selected; ${n2} → ${nDup} → ${nDel} → ${nUndo1} → ${nUndo2}`,
+      );
+      await page.keyboard.press('Control+a');
+      const all = (await sel()).length;
+      await page.keyboard.press('Escape');
+      const none = (await sel()).length;
+      const m0 = atF(0.97, 0.48);
+      const m1 = atF(0.45, 0.25);
+      await page.mouse.move(m0.x, m0.y);
+      await page.mouse.down();
+      await page.mouse.move(m1.x, m1.y, { steps: 6 });
+      const marqueeShown = await page.getByTestId('marquee').count();
+      await page.mouse.up();
+      const swept = await sel();
+      const empty = atF(0.97, 0.03);
+      await page.mouse.click(empty.x, empty.y);
+      const cleared = (await sel()).length;
+      check(
+        'Ctrl+A selects all, Esc clears; a marquee selects the objects wholly inside it; a click on empty paper clears',
+        all === n2 &&
+          none === 0 &&
+          marqueeShown === 1 &&
+          swept.includes(gon.id) &&
+          swept.includes(text.id) &&
+          !swept.includes(rect.id) &&
+          cleared === 0,
+        `all ${all}/${n2}; marquee: ${swept.length}; cleared: ${cleared}`,
+      );
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="save-status"]')?.textContent === 'Saved in this browser',
+        null,
+        { timeout: 5000 },
+      );
+      await page.reload();
+      await page.waitForSelector('[data-testid="paper"][data-sketch-id] .sketch-page__scene [data-object-id]', {
+        timeout: 8000,
+      });
+      check('a moved object stays moved after a reload', (await num(rect.id, 'x')) === movedX);
+    }
     await page.getByTestId('back-to-sheet').click();
     await page.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
 

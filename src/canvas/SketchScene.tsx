@@ -160,17 +160,30 @@ export function DrawingShape({ o }: { o: Drawing }) {
   }
 }
 
-/** One object. Symbols and tactical graphics are drawn from Phase 4 and 5 on. */
-function SceneObject({ o }: { o: SketchObject }) {
+/**
+ * One object. Symbols and tactical graphics are drawn from Phase 4 and 5 on. Memoised by the
+ * object itself: Immer keeps unchanged objects identical, so a resize redraws only what changed.
+ */
+const SceneObject = memo(function SceneObject({ o }: { o: SketchObject }) {
   return o.kind === 'drawing' ? <DrawingShape o={o} /> : null;
-}
+});
 
 /**
  * The sketch's objects, as SVG elements in the sketch's mm. Put it inside an `<svg>` whose viewBox
  * is the sketch's page. Memoised: a sketch that did not change keeps its rendering (Immer keeps
  * unchanged sketches identical).
+ *
+ * `lifted` objects are being dragged (plan choice 3, the drag layer): each is wrapped in a group
+ * that follows the CSS variables `--lift-x` and `--lift-y`, so a drag moves them on the GPU without
+ * rendering again, and they keep their place in the z-order.
  */
-export const SketchScene = memo(function SketchScene({ sketch }: { sketch: Sketch }) {
+export const SketchScene = memo(function SketchScene({
+  sketch,
+  lifted,
+}: {
+  sketch: Sketch;
+  lifted?: ReadonlySet<string> | undefined;
+}) {
   useFontsVersion();
   return (
     <>
@@ -180,9 +193,15 @@ export const SketchScene = memo(function SketchScene({ sketch }: { sketch: Sketc
           data-layer-id={group.key}
           opacity={group.opacity === 1 ? undefined : group.opacity}
         >
-          {group.objects.map((o) => (
-            <SceneObject key={o.id} o={o} />
-          ))}
+          {group.objects.map((o) =>
+            lifted?.has(o.id) ? (
+              <g key={o.id} className="sketch-lifted">
+                <SceneObject o={o} />
+              </g>
+            ) : (
+              <SceneObject key={o.id} o={o} />
+            ),
+          )}
         </g>
       ))}
     </>
@@ -190,7 +209,15 @@ export const SketchScene = memo(function SketchScene({ sketch }: { sketch: Sketc
 });
 
 /** A sketch as a complete SVG: its page in mm, scaled to fill the element, content clipped. */
-export function SketchSvg({ sketch, className }: { sketch: Sketch; className?: string }) {
+export function SketchSvg({
+  sketch,
+  className,
+  lifted,
+}: {
+  sketch: Sketch;
+  className?: string;
+  lifted?: ReadonlySet<string> | undefined;
+}) {
   return (
     <svg
       className={className}
@@ -199,7 +226,7 @@ export function SketchSvg({ sketch, className }: { sketch: Sketch; className?: s
       overflow="hidden"
       aria-hidden
     >
-      <SketchScene sketch={sketch} />
+      <SketchScene sketch={sketch} lifted={lifted} />
     </svg>
   );
 }

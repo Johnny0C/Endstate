@@ -1,0 +1,380 @@
+// Selecting and editing objects (plan 3, stage 3.3): a transparent SVG over the sketch's page while
+// the Select tool is active.
+// - Click selects the topmost object under the pointer; Shift-click adds or removes one; dragging on
+//   empty paper draws a marquee (Shift adds); Ctrl+A selects all; Esc clears.
+// - Dragging the selection moves it in the drag layer (SketchScene's `lifted`, moved by CSS
+//   variables, no re-render) and commits once on release. Arrow keys move 1 mm, Shift 10 mm.
+// - Handles resize around the opposite corner or edge (Shift keeps proportions); the drag shows live
+//   previews and becomes one undo step.
+// - Ctrl+D duplicates (+5 mm), Delete or Backspace deletes.
+// Hit testing is done by the browser on an invisible copy of each selectable object, drawn in the
+// same order, so the topmost one wins (master prompt §8.5); thin lines get a few pixels of slack.
+// Locked and hidden objects, and objects on locked or hidden layers, are not in that copy.
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import type { Sketch, SketchObject } from '../model/schema';
+import type { ProjectStore } from '../project/store';
+import type { Box, Point } from './geometry';
+import { measureText, useFontsVersion } from './measure';
+import { addObjects, deleteObjects, replaceObjects } from './objectOps';
+import { layoutText } from './render';
+import {
+  CORNER_HANDLES,
+  duplicateOf,
+  FLAT_MM,
+  handlePoint,
+  HANDLES,
+  marqueeHits,
+  objectBounds,
+  onlyText,
+  resizeBox,
+  scaleObject,
+  selectableObjects,
+  translateObject,
+  unionBox,
+  type Handle,
+} from './selection';
+
+type Drawing = Extract<SketchObject, { kind: 'drawing' }>;
+
+type Gesture =
+  | {
+      kind: 'move';
+      start: Point;
+      startPx: Point;
+      ids: string[];
+      moved: boolean;
+      /** The object pressed, and what a click without moving does to the selection. */
+      clicked: string;
+      onClick: 'none' | 'remove' | 'only';
+      d: Point;
+    }
+  | { kind: 'resize'; handle: Handle; from: Box; originals: Drawing[]; keepRatio: boolean }
+  | { kind: 'marquee'; a: Point; startPx: Point; shift: boolean; base: string[]; active: boolean };
+
+/** A pointer movement shorter than this many screen pixels is a click, not a drag. */
+const CLICK_PX = 3;
+/** Thin lines can be picked within this many screen pixels (total width of the hit area). */
+const HIT_PX = 8;
+/** Handle size in screen pixels. */
+const HANDLE_PX = 9;
+/** Arrow keys move the selection by this much; with Shift by the larger step. */
+const NUDGE_MM = 1;
+const NUDGE_SHIFT_MM = 10;
+
+interface Props {
+  sketch: Sketch;
+  store: ProjectStore;
+  /** CSS px per mm. */
+  scale: number;
+  selected: readonly string[];
+  onSelected: (ids: string[]) => void;
+  /** The objects being dragged, while a move is in progress. */
+  lifted: ReadonlySet<string> | undefined;
+  onLift: (ids: ReadonlySet<string> | undefined) => void;
+}
+
+const isEditable = (t: EventTarget | null) =>
+  !!(t as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable="true"]');
+
+export function SelectionEditor({ sketch, store, scale, selected, onSelected, lifted, onLift }: Props) {
+  // Text boxes change when the bundled fonts finish loading: re-render then.
+  useFontsVersion();
+  const svgRef = useRef<SVGSVGElement>(null);
+  const gestureRef = useRef<Gesture | null>(null);
+  const [marquee, setMarquee] = useState<Box | null>(null);
+
+  const selectable = useMemo(() => selectableObjects(sketch), [sketch]);
+  const selSet = new Set(selected);
+  // The selection in draw order, without objects that are gone or can no longer be selected.
+  const selObjects = selectable.filter((o) => selSet.has(o.id));
+  const selIds = selObjects.map((o) => o.id);
+  const boxes = selObjects.map((o) => objectBounds(o, measureText));
+  const box = unionBox(boxes);
+  const textOnly = onlyText(selObjects);
+
+  /** The pointer's position in the sketch's mm. */
+  const locate = (e: { clientX: number; clientY: number }): Point => {
+    const r = (svgRef.current as SVGSVGElement).getBoundingClientRect();
+    const k = sketch.widthMm / r.width;
+    return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k };
+  };
+
+  /** The page element: the drag layer's CSS variables are set on it, for the scene and this overlay. */
+  const setLift = (d: Point | null) => {
+    const page = svgRef.current?.parentElement;
+    if (!page) return;
+    if (d) {
+      page.style.setProperty('--lift-x', `${d.x}px`);
+      page.style.setProperty('--lift-y', `${d.y}px`);
+    } else {
+      page.style.removeProperty('--lift-x');
+      page.style.removeProperty('--lift-y');
+    }
+  };
+
+  const commitReplace = (objects: Drawing[]) => store.commit(replaceObjects(sketch.id, objects));
+
+  /** Stops a gesture in progress and puts everything back. Returns false when there was none. */
+  const cancelGesture = (): boolean => {
+    const g = gestureRef.current;
+    if (!g) return false;
+    gestureRef.current = null;
+    if (g.kind === 'move' && g.moved) {
+      setLift(null);
+      onLift(undefined);
+    } else if (g.kind === 'resize') {
+      store.cancelGesture();
+    } else if (g.kind === 'marquee') {
+      setMarquee(null);
+    }
+    return true;
+  };
+
+  // Keys: Delete, arrows, Ctrl+A, Ctrl+D, Esc. Not while typing in a field.
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || isEditable(e.target)) return;
+      const ctrl = e.ctrlKey || e.metaKey;
+      const key = e.key;
+      if (key === 'Escape') {
+        if (!cancelGesture()) {
+          if (!selIds.length) return;
+          onSelected([]);
+        }
+      } else if (ctrl && key.toLowerCase() === 'a') {
+        onSelected(selectable.map((o) => o.id));
+      } else if (gestureRef.current) {
+        return;
+      } else if (ctrl && key.toLowerCase() === 'd') {
+        // Always claimed: the browser's Ctrl+D would add a bookmark.
+        if (selObjects.length) {
+          const copies = selObjects.map((o) => duplicateOf(o));
+          store.commit(addObjects(sketch.id, copies));
+          onSelected(copies.map((o) => o.id));
+        }
+      } else if (ctrl) {
+        return;
+      } else if ((key === 'Delete' || key === 'Backspace') && selIds.length) {
+        store.commit(deleteObjects(sketch.id, selIds));
+        onSelected([]);
+      } else if (key.startsWith('Arrow') && selObjects.length) {
+        const step = e.shiftKey ? NUDGE_SHIFT_MM : NUDGE_MM;
+        const dx = key === 'ArrowLeft' ? -step : key === 'ArrowRight' ? step : 0;
+        const dy = key === 'ArrowUp' ? -step : key === 'ArrowDown' ? step : 0;
+        commitReplace(selObjects.map((o) => translateObject(o, dx, dy)));
+      } else {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    // Captured, so the workspace's Esc (back to the Select tool) does not also run.
+    window.addEventListener('keydown', onKey, { capture: true });
+    return () => window.removeEventListener('keydown', onKey, { capture: true });
+  });
+
+  const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    cancelGesture();
+    const el = e.target as Element;
+    const p = locate(e);
+    const px = { x: e.clientX, y: e.clientY };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const handle = el.getAttribute('data-handle') as Handle | null;
+    if (handle && box) {
+      gestureRef.current = {
+        kind: 'resize',
+        handle,
+        from: box,
+        originals: selObjects,
+        keepRatio: textOnly || e.shiftKey,
+      };
+      return;
+    }
+    const hitId = el.closest('[data-hit-id]')?.getAttribute('data-hit-id');
+    if (hitId) {
+      const was = selSet.has(hitId);
+      let ids: string[];
+      let onClick: 'none' | 'remove' | 'only' = 'none';
+      if (e.shiftKey) {
+        ids = was ? selIds : [...selIds, hitId];
+        if (was) onClick = 'remove';
+      } else {
+        ids = was ? selIds : [hitId];
+        if (was && selIds.length > 1) onClick = 'only';
+      }
+      if (!was) onSelected(ids);
+      gestureRef.current = { kind: 'move', start: p, startPx: px, ids, moved: false, clicked: hitId, onClick, d: { x: 0, y: 0 } };
+      return;
+    }
+    gestureRef.current = { kind: 'marquee', a: p, startPx: px, shift: e.shiftKey, base: selIds, active: false };
+  };
+
+  const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
+    const g = gestureRef.current;
+    if (!g) return;
+    const p = locate(e);
+    const far = (start: Point) => Math.hypot(e.clientX - start.x, e.clientY - start.y) >= CLICK_PX;
+    if (g.kind === 'move') {
+      if (!g.moved) {
+        if (!far(g.startPx)) return;
+        g.moved = true;
+        onLift(new Set(g.ids));
+      }
+      g.d = { x: p.x - g.start.x, y: p.y - g.start.y };
+      setLift(g.d);
+    } else if (g.kind === 'resize') {
+      const to = resizeBox(g.from, g.handle, p, g.keepRatio || e.shiftKey);
+      store.preview(replaceObjects(sketch.id, g.originals.map((o) => scaleObject(o, g.from, to))));
+    } else {
+      if (!g.active && !far(g.startPx)) return;
+      g.active = true;
+      setMarquee(spanBox(g.a, p));
+    }
+  };
+
+  const onPointerUp = (e: PointerEvent<SVGSVGElement>) => {
+    const g = gestureRef.current;
+    if (!g || e.button !== 0) return;
+    gestureRef.current = null;
+    if (g.kind === 'move') {
+      if (g.moved) {
+        const byId = new Set(g.ids);
+        commitReplace(selectable.filter((o) => byId.has(o.id)).map((o) => translateObject(o, g.d.x, g.d.y)));
+        setLift(null);
+        onLift(undefined);
+      } else if (g.onClick === 'remove') {
+        onSelected(g.ids.filter((id) => id !== g.clicked));
+      } else if (g.onClick === 'only') {
+        onSelected([g.clicked]);
+      }
+    } else if (g.kind === 'resize') {
+      store.endGesture();
+    } else {
+      setMarquee(null);
+      if (!g.active) {
+        if (!g.shift) onSelected([]);
+        return;
+      }
+      const hits = marqueeHits(selectable, spanBox(g.a, locate(e)), measureText);
+      onSelected(g.shift ? [...g.base, ...hits.filter((id) => !g.base.includes(id))] : hits);
+    }
+  };
+
+  const px = 1 / scale; // one screen pixel in mm
+  const hitW = HIT_PX * px;
+  const hs = HANDLE_PX * px;
+  const shownHandles = !box
+    ? []
+    : (textOnly ? CORNER_HANDLES : HANDLES).filter((h) => {
+        const flatW = box.w < FLAT_MM;
+        const flatH = box.h < FLAT_MM;
+        if (flatW && flatH) return false;
+        if (flatW) return h === 'n' || h === 's';
+        if (flatH) return h === 'e' || h === 'w';
+        return true;
+      });
+
+  return (
+    <svg
+      ref={svgRef}
+      className="sketch-page__editor sketch-page__editor--select"
+      viewBox={`0 0 ${sketch.widthMm} ${sketch.heightMm}`}
+      preserveAspectRatio="none"
+      overflow="hidden"
+      data-testid="selection-editor"
+      data-selected-count={selIds.length}
+      data-selected-ids={selIds.join(' ')}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={() => cancelGesture()}
+    >
+      <g className="sketch-hits">
+        {selectable.map((o) => (
+          <HitShape key={o.id} o={o} minWidth={hitW} />
+        ))}
+      </g>
+      {box && (
+        <g className={lifted ? 'sketch-lifted' : undefined} data-testid="selection-box">
+          {boxes.length > 1 &&
+            boxes.map((b, i) => (
+              <rect key={i} className="sketch-sel__item" x={b.x} y={b.y} width={b.w} height={b.h} vectorEffect="non-scaling-stroke" />
+            ))}
+          <rect className="sketch-sel__box" x={box.x} y={box.y} width={box.w} height={box.h} vectorEffect="non-scaling-stroke" />
+          {!lifted &&
+            shownHandles.map((h) => {
+              const c = handlePoint(box, h);
+              return (
+                <rect
+                  key={h}
+                  className={`sketch-sel__handle sketch-sel__handle--${h}`}
+                  data-handle={h}
+                  x={c.x - hs / 2}
+                  y={c.y - hs / 2}
+                  width={hs}
+                  height={hs}
+                  vectorEffect="non-scaling-stroke"
+                />
+              );
+            })}
+        </g>
+      )}
+      {marquee && (
+        <rect
+          className="sketch-sel__marquee"
+          data-testid="marquee"
+          x={marquee.x}
+          y={marquee.y}
+          width={marquee.w}
+          height={marquee.h}
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
+    </svg>
+  );
+}
+
+const spanBox = (a: Point, b: Point): Box => ({
+  x: Math.min(a.x, b.x),
+  y: Math.min(a.y, b.y),
+  w: Math.abs(b.x - a.x),
+  h: Math.abs(b.y - a.y),
+});
+
+const pts = (points: readonly Point[]) => points.map((p) => `${p.x},${p.y}`).join(' ');
+
+/**
+ * An invisible copy of an object for hit testing: its line at least `minWidth` wide, and its
+ * inside only when it is filled (an unfilled rectangle is picked by its border, as it is drawn).
+ */
+function HitShape({ o, minWidth }: { o: Drawing; minWidth: number }) {
+  const stroke = 'stroke' in o ? o.stroke : undefined;
+  const filled = 'fill' in o && !!o.fill;
+  const common = {
+    'data-hit-id': o.id,
+    fill: 'transparent',
+    stroke: 'transparent',
+    strokeWidth: Math.max(stroke?.widthMm ?? 0, minWidth),
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    pointerEvents: filled ? 'all' : 'stroke',
+  };
+  switch (o.shape) {
+    case 'line':
+    case 'polyline':
+    case 'freehand':
+      return <polyline points={pts(o.points)} {...common} fill="none" />;
+    case 'polygon':
+      return <polygon points={pts(o.points)} {...common} />;
+    case 'rect':
+      return <rect x={o.x} y={o.y} width={o.w} height={o.h} {...common} />;
+    case 'ellipse':
+      return <ellipse cx={o.cx} cy={o.cy} rx={o.rx} ry={o.ry} {...common} />;
+    case 'text': {
+      const layout = layoutText(o.text, o.font, o.box?.w, measureText);
+      return <rect x={o.x} y={o.y} width={layout.w} height={layout.h} {...common} pointerEvents="all" />;
+    }
+  }
+}

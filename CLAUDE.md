@@ -52,7 +52,14 @@ Read this file first in every session.
     - The app icon is deliberately not an APP-6 symbol.
 - **Phase 3 is IN PROGRESS. The owner approved the plan on 2026-12-15:** `docs/phase3/plan.md`. Seven stages (3.1 to 3.7), one per session, each tested and committed. Decisions 24 to 27 come from the owner's answers.
   - Stage progress: **3.1 DONE.** `src/canvas/render.ts` (draw order, colours, dashes, arrowheads, text layout; pure), `measure.ts` (canvas text widths with the bundled fonts), `SketchScene.tsx` (the one SVG renderer, used full-size and in frames and the page sketch on the sheet), `src/workspace/useViewport.ts` (wheel zoom at the pointer with a GPU preview and commit; Space/middle-button pan). Open Sans and Arimo bundled (latin + latin-ext). 225 unit tests and 82/82 e2e checks pass.
-  - **3.2 DONE.** `src/canvas/geometry.ts` (RDP simplify, 45° snap, drag box), `tools.ts` (the 11 tools, shortcuts, what each stores; pure), `objectOps.ts` (`drawTarget`: active layer or base, refuses hidden/locked; `addObject` recipe), `SketchEditor.tsx` (pointer handling over the full-size page; local preview, one commit per shape), `src/drawing/presets.ts` (colour presets, default style). Tool bar in the left Tools panel. 237 unit tests and 88/88 e2e checks pass. **Next: 3.3** (selection and editing).
+  - **3.2 DONE.** `src/canvas/geometry.ts` (RDP simplify, 45° snap, drag box), `tools.ts` (the 11 tools, shortcuts, what each stores; pure), `objectOps.ts` (`drawTarget`: active layer or base, refuses hidden/locked; `addObject` recipe), `SketchEditor.tsx` (pointer handling over the full-size page; local preview, one commit per shape), `src/drawing/presets.ts` (colour presets, default style). Tool bar in the left Tools panel. 237 unit tests and 88/88 e2e checks pass.
+  - **3.3 DONE.** `src/canvas/selection.ts` (selectable objects, boxes, marquee, move, resize maths per shape, duplicate; pure), `SelectionEditor.tsx` (Select tool overlay: click/Shift-click/marquee/Ctrl+A/Esc, drag-layer move, 8 resize handles, arrows, Ctrl+D, Delete), recipes `addObjects`/`replaceObjects`/`deleteObjects` in `objectOps.ts`. The selection count shows in the Tools panel. 254 unit tests and 100/100 e2e checks pass. **Next: 3.4** (styling and text).
+  - Stage 3.3 notes:
+    - Marquee selects objects wholly inside it (not touching), so a large background area is not caught.
+    - Unfilled shapes are picked by their outline only (8 px slack), filled ones anywhere inside.
+    - A press on a handle wins over the object under it: in e2e, do not press an edge's middle to move a selected rectangle.
+    - Text resize scales the font by √(sx·sy); text-only selections keep proportions. Line widths never scale.
+    - The drag layer relies on CSS px in an SVG `transform` being user units (mm here).
   - Stage 3.2 notes:
     - The active layer is always `undefined` (base level) until the Layers panel in 3.5; `drawTarget` and the layered path of `addObject` are unit-tested.
     - The style for new objects is fixed (`DEFAULT_STYLE`) until the Properties panel in 3.4.

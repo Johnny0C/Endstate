@@ -144,7 +144,11 @@ export const en = {
   'tool.area': 'Filled area',
   'tool.text': 'Text',
   'tool.button': '{name} ({key})',
-  'tool.hint.select': 'Selecting and moving objects comes in stage 3.3.',
+  'tool.hint.select':
+    'Click an object to select it; Shift-click adds; drag on empty paper to select an area; Ctrl+A selects all. Drag to move, or use the arrow keys (Shift: 10 mm). Handles resize (Shift keeps proportions). Ctrl+D duplicates, Delete deletes.',
+  'select.none': 'Nothing selected.',
+  'select.one': '1 object selected.',
+  'select.many': '{n} objects selected.',
   'tool.hint.freehand': 'Drag to draw. Esc cancels.',
   'tool.hint.line': 'Drag from start to end. Shift keeps 45° steps. Esc cancels.',
   'tool.hint.arrow': 'Drag from tail to tip. Shift keeps 45° steps. Esc cancels.',

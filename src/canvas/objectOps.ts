@@ -7,7 +7,7 @@ import type { Recipe } from '../project/store';
 import type { NewShape } from './tools';
 
 /** Finds a layer and whether it and all its folders are visible and unlocked. */
-function findLayer(
+export function layerState(
   nodes: readonly LayerNode[],
   id: string,
   visible = true,
@@ -18,7 +18,7 @@ function findLayer(
     const l = locked || n.locked;
     if (n.kind === 'layer' && n.id === id) return { visible: v, locked: l };
     if (n.kind === 'folder') {
-      const found = findLayer(n.children, id, v, l);
+      const found = layerState(n.children, id, v, l);
       if (found) return found;
     }
   }
@@ -35,7 +35,7 @@ export function drawTarget(
   activeLayerId: string | undefined,
 ): { layerId: string | undefined } | { refused: StringKey } {
   if (activeLayerId === undefined) return { layerId: undefined };
-  const layer = findLayer(sketch.layerTree, activeLayerId);
+  const layer = layerState(sketch.layerTree, activeLayerId);
   if (!layer) return { layerId: undefined };
   if (!layer.visible) return { refused: 'draw.layerHidden' };
   if (layer.locked) return { refused: 'draw.layerLocked' };
@@ -70,14 +70,55 @@ export function toObject(shape: NewShape, layerId: string | undefined, id: strin
  * `Sketch.objects`, and a layered object also on top of its layer's `objectIds` (integrity rule).
  */
 export function addObject(sketchId: string, object: SketchObject): Recipe {
+  return addObjects(sketchId, [object]);
+}
+
+/** Adds several objects, in the given order, each on top of its own layer (or the base level). */
+export function addObjects(sketchId: string, objects: readonly SketchObject[]): Recipe {
   return (draft: Draft<Project>) => {
     const sketch = draft.sketches.find((s) => s.id === sketchId);
     if (!sketch) return;
-    if (object.layerId !== undefined) {
-      const layer = layerDraft(sketch.layerTree, object.layerId);
-      if (layer?.kind !== 'layer') return;
-      layer.objectIds.push(object.id);
+    for (const object of objects) {
+      if (object.layerId !== undefined) {
+        const layer = layerDraft(sketch.layerTree, object.layerId);
+        if (layer?.kind !== 'layer') continue;
+        layer.objectIds.push(object.id);
+      }
+      sketch.objects.push(object);
     }
-    sketch.objects.push(object);
+  };
+}
+
+/**
+ * Replaces objects by id with new versions (moved, resized), keeping their place in the z-order.
+ * Ids that are not in the sketch are ignored.
+ */
+export function replaceObjects(sketchId: string, objects: readonly SketchObject[]): Recipe {
+  const byId = new Map(objects.map((o) => [o.id, o]));
+  return (draft: Draft<Project>) => {
+    const sketch = draft.sketches.find((s) => s.id === sketchId);
+    if (!sketch) return;
+    sketch.objects.forEach((o, i) => {
+      const next = byId.get(o.id);
+      if (next) sketch.objects[i] = next as Draft<SketchObject>;
+    });
+  };
+}
+
+function removeIds(nodes: Draft<LayerNode>[], ids: ReadonlySet<string>) {
+  for (const n of nodes) {
+    if (n.kind === 'folder') removeIds(n.children, ids);
+    else if (n.objectIds.some((id) => ids.has(id))) n.objectIds = n.objectIds.filter((id) => !ids.has(id));
+  }
+}
+
+/** Deletes objects: from `Sketch.objects` and from their layer's `objectIds`. */
+export function deleteObjects(sketchId: string, ids: readonly string[]): Recipe {
+  const gone = new Set(ids);
+  return (draft: Draft<Project>) => {
+    const sketch = draft.sketches.find((s) => s.id === sketchId);
+    if (!sketch || !sketch.objects.some((o) => gone.has(o.id))) return;
+    sketch.objects = sketch.objects.filter((o) => !gone.has(o.id));
+    removeIds(sketch.layerTree, gone);
   };
 }
