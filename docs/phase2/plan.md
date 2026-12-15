@@ -1,6 +1,6 @@
 # Phase 2 plan: interface prototype
 
-NATO Operational Sketch Tool · 2026-12-14 · Status: **approved by the owner, 2026-12-14**
+NATO Operational Sketch Tool · 2026-12-14 · Status: **approved by the owner, 2026-12-14.** Stages 2.1 to 2.6 are done (2026-12-15); see `PHASE2_REPORT.md`. Two deviations from this plan: the sheet is drawn as HTML positioned in mm, not SVG (section "Key technical choices", item 1); and the canvas module is `src/canvas/`, not `src/sketch/`.
 
 ## Context
 

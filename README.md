@@ -64,7 +64,7 @@ npm run package       # builds out/nato-sketch-tool-<version>.zip (app/ + start.
 
 ## Planned technology
 
-TypeScript, React and Vite; an SVG drawing surface; IndexedDB storage; jsPDF and svg2pdf for export. The app will be hosted as a static site with HTTPS, with a zip-and-launcher version as a fallback.
+TypeScript, React and Vite; the planning sheet in HTML at mm scale, and SVG drawing surfaces for sketches (from Phase 3); IndexedDB storage; jsPDF and svg2pdf for export. The app will be hosted as a static site with HTTPS, with a zip-and-launcher version as a fallback.
 
 ## Roadmap
 
