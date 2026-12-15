@@ -197,6 +197,7 @@ Read this file first in every session.
 29. **Point-type control measures (owner, 2026-12-15):** the single-point symbols of set 25 come in Phase 4, in their own library category. Lines and areas stay in Phase 5.
 30. **Favourites (owner, 2026-12-15):** kept in this browser, for all projects. They are not stored in project files.
 31. **Rotation of single symbols (owner, 2026-12-15; amends plan 4, choice 4):** only the four point symbols the standard lets rotate may rotate: 25:130400 (any angle), 25:218600, 25:281300 and 25:281301 (steps of 90°). Direction of movement uses field Q.
+32. **The standard wins over the library (owner, 2026-12-15):** where a milsymbol drawing differs from the picture in APP-6(E) Ver 1, the standard is right; it matches the owner's own documentation. A library drawing that differs is never kept for convenience.
 
 ### Still open (ask the owner)
 
