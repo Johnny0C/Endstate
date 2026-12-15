@@ -575,3 +575,59 @@
 .ws-canvas--panning * {
   cursor: grabbing !important;
 }
+
+/* ---- Drawing tools (stage 3.2) ---- */
+.tool-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-1);
+}
+.tool-bar__tool {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-sm);
+  text-align: left;
+}
+.tool-bar__tool--active {
+  border-color: var(--color-accent);
+  background: var(--color-surface-hover);
+  color: var(--color-accent-strong);
+}
+.tool-bar__key {
+  font-family: var(--font-ui);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-faint);
+}
+.panel-note--warn {
+  color: var(--color-warning);
+}
+.sketch-page__editor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.sketch-page__editor--drawing {
+  cursor: crosshair;
+}
+.sketch-page__editor--text {
+  cursor: text;
+}
+.sketch-page__text-input {
+  position: absolute;
+  min-width: 4em;
+  margin: 0;
+  padding: 0;
+  border: 1px dashed var(--mark-selection);
+  outline: none;
+  background: transparent;
+  color: var(--paper-ink);
+  line-height: 1.2;
+  white-space: pre;
+  overflow: hidden;
+  resize: none;
+}

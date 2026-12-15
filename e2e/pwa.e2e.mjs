@@ -444,7 +444,7 @@ async function suite(kind, port) {
         (await page.locator('.sheet-block--over-sketch').count()) === 0,
     );
     // ---- Stage 3.1: sketch content is drawn in frames and full-size; wheel zoom and pan. ----
-    // Drawing tools come in 3.2, so the objects are written straight into the browser's database.
+    // Written straight into the browser's database, so this check does not depend on the tools.
     await page.goto(created[0]);
     await page.waitForSelector('.project-page', { timeout: 8000 });
     await page.getByRole('button', { name: '+ New sketch' }).click();
@@ -584,6 +584,151 @@ async function suite(kind, port) {
       'Space + drag and the middle mouse button pan the view',
       panned(s0, s1) && panned(s1, s2),
       `${JSON.stringify(s0)} → ${JSON.stringify(s1)} → ${JSON.stringify(s2)}`,
+    );
+
+    // ---- Stage 3.2: drawing tools in the full-size view. ----
+    await page.getByLabel('Zoom', { exact: true }).selectOption('fit');
+    await page.waitForTimeout(200);
+    const objCount = () => fullPaper.locator('.sketch-page__scene [data-object-id]').count();
+    const geo = await fullPaper.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left, y: r.top, w: r.width, h: r.height };
+    });
+    // A point on the page, as fractions of its width and height.
+    const at = (fx, fy) => ({ x: geo.x + geo.w * fx, y: geo.y + geo.h * fy });
+    const drag = async (tool, from, to, { shift = false, steps = 6, key } = {}) => {
+      if (key) await page.keyboard.press(key);
+      else await page.locator(`[data-tool="${tool}"]`).click();
+      const a = at(...from);
+      const b = at(...to);
+      await page.mouse.move(a.x, a.y);
+      if (shift) await page.keyboard.down('Shift');
+      await page.mouse.down();
+      await page.mouse.move(b.x, b.y, { steps });
+      await page.mouse.up();
+      if (shift) await page.keyboard.up('Shift');
+    };
+    const n0 = await objCount();
+    await drag('line', [0.1, 0.55], [0.4, 0.58], { shift: true });
+    await drag('arrow', [0.1, 0.65], [0.3, 0.75], { key: 'a' });
+    await drag('rect', [0.45, 0.55], [0.6, 0.7], { key: 'r' });
+    await drag('circle', [0.65, 0.55], [0.8, 0.6], { key: 'c' });
+    await drag('ellipse', [0.82, 0.55], [0.95, 0.65], { key: 'e' });
+    // Freehand: a curve through several points.
+    await page.keyboard.press('p');
+    {
+      const pts = Array.from({ length: 20 }, (_, i) => at(0.1 + i * 0.02, 0.85 + 0.05 * Math.sin(i / 3)));
+      await page.mouse.move(pts[0].x, pts[0].y);
+      await page.mouse.down();
+      for (const q of pts.slice(1)) await page.mouse.move(q.x, q.y, { steps: 2 });
+      await page.mouse.up();
+    }
+    // Filled area: a loop back to the start.
+    await page.keyboard.press('f');
+    {
+      const loop = [at(0.6, 0.8), at(0.75, 0.8), at(0.75, 0.95), at(0.6, 0.95), at(0.6, 0.8)];
+      await page.mouse.move(loop[0].x, loop[0].y);
+      await page.mouse.down();
+      for (const q of loop.slice(1)) await page.mouse.move(q.x, q.y, { steps: 5 });
+      await page.mouse.up();
+    }
+    // Esc during a drag cancels the shape.
+    await page.keyboard.press('r');
+    {
+      const a = at(0.3, 0.3);
+      const b = at(0.4, 0.4);
+      await page.mouse.move(a.x, a.y);
+      await page.mouse.down();
+      await page.mouse.move(b.x, b.y, { steps: 3 });
+      await page.keyboard.press('Escape');
+      await page.mouse.up();
+    }
+    const afterDrags = await objCount();
+    // Polyline: three clicks and a double-click.
+    await page.keyboard.press('y');
+    for (const [fx, fy] of [
+      [0.5, 0.1],
+      [0.6, 0.2],
+      [0.7, 0.1],
+    ]) {
+      const q = at(fx, fy);
+      await page.mouse.click(q.x, q.y);
+    }
+    const lastPt = at(0.8, 0.2);
+    await page.mouse.dblclick(lastPt.x, lastPt.y);
+    // Polygon: three clicks and Enter.
+    await page.keyboard.press('g');
+    for (const [fx, fy] of [
+      [0.5, 0.3],
+      [0.7, 0.3],
+      [0.6, 0.45],
+    ]) {
+      const q = at(fx, fy);
+      await page.mouse.click(q.x, q.y);
+    }
+    await page.keyboard.press('Enter');
+    // Text: click, type, Ctrl+Enter.
+    await page.keyboard.press('t');
+    {
+      const q = at(0.8, 0.3);
+      await page.mouse.click(q.x, q.y);
+      await page.getByTestId('text-input').fill('Brug');
+      await page.getByTestId('text-input').press('Control+Enter');
+    }
+    await page.keyboard.press('Escape');
+    const selectPressed = await page.locator('[data-tool="select"]').getAttribute('aria-pressed');
+    const n1 = await objCount();
+    check(
+      'the drawing tools make 10 objects (line, arrow, rectangle, circle, ellipse, freehand, area, polyline, polygon, text); Esc cancels a drag and then picks Select',
+      afterDrags - n0 === 7 && n1 - n0 === 10 && selectPressed === 'true',
+      `${n0} → ${afterDrags} → ${n1}; select pressed: ${selectPressed}`,
+    );
+    await page.keyboard.press('Control+z');
+    const nUndo = await objCount();
+    await page.keyboard.press('Control+y');
+    const nRedo = await objCount();
+    check('each drawn shape is one undo step (undo, redo)', nUndo === n1 - 1 && nRedo === n1, `${nUndo}, ${nRedo}`);
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="save-status"]')?.textContent === 'Saved in this browser',
+      null,
+      { timeout: 5000 },
+    );
+    await page.reload();
+    await page.waitForSelector('[data-testid="paper"][data-sketch-id] .sketch-page__scene [data-object-id]', {
+      timeout: 8000,
+    });
+    const drawn = await page.evaluate(async (sketchId) => {
+      const db = await new Promise((ok, fail) => {
+        const r = indexedDB.open('nato-sketch-tool');
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => fail(r.error);
+      });
+      const row = await new Promise((ok, fail) => {
+        const get = db.transaction('sketches').objectStore('sketches').get(sketchId);
+        get.onsuccess = () => ok(get.result);
+        get.onerror = () => fail(get.error);
+      });
+      return row.objects.slice(3);
+    }, contentSketchId);
+    const shapes = drawn.map((o) => o.shape).join(',');
+    const [line, arrow, rect, circle, ellipse, free, area, poly, gon, text] = drawn;
+    check(
+      'drawn objects are saved with the right stored shapes and survive a reload',
+      shapes === 'line,line,rect,ellipse,ellipse,freehand,polygon,polyline,polygon,text' &&
+        line.points[0].y === line.points[1].y && // Shift: horizontal
+        !line.endArrow &&
+        arrow.endArrow === 'filled' &&
+        rect.w > 0 &&
+        circle.rx === circle.ry &&
+        ellipse.rx !== ellipse.ry &&
+        free.points.length >= 2 &&
+        area.fill && !area.stroke && area.points.length >= 3 &&
+        poly.points.length === 4 &&
+        gon.points.length === 3 && gon.stroke && !gon.fill &&
+        text.text === 'Brug' &&
+        drawn.every((o) => o.layerId === undefined) &&
+        (await page.locator('.sketch-page__scene [data-object-id]').count()) === 13,
+      shapes,
     );
     await page.getByTestId('back-to-sheet').click();
     await page.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });

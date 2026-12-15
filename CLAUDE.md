@@ -51,7 +51,14 @@ Read this file first in every session.
     - `npm run e2e` builds throwaway versions and leaves a normal build in `dist/`.
     - The app icon is deliberately not an APP-6 symbol.
 - **Phase 3 is IN PROGRESS. The owner approved the plan on 2026-12-15:** `docs/phase3/plan.md`. Seven stages (3.1 to 3.7), one per session, each tested and committed. Decisions 24 to 27 come from the owner's answers.
-  - Stage progress: **3.1 DONE.** `src/canvas/render.ts` (draw order, colours, dashes, arrowheads, text layout; pure), `measure.ts` (canvas text widths with the bundled fonts), `SketchScene.tsx` (the one SVG renderer, used full-size and in frames and the page sketch on the sheet), `src/workspace/useViewport.ts` (wheel zoom at the pointer with a GPU preview and commit; Space/middle-button pan). Open Sans and Arimo bundled (latin + latin-ext). 225 unit tests and 82/82 e2e checks pass. **Next: 3.2** (drawing tools).
+  - Stage progress: **3.1 DONE.** `src/canvas/render.ts` (draw order, colours, dashes, arrowheads, text layout; pure), `measure.ts` (canvas text widths with the bundled fonts), `SketchScene.tsx` (the one SVG renderer, used full-size and in frames and the page sketch on the sheet), `src/workspace/useViewport.ts` (wheel zoom at the pointer with a GPU preview and commit; Space/middle-button pan). Open Sans and Arimo bundled (latin + latin-ext). 225 unit tests and 82/82 e2e checks pass.
+  - **3.2 DONE.** `src/canvas/geometry.ts` (RDP simplify, 45° snap, drag box), `tools.ts` (the 11 tools, shortcuts, what each stores; pure), `objectOps.ts` (`drawTarget`: active layer or base, refuses hidden/locked; `addObject` recipe), `SketchEditor.tsx` (pointer handling over the full-size page; local preview, one commit per shape), `src/drawing/presets.ts` (colour presets, default style). Tool bar in the left Tools panel. 237 unit tests and 88/88 e2e checks pass. **Next: 3.3** (selection and editing).
+  - Stage 3.2 notes:
+    - The active layer is always `undefined` (base level) until the Layers panel in 3.5; `drawTarget` and the layered path of `addObject` are unit-tested.
+    - The style for new objects is fixed (`DEFAULT_STYLE`) until the Properties panel in 3.4.
+    - Double-click finishing uses the `dblclick` event: `PointerEvent.detail` is not a click count in Chromium.
+    - Text: click places a textarea; Ctrl+Enter or a click elsewhere commits, Esc cancels. Editing existing text is 3.4.
+    - The "reading 'config'" Vitest failure happened every time from Git Bash in this session and never from PowerShell (`npm test`). Run Vitest from PowerShell.
   - Stage 3.1 notes:
     - Drawing tools do not exist yet, so e2e writes objects straight into IndexedDB (`sketches` table, one row per sketch with its `objects`), then reloads.
     - The React Compiler lint rule (`react-hooks/immutability`) forbids assigning to a hook argument's properties, e.g. `view.scrollLeft = …`; use `scrollBy`/`scrollTo`. Write refs in a layout effect, not during render.

@@ -8,7 +8,7 @@ import { createProject } from '../project/factory';
 import { createProjectStore, useProject, type ProjectStore } from '../project/store';
 import type { Selection } from '../sheet/SheetView';
 import { idMaker, NOW, richProject } from '../test/fixtures';
-import { LeftPanelBody, RightPanelBody } from './Panels';
+import { LeftPanelBody, RightPanelBody, ToolsPanelBody } from './Panels';
 
 afterEach(cleanup);
 
@@ -180,5 +180,21 @@ describe('properties', () => {
     render(<Right store={store} selection={{ kind: 'sketch', id: sketch.id }} />);
     expect(screen.getByTestId('layer-count').textContent).toBe('2 of 10 layers');
     expect(screen.getByText('Base level (not a layer): 2 objects')).toBeTruthy();
+  });
+});
+
+describe('Tools panel', () => {
+  it('shows the 11 tools with their keys; the picked one is pressed and its hint is shown', () => {
+    const onTool = vi.fn();
+    const { rerender } = render(<ToolsPanelBody tool="select" onTool={onTool} />);
+    const bar = screen.getByRole('toolbar', { name: 'Drawing tools' });
+    expect(bar.querySelectorAll('button')).toHaveLength(11);
+    fireEvent.click(screen.getByRole('button', { name: /Rectangle/ }));
+    expect(onTool).toHaveBeenCalledWith('rect');
+    rerender(<ToolsPanelBody tool="rect" onTool={onTool} />);
+    expect(screen.getByRole('button', { name: /Rectangle/ }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('tool-hint').textContent).toContain('Shift makes a square');
+    rerender(<ToolsPanelBody tool="rect" onTool={onTool} message="The active layer is locked." />);
+    expect(screen.getByTestId('tool-hint').textContent).toBe('The active layer is locked.');
   });
 });

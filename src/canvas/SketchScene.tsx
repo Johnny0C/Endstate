@@ -101,7 +101,7 @@ function Text({ o }: { o: Extract<Drawing, { shape: 'text' }> }) {
   );
 }
 
-function DrawingShape({ o }: { o: Drawing }) {
+export function DrawingShape({ o }: { o: Drawing }) {
   switch (o.shape) {
     case 'line':
     case 'polyline':

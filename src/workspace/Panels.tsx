@@ -20,6 +20,7 @@ import {
   setLabel,
 } from '../sheet/ops';
 import type { Selection } from '../sheet/SheetView';
+import { TOOLS, type ToolId } from '../canvas/tools';
 import { countLayers, MAX_LAYERS_PER_SKETCH } from '../model/integrity';
 import { CUSTOM_MAX_MM, pageSizeMm } from '../model/paper';
 
@@ -247,11 +248,42 @@ export function LeftPanelBody({
 
 // ---- Left, in a sketch opened full-size: tools and the symbol library (wireframe screen 2) ----
 
-export function ToolsPanelBody() {
+export function ToolsPanelBody({
+  tool,
+  onTool,
+  message,
+}: {
+  tool: ToolId;
+  onTool: (tool: ToolId) => void;
+  /** A refusal (e.g. the active layer is locked), shown instead of the tool's hint. */
+  message?: string | undefined;
+}) {
   return (
     <>
       <Section title={t('panel.tools')} testId="tools">
-        <Later text={t('panel.tools.later')} />
+        <div className="tool-bar" role="toolbar" aria-label={t('panel.tools.bar')}>
+          {TOOLS.map(({ id, key }) => {
+            const name = t(`tool.${id}`);
+            return (
+              <button
+                key={id}
+                type="button"
+                className={`btn tool-bar__tool ${tool === id ? 'tool-bar__tool--active' : ''}`}
+                aria-pressed={tool === id}
+                title={t('tool.button', { name, key })}
+                data-tool={id}
+                onClick={() => onTool(id)}
+              >
+                <span className="tool-bar__name">{name}</span>
+                <kbd className="tool-bar__key">{key}</kbd>
+              </button>
+            );
+          })}
+        </div>
+        <p className={message ? 'panel-note panel-note--warn' : 'panel-note'} role="status" data-testid="tool-hint">
+          {message ?? t(`tool.hint.${tool}`)}
+        </p>
+        <p className="panel-note">{t('tool.style')}</p>
       </Section>
       <Section title={t('panel.library')}>
         <Later text={t('panel.later', { phase: 4 })} />

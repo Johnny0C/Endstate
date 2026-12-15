@@ -7,6 +7,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../i18n/t';
 import { SketchPage } from '../canvas/SketchPage';
+import { toolForKey, type ToolId } from '../canvas/tools';
+import { DEFAULT_STYLE } from '../drawing/presets';
 import { describePaper, pageSizeMm } from '../model/paper';
 import type { Project } from '../model/schema';
 import { saveOnChange, type SaveStatus } from '../project/saveOnChange';
@@ -29,6 +31,10 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
   const [status, setStatus] = useState<SaveStatus>({ state: 'saved' });
   const [selectionRaw, setSelection] = useState<Selection>(null);
   const [zoom, setZoom] = useState<Zoom>('fit');
+  // The drawing tool and the style for new objects: view state, kept while the project is open.
+  const [tool, setTool] = useState<ToolId>('select');
+  const [style] = useState(DEFAULT_STYLE);
+  const [drawMessage, setDrawMessage] = useState<string | undefined>(undefined);
   // Both modes open on the sheet view (for a blank canvas: the page, with its frames on top).
   const viewId = sketchId;
   const viewSketch = viewId === undefined ? undefined : project.sketches.find((s) => s.id === viewId);
@@ -60,6 +66,7 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
     };
   }, [store]);
   useUndoShortcuts(store);
+  useToolShortcuts(viewId !== undefined, setTool);
   const openSketch = (id: string) => {
     window.location.hash = hrefFor({ name: 'sketch', projectId: project.id, sketchId: id });
   };
@@ -173,7 +180,14 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
             onOpen={openSketch}
           />
         ) : (
-          <ToolsPanelBody />
+          <ToolsPanelBody
+            tool={tool}
+            onTool={(next) => {
+              setTool(next);
+              setDrawMessage(undefined);
+            }}
+            message={drawMessage}
+          />
         )}
       </Panel>
       <div
@@ -207,7 +221,14 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
           ) : viewSketch ? (
             <SketchPage
               sketch={viewSketch}
+              store={store}
               scale={scale}
+              tool={tool}
+              style={style}
+              // Picking the active layer comes with the Layers panel in stage 3.5; until then new
+              // objects go to the base level (decision 18).
+              activeLayerId={undefined}
+              onMessage={setDrawMessage}
               onSelect={() => setSelection({ kind: 'sketch', id: viewSketch.id })}
             />
           ) : (
@@ -310,4 +331,25 @@ function useUndoShortcuts(store: ProjectStore) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [store]);
+}
+
+/**
+ * Single-key tool shortcuts in the sketch view (V, P, L, A, Y, R, C, E, G, F, T), and Esc back to
+ * Select when no shape is in progress (the editor takes Esc first when one is). Never while typing.
+ */
+function useToolShortcuts(active: boolean, setTool: (tool: ToolId) => void) {
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      const tool = e.key === 'Escape' ? 'select' : toolForKey(e.key);
+      if (!tool) return;
+      setTool(tool);
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [active, setTool]);
 }
