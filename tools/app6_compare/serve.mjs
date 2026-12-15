@@ -11,7 +11,8 @@ import { saveVerdict, VERDICTS } from './review.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
-const reviewFile = path.join(root, 'data/app6e-v1/drawing-review.json');
+// REVIEW_FILE: another file to write to, for trying the page out.
+const reviewFile = process.env.REVIEW_FILE ?? path.join(root, 'data/app6e-v1/drawing-review.json');
 const PORT = Number(process.env.PORT ?? 8770);
 
 if (!fs.existsSync(path.join(out, 'icons.json'))) {
@@ -26,6 +27,14 @@ if (process.argv.includes('--build') || !fs.existsSync(path.join(out, 'data.json
   await build();
 }
 const items = JSON.parse(fs.readFileSync(path.join(out, 'data.json'), 'utf8'));
+// The type of each symbol: its symbol set, and the heading of the standard it falls under.
+const codeList = JSON.parse(fs.readFileSync(path.join(root, 'data/app6e-v1/codelist.json'), 'utf8'));
+const sets = new Map(codeList.symbolSets.map((s) => [s.code, s]));
+for (const i of items) {
+  const heading = `${i.code.slice(0, 2)}0000`;
+  i.type = `${i.set}:${heading}`;
+  i.typeName = sets.get(i.set).entities.find((e) => e.code === heading)?.name ?? heading;
+}
 const keys = new Set(items.map((i) => i.key));
 const readReview = () => JSON.parse(fs.readFileSync(reviewFile, 'utf8'));
 

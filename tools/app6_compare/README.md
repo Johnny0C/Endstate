@@ -8,7 +8,9 @@ never committed or shipped.
    `tools/app6_oracle/.venv/Scripts/python tools/app6_compare/extract_icons.py reference/APP-06_EdE_V1.pdf`
 2. `npm run compare`, then open http://127.0.0.1:8770. The first time it compares all drawings (about
    two minutes); `npm run compare -- --build` does that again, e.g. after a library update.
-3. Judge the pairs under "To check": same, different or unsure. Each choice is saved at once in
+3. Judge the pairs under "To check": same, different or unsure. They are sorted by type (the headings of
+   the standard), the most different first; the Type menu shows one type at a time. When only equal
+   pairs are left in a type, "Mark the other … as same" finishes it. Each choice is saved at once in
    `data/app6e-v1/drawing-review.json`. You can stop and go on later.
 4. `npm run codelist` applies the verdicts: "different" becomes the placeholder, "same" is marked as
    checked. Then run the tests and commit.
