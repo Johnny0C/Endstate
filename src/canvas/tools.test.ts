@@ -19,6 +19,7 @@ import {
 } from './tools';
 
 const S = DEFAULT_STYLE;
+const measure = (s: string) => s.length * 2;
 const MIN = 0.5;
 /** A tool's result must be a valid stored drawing object. */
 const stored = (shape: NewShape | null) => {
@@ -130,7 +131,7 @@ describe('tools', () => {
   });
 
   it('text: placed at its top-left with the current font; empty text makes nothing', () => {
-    expect(stored(textShape({ x: 3.333, y: 4 }, 'Doel\nNoord  \n', S))).toMatchObject({
+    expect(stored(textShape({ x: 3.333, y: 4 }, 'Doel\nNoord  \n', S, measure))).toMatchObject({
       shape: 'text',
       x: 3.33,
       y: 4,
@@ -138,7 +139,7 @@ describe('tools', () => {
       font: S.font,
       color: '#000000',
     });
-    expect(textShape({ x: 0, y: 0 }, '  \n ', S)).toBeNull();
+    expect(textShape({ x: 0, y: 0 }, '  \n ', S, measure)).toBeNull();
   });
 });
 

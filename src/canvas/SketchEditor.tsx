@@ -1,19 +1,23 @@
 // Drawing on a sketch (plan 3, stage 3.2): a transparent SVG over the sketch's page that turns
 // pointer input into new objects with the active tool. The shape in progress is a local preview
 // drawn with the same renderer; only the finished shape goes to the store, as one undo step.
-// Selection and editing of existing objects come in stage 3.3.
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+// SelectionEditor.tsx selects and edits existing objects.
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { DrawStyle } from '../drawing/presets';
 import { t } from '../i18n/t';
 import type { Sketch, SketchObject } from '../model/schema';
 import type { ProjectStore } from '../project/store';
 import type { Point } from './geometry';
+import { measureText } from './measure';
 import { addObject, drawTarget, toObject } from './objectOps';
-import { PT_TO_MM } from './render';
 import { DrawingShape } from './SketchScene';
+import { TextEditBox } from './TextEditBox';
 import {
   addPoint,
+  arrowsOf,
+  closedPaint,
   dragShape,
+  makeText,
   nextPoint,
   pathShape,
   pointsShape,
@@ -88,7 +92,7 @@ export function SketchEditor({ sketch, store, tool, style, activeLayerId, scale,
 
   const finishText = () => {
     const d = draftRef.current;
-    if (d?.kind === 'text') finish(textShape(d.at, d.value, style));
+    if (d?.kind === 'text') finish(textShape(d.at, d.value, style, measureText));
   };
 
   // Keys while a shape is in progress: Esc cancels, Enter finishes a polyline or polygon,
@@ -184,19 +188,7 @@ export function SketchEditor({ sketch, store, tool, style, activeLayerId, scale,
     if (d?.kind === 'drag' || d?.kind === 'path') setDraft(null);
   };
 
-  const onTextKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      setDraft(null);
-    } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-      e.preventDefault();
-      finishText();
-    }
-  };
-
   const preview = previewShape(tool, draft, style);
-  const lines = draft?.kind === 'text' ? draft.value.split('\n') : [];
   return (
     <>
       <svg
@@ -220,28 +212,13 @@ export function SketchEditor({ sketch, store, tool, style, activeLayerId, scale,
         )}
       </svg>
       {draft?.kind === 'text' && (
-        <textarea
-          className="sketch-page__text-input"
-          aria-label={t('draw.textLabel')}
-          data-testid="text-input"
-          autoFocus
-          value={draft.value}
-          rows={Math.max(1, lines.length)}
-          cols={Math.max(4, ...lines.map((l) => l.length + 1))}
-          spellCheck={false}
-          style={{
-            left: draft.at.x * scale,
-            top: draft.at.y * scale,
-            fontFamily: `"${style.font.family}", sans-serif`,
-            fontSize: style.font.sizePt * PT_TO_MM * scale,
-            fontWeight: style.font.bold ? 700 : 400,
-            fontStyle: style.font.italic ? 'italic' : undefined,
-            textAlign: style.font.align,
-            color: style.textColor.slice(0, 7),
-          }}
-          onChange={(e) => setDraft({ ...draft, value: e.target.value })}
-          onKeyDown={onTextKey}
-          onBlur={finishText}
+        <TextEditBox
+          o={makeText(draft.at, draft.value, style, measureText)}
+          label={t('draw.textLabel')}
+          scale={scale}
+          onChange={(value) => setDraft({ ...draft, value })}
+          onFinish={finishText}
+          onCancel={() => setDraft(null)}
         />
       )}
     </>
@@ -259,7 +236,7 @@ function previewShape(tool: ToolId, d: Draft | null, style: DrawStyle): Extract<
     shape =
       tool === 'area'
         ? d.points.length >= 3
-          ? { shape: 'polygon', points: d.points, fill: { ...style.fill } }
+          ? { shape: 'polygon', points: d.points, ...closedPaint(tool, style) }
           : null
         : { shape: 'freehand', points: d.points, stroke: { ...style.stroke } };
   } else if (d.kind === 'points') {
@@ -267,8 +244,13 @@ function previewShape(tool: ToolId, d: Draft | null, style: DrawStyle): Extract<
     if (pts.length >= 2) {
       shape =
         tool === 'polygon' && pts.length >= 3
-          ? { shape: 'polygon', points: pts, stroke: { ...style.stroke } }
-          : { shape: 'polyline', points: pts, stroke: { ...style.stroke } };
+          ? { shape: 'polygon', points: pts, ...closedPaint(tool, style) }
+          : {
+              shape: 'polyline',
+              points: pts,
+              stroke: { ...style.stroke },
+              ...(tool === 'polyline' ? arrowsOf(tool, style) : {}),
+            };
     }
   }
   return shape ? (toObject(shape, undefined, 'preview') as Extract<SketchObject, { kind: 'drawing' }>) : null;

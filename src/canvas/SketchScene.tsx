@@ -175,14 +175,17 @@ const SceneObject = memo(function SceneObject({ o }: { o: SketchObject }) {
  *
  * `lifted` objects are being dragged (plan choice 3, the drag layer): each is wrapped in a group
  * that follows the CSS variables `--lift-x` and `--lift-y`, so a drag moves them on the GPU without
- * rendering again, and they keep their place in the z-order.
+ * rendering again, and they keep their place in the z-order. `omit` is the text being edited in
+ * place, which the text editor shows instead.
  */
 export const SketchScene = memo(function SketchScene({
   sketch,
   lifted,
+  omit,
 }: {
   sketch: Sketch;
   lifted?: ReadonlySet<string> | undefined;
+  omit?: string | undefined;
 }) {
   useFontsVersion();
   return (
@@ -194,7 +197,7 @@ export const SketchScene = memo(function SketchScene({
           opacity={group.opacity === 1 ? undefined : group.opacity}
         >
           {group.objects.map((o) =>
-            lifted?.has(o.id) ? (
+            o.id === omit ? null : lifted?.has(o.id) ? (
               <g key={o.id} className="sketch-lifted">
                 <SceneObject o={o} />
               </g>
@@ -213,10 +216,12 @@ export function SketchSvg({
   sketch,
   className,
   lifted,
+  omit,
 }: {
   sketch: Sketch;
   className?: string;
   lifted?: ReadonlySet<string> | undefined;
+  omit?: string | undefined;
 }) {
   return (
     <svg
@@ -226,7 +231,7 @@ export function SketchSvg({
       overflow="hidden"
       aria-hidden
     >
-      <SketchScene sketch={sketch} lifted={lifted} />
+      <SketchScene sketch={sketch} lifted={lifted} omit={omit} />
     </svg>
   );
 }

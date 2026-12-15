@@ -1,8 +1,10 @@
 // The drawing tools (plan 3, choice 5 and stage 3.2) and how each one turns pointer input into a
 // stored drawing object. Pure, unit-tested; SketchEditor.tsx does the pointer handling.
-import type { DrawStyle } from '../drawing/presets';
+import type { ArrowKind, DrawStyle } from '../drawing/presets';
 import type { SketchObject } from '../model/schema';
 import { constrain45, dist, dragBox, pathLength, round2, roundPoint, simplify, type Point } from './geometry';
+import type { TextMeasure } from './render';
+import { withBox, type TextObject } from './textBox';
 
 export type ToolId =
   | 'select'
@@ -55,6 +57,22 @@ export type NewShape = Drawing extends infer D
 
 const stroke = (s: DrawStyle) => ({ ...s.stroke });
 
+/** The arrowheads a line, arrow or polyline gets; 'none' is stored by leaving the field out. */
+export function arrowsOf(tool: ToolId, s: DrawStyle): { startArrow?: ArrowKind; endArrow?: ArrowKind } {
+  const { start, end } = tool === 'arrow' ? s.arrows.arrow : s.arrows.line;
+  return {
+    ...(start === 'none' ? {} : { startArrow: start }),
+    ...(end === 'none' ? {} : { endArrow: end }),
+  };
+}
+
+/** The border and fill of a closed shape (rectangle, circle, ellipse, polygon) or a filled area. */
+export function closedPaint(tool: ToolId, s: DrawStyle) {
+  const border = tool === 'area' ? s.areaBorder : s.shapeBorder;
+  const fill = tool === 'area' ? s.fill : s.shapeFill;
+  return { ...(border ? { stroke: stroke(s) } : {}), ...(fill ? { fill: { ...fill } } : {}) };
+}
+
 /** Where a drag tool's end point really lands: Shift snaps lines to 45°. */
 export function dragEnd(tool: ToolId, a: Point, b: Point, shift: boolean): Point {
   return shift && (tool === 'line' || tool === 'arrow') ? constrain45(a, b) : b;
@@ -80,7 +98,7 @@ export function dragShape(
       shape: 'line',
       points: [p0, p1],
       stroke: stroke(style),
-      ...(tool === 'arrow' ? { endArrow: 'filled' as const } : {}),
+      ...arrowsOf(tool, style),
     };
   }
   if (tool === 'rect' || tool === 'circle' || tool === 'ellipse') {
@@ -90,7 +108,7 @@ export function dragShape(
     const w = round2(box.w);
     const h = round2(box.h);
     if (w < minMm || h < minMm) return null;
-    if (tool === 'rect') return { shape: 'rect', x, y, w, h, rotation: 0, stroke: stroke(style) };
+    if (tool === 'rect') return { shape: 'rect', x, y, w, h, rotation: 0, ...closedPaint(tool, style) };
     return {
       shape: 'ellipse',
       cx: round2(x + w / 2),
@@ -98,7 +116,7 @@ export function dragShape(
       rx: round2(w / 2),
       ry: round2(h / 2),
       rotation: 0,
-      stroke: stroke(style),
+      ...closedPaint(tool, style),
     };
   }
   return null;
@@ -117,7 +135,7 @@ export function pathShape(tool: ToolId, points: readonly Point[], style: DrawSty
   if (tool === 'area') {
     // The closing point is implicit in a polygon: drop an end that returns to the start.
     const pts = simple.length > 3 && dist(simple[0] as Point, simple.at(-1) as Point) < minMm ? simple.slice(0, -1) : simple;
-    return pts.length >= 3 ? { shape: 'polygon', points: pts, fill: { ...style.fill } } : null;
+    return pts.length >= 3 ? { shape: 'polygon', points: pts, ...closedPaint(tool, style) } : null;
   }
   return null;
 }
@@ -134,25 +152,44 @@ export function nextPoint(points: readonly Point[], p: Point, shift: boolean): P
   return shift && last ? constrain45(last, p) : p;
 }
 
-/** A click tool once finished: polyline (2+ points) or polygon (3+ points, no fill). */
+/** A click tool once finished: polyline (2+ points) or polygon (3+ points). */
 export function pointsShape(tool: ToolId, points: readonly Point[], style: DrawStyle): NewShape | null {
   const pts = points.map(roundPoint);
-  if (tool === 'polyline' && pts.length >= 2) return { shape: 'polyline', points: pts, stroke: stroke(style) };
-  if (tool === 'polygon' && pts.length >= 3) return { shape: 'polygon', points: pts, stroke: stroke(style) };
+  if (tool === 'polyline' && pts.length >= 2) {
+    return { shape: 'polyline', points: pts, stroke: stroke(style), ...arrowsOf(tool, style) };
+  }
+  if (tool === 'polygon' && pts.length >= 3) return { shape: 'polygon', points: pts, ...closedPaint(tool, style) };
   return null;
 }
 
-/** A text annotation with its top-left at `at`. Null for empty text. */
-export function textShape(at: Point, text: string, style: DrawStyle): NewShape | null {
-  if (text.trim() === '') return null;
+/**
+ * A text annotation whose letters start at `at`, with the style's background box (if any) around
+ * them. Empty text is allowed: the editor shows it while the user types.
+ */
+export function makeText(at: Point, text: string, style: DrawStyle, measure: TextMeasure): TextShape {
   const p = roundPoint(at);
-  return {
+  const plain: TextShape = {
     shape: 'text',
     x: p.x,
     y: p.y,
     rotation: 0,
-    text: text.replace(/\s+$/, ''),
+    text,
     font: { ...style.font },
     color: style.textColor,
   };
+  const { fill, stroke: border } = style.textBox;
+  if (!fill && !border) return plain;
+  return withBox(plain, { w: 'auto', fill, stroke: border }, measure);
+}
+type TextShape = Omit<TextObject, 'id' | 'layerId' | 'name' | 'hidden' | 'locked' | 'kind'>;
+
+/** Typed text as it is stored: without trailing white space. Null when nothing is left. */
+export function cleanText(text: string): string | null {
+  return text.trim() === '' ? null : text.replace(/\s+$/, '');
+}
+
+/** A finished text annotation. Null for empty text. */
+export function textShape(at: Point, text: string, style: DrawStyle, measure: TextMeasure): NewShape | null {
+  const clean = cleanText(text);
+  return clean === null ? null : makeText(at, clean, style, measure);
 }

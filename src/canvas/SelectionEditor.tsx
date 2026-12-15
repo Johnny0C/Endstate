@@ -7,6 +7,7 @@
 // - Handles resize around the opposite corner or edge (Shift keeps proportions); the drag shows live
 //   previews and becomes one undo step.
 // - Ctrl+D duplicates (+5 mm), Delete or Backspace deletes.
+// - Double-click on a text, or Enter with one text selected, edits it in place (TextEditBox.tsx).
 // Hit testing is done by the browser on an invisible copy of each selectable object, drawn in the
 // same order, so the topmost one wins (master prompt §8.5); thin lines get a few pixels of slack.
 // Locked and hidden objects, and objects on locked or hidden layers, are not in that copy.
@@ -17,6 +18,7 @@ import type { Box, Point } from './geometry';
 import { measureText, useFontsVersion } from './measure';
 import { addObjects, deleteObjects, replaceObjects } from './objectOps';
 import { layoutText } from './render';
+import { keepSnug } from './textBox';
 import {
   CORNER_HANDLES,
   duplicateOf,
@@ -71,16 +73,26 @@ interface Props {
   /** The objects being dragged, while a move is in progress. */
   lifted: ReadonlySet<string> | undefined;
   onLift: (ids: ReadonlySet<string> | undefined) => void;
+  /** A text is being edited in place: its box and handles are not shown. */
+  editingText: boolean;
+  onEditText: (id: string) => void;
 }
 
 const isEditable = (t: EventTarget | null) =>
   !!(t as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable="true"]');
 
-export function SelectionEditor({ sketch, store, scale, selected, onSelected, lifted, onLift }: Props) {
+/** Enter on a button or link belongs to that button. */
+const isPressable = (t: EventTarget | null) =>
+  !!(t as HTMLElement | null)?.closest?.('button, a, summary');
+
+export function SelectionEditor(props: Props) {
+  const { sketch, store, scale, selected, onSelected, lifted, onLift, editingText, onEditText } = props;
   // Text boxes change when the bundled fonts finish loading: re-render then.
   useFontsVersion();
   const svgRef = useRef<SVGSVGElement>(null);
   const gestureRef = useRef<Gesture | null>(null);
+  /** The object under the last press, for double-click (pointer capture hides it from that event). */
+  const pressedRef = useRef<string | undefined>(undefined);
   const [marquee, setMarquee] = useState<Box | null>(null);
 
   const selectable = useMemo(() => selectableObjects(sketch), [sketch]);
@@ -157,6 +169,8 @@ export function SelectionEditor({ sketch, store, scale, selected, onSelected, li
       } else if ((key === 'Delete' || key === 'Backspace') && selIds.length) {
         store.commit(deleteObjects(sketch.id, selIds));
         onSelected([]);
+      } else if (key === 'Enter' && selIds.length === 1 && textOnly && !isPressable(e.target)) {
+        onEditText(selIds[0] as string);
       } else if (key.startsWith('Arrow') && selObjects.length) {
         const step = e.shiftKey ? NUDGE_SHIFT_MM : NUDGE_MM;
         const dx = key === 'ArrowLeft' ? -step : key === 'ArrowRight' ? step : 0;
@@ -183,6 +197,8 @@ export function SelectionEditor({ sketch, store, scale, selected, onSelected, li
     e.currentTarget.setPointerCapture(e.pointerId);
     const handle = el.getAttribute('data-handle') as Handle | null;
     if (handle && box) {
+      // The handles of a small text cover it: a double-click on them still means that text.
+      pressedRef.current = selIds.length === 1 ? selIds[0] : undefined;
       gestureRef.current = {
         kind: 'resize',
         handle,
@@ -192,7 +208,8 @@ export function SelectionEditor({ sketch, store, scale, selected, onSelected, li
       };
       return;
     }
-    const hitId = el.closest('[data-hit-id]')?.getAttribute('data-hit-id');
+    const hitId = el.closest('[data-hit-id]')?.getAttribute('data-hit-id') ?? undefined;
+    pressedRef.current = hitId;
     if (hitId) {
       const was = selSet.has(hitId);
       let ids: string[];
@@ -226,7 +243,8 @@ export function SelectionEditor({ sketch, store, scale, selected, onSelected, li
       setLift(g.d);
     } else if (g.kind === 'resize') {
       const to = resizeBox(g.from, g.handle, p, g.keepRatio || e.shiftKey);
-      store.preview(replaceObjects(sketch.id, g.originals.map((o) => scaleObject(o, g.from, to))));
+      const scaled = g.originals.map((o) => keepSnug(o, scaleObject(o, g.from, to), measureText));
+      store.preview(replaceObjects(sketch.id, scaled));
     } else {
       if (!g.active && !far(g.startPx)) return;
       g.active = true;
@@ -262,6 +280,13 @@ export function SelectionEditor({ sketch, store, scale, selected, onSelected, li
     }
   };
 
+  const onDoubleClick = () => {
+    const o = selectable.find((x) => x.id === pressedRef.current);
+    if (o?.shape !== 'text') return;
+    onSelected([o.id]);
+    onEditText(o.id);
+  };
+
   const px = 1 / scale; // one screen pixel in mm
   const hitW = HIT_PX * px;
   const hs = HANDLE_PX * px;
@@ -290,13 +315,14 @@ export function SelectionEditor({ sketch, store, scale, selected, onSelected, li
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={() => cancelGesture()}
+      onDoubleClick={onDoubleClick}
     >
       <g className="sketch-hits">
         {selectable.map((o) => (
           <HitShape key={o.id} o={o} minWidth={hitW} />
         ))}
       </g>
-      {box && (
+      {box && !editingText && (
         <g className={lifted ? 'sketch-lifted' : undefined} data-testid="selection-box">
           {boxes.length > 1 &&
             boxes.map((b, i) => (

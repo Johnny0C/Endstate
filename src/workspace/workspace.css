@@ -619,15 +619,13 @@
 }
 .sketch-page__text-input {
   position: absolute;
-  min-width: 4em;
+  box-sizing: border-box;
   margin: 0;
-  padding: 0;
-  border: 1px dashed var(--mark-selection);
-  outline: none;
+  border: 0;
+  outline: 1px dashed var(--mark-selection);
+  outline-offset: 1px;
   background: transparent;
   color: var(--paper-ink);
-  line-height: 1.2;
-  white-space: pre;
   overflow: hidden;
   resize: none;
 }
@@ -682,4 +680,122 @@
 .sketch-sel__handle--e,
 .sketch-sel__handle--w {
   cursor: ew-resize;
+}
+
+/* ---- Styling (stage 3.4) ---- */
+.style-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.style-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.style-group__title {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-text);
+}
+.style-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  align-items: start;
+}
+.style-row > * {
+  min-width: 0;
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.swatch {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.swatch[aria-pressed='true'],
+.swatch--on {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.swatch:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+/* A diagonal line through an empty box: no paint. */
+.swatch--none {
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 1px),
+    var(--color-danger) calc(50% - 1px) calc(50% + 1px),
+    transparent calc(50% + 1px)
+  );
+}
+.swatch--none:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* The custom colour opens the browser's colour picker; the colour-wheel edge tells it from a preset. */
+.swatch--custom {
+  border: 0;
+  background: conic-gradient(#d00000, #e6b800, #008a3e, #0070c0, #7f3f98, #d00000);
+}
+.swatch--custom::-webkit-color-swatch-wrapper {
+  padding: 4px;
+}
+.swatch--custom::-webkit-color-swatch {
+  border: 0;
+  border-radius: 1px;
+}
+.style-slider {
+  display: grid;
+  grid-template-columns: auto 1fr 5ch;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+.style-slider input {
+  min-width: 0;
+  width: 100%;
+  accent-color: var(--color-accent);
+}
+.style-slider output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.style-buttons {
+  display: flex;
+  gap: var(--space-1);
+}
+.style-btn {
+  flex: 1;
+  padding: var(--space-1);
+}
+.style-btn--on {
+  border-color: var(--color-accent);
+  background: var(--color-surface-hover);
+  color: var(--color-accent-strong);
+}
+.style-btn--bold {
+  font-weight: 700;
+}
+.style-btn--italic {
+  font-style: italic;
+}
+.style-btn--underline {
+  text-decoration: underline;
 }

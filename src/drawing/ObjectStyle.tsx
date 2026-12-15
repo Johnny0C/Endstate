@@ -1,0 +1,101 @@
+// The drawing part of the Properties panel in a sketch opened full-size (plan 3, stage 3.4): the
+// style of the selected objects, or, with a drawing tool picked, the style of new objects.
+// Changes to the selection go to the store, one undo step each; the style for new objects is view
+// state and not undoable.
+import type { ReactNode } from 'react';
+import { measureText, useFontsVersion } from '../canvas/measure';
+import { replaceObjects } from '../canvas/objectOps';
+import { selectableObjects } from '../canvas/selection';
+import { patchDrawStyle, restyled, sampleOf, summarize, type StylePatch } from '../canvas/styling';
+import type { ToolId } from '../canvas/tools';
+import { t } from '../i18n/t';
+import type { Sketch, SketchObject } from '../model/schema';
+import type { ProjectStore } from '../project/store';
+import type { DrawStyle } from './presets';
+import { StyleFields } from './StyleFields';
+
+type Drawing = Extract<SketchObject, { kind: 'drawing' }>;
+
+export interface DrawingPanel {
+  sketch: Sketch;
+  tool: ToolId;
+  style: DrawStyle;
+  onStyle: (change: (style: DrawStyle) => DrawStyle) => void;
+  selectedIds: readonly string[];
+}
+
+/** `children` (the sketch's own properties) are shown when no object is selected. */
+export function ObjectStyle({
+  store,
+  drawing,
+  children,
+}: {
+  store: ProjectStore;
+  drawing: DrawingPanel;
+  children: ReactNode;
+}) {
+  useFontsVersion(); // The text box width depends on the loaded fonts.
+  const { sketch, tool, style, onStyle, selectedIds } = drawing;
+
+  if (tool !== 'select') {
+    const sample = sampleOf(tool, style, measureText);
+    if (!sample) return null;
+    const summary = summarize([sample], measureText);
+    // A filled area always keeps its fill.
+    if (tool === 'area' && summary.fill) summary.fill.removable = false;
+    return (
+      <div className="props">
+        <p className="panel-line" data-testid="style-target">
+          <strong>{t('style.newObjects', { tool: t(`tool.${tool}`) })}</strong>
+        </p>
+        <StyleFields
+          key={tool}
+          summary={summary}
+          onPatch={(patch) => onStyle((s) => patchDrawStyle(tool, s, patch, measureText))}
+          onEnd={() => {}}
+          showBoxWidth={false}
+        />
+      </div>
+    );
+  }
+
+  const pick = (s: Sketch): Drawing[] => {
+    const ids = new Set(selectedIds);
+    return selectableObjects(s).filter((o) => ids.has(o.id));
+  };
+  const objects = selectedIds.length ? pick(sketch) : [];
+  if (objects.length === 0) {
+    return (
+      <>
+        {children}
+        <p className="panel-note">{t('style.hint')}</p>
+      </>
+    );
+  }
+  const patchSelection = (patch: StylePatch, live: boolean) => {
+    // The store's objects, not the rendered ones: live changes can come faster than renders.
+    const now = store.getState().sketches.find((s) => s.id === sketch.id);
+    if (!now) return;
+    const recipe = replaceObjects(sketch.id, restyled(pick(now), patch, measureText));
+    if (live) store.preview(recipe);
+    else store.commit(recipe);
+  };
+  const only = objects.length === 1 ? objects[0] : undefined;
+  return (
+    <div className="props">
+      <p className="panel-line" data-testid="style-target">
+        <strong>{only ? shapeName(only) : t('select.many', { n: objects.length })}</strong>
+      </p>
+      <StyleFields
+        // A new selection starts with fresh fields (no half-typed values or old messages).
+        key={objects.map((o) => o.id).join()}
+        summary={summarize(objects, measureText)}
+        onPatch={patchSelection}
+        onEnd={() => store.endGesture()}
+        showBoxWidth
+      />
+    </div>
+  );
+}
+
+const shapeName = (o: Drawing) => t(o.shape === 'ellipse' && o.rx === o.ry ? 'tool.circle' : `tool.${o.shape}`);

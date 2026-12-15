@@ -15,6 +15,8 @@ interface Props {
   className?: string;
   style?: React.CSSProperties;
   testId?: string;
+  /** Shown while the field is empty. */
+  placeholder?: string | undefined;
   autoFocus?: boolean;
   /** Called after the field is left, whether or not the text changed. */
   onDone?: () => void;
@@ -30,6 +32,7 @@ export const CommitField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Pr
     className,
     style,
     testId,
+    placeholder,
     autoFocus,
     onDone,
   },
@@ -61,6 +64,7 @@ export const CommitField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Pr
     style,
     'aria-label': label,
     'data-testid': testId,
+    placeholder,
     autoFocus,
     value: draft ?? value,
     onFocus: () => setDraft(value),

@@ -865,6 +865,161 @@ async function suite(kind, port) {
         timeout: 8000,
       });
       check('a moved object stays moved after a reload', (await num(rect.id, 'x')) === movedX);
+
+      // Stage 3.4: styling in the Properties panel, and editing text in place.
+      const attr = (id, name) =>
+        page.locator(`.sketch-page__scene [data-object-id="${id}"]`).getAttribute(name);
+      const props = page.getByTestId('properties');
+      const swatch = (name) => props.getByRole('button', { name, exact: true });
+      const field = async (label, value) => {
+        const f = props.getByLabel(label, { exact: true });
+        await f.fill(value);
+        await f.press('Enter');
+      };
+      const edge2 = atMm(movedX, movedY + rect.h / 4);
+      await page.mouse.click(edge2.x, edge2.y);
+      await swatch('Border colour: Red').click();
+      await swatch('Fill colour: Yellow').click();
+      await field('Border width (mm)', '1,5');
+      await props.getByLabel('Border style', { exact: true }).selectOption('dashed');
+      // A real drag on the slider: many live values, one undo step.
+      const sb = await props.getByLabel('Fill transparency', { exact: true }).boundingBox();
+      await page.mouse.move(sb.x + 8, sb.y + sb.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2, { steps: 8 });
+      await page.mouse.up();
+      const styled = {
+        stroke: await attr(rect.id, 'stroke'),
+        width: await attr(rect.id, 'stroke-width'),
+        dash: await attr(rect.id, 'stroke-dasharray'),
+        fill: await attr(rect.id, 'fill'),
+        opacity: Number(await attr(rect.id, 'fill-opacity')),
+      };
+      // The slider still has the focus: Ctrl+Z undoes the change made with it.
+      await page.keyboard.press('Control+z');
+      const opaque = await attr(rect.id, 'fill-opacity');
+      await page.keyboard.press('Control+y');
+      check(
+        'Properties styles the selection (border colour, width, dash, fill); a slider drag is one undo step',
+        styled.stroke === '#D00000' &&
+          styled.width === '1.5' &&
+          styled.dash === '4.5 3' &&
+          styled.fill === '#E6B800' &&
+          near(styled.opacity, 0.5, 0.11) &&
+          opaque === null &&
+          Number(await attr(rect.id, 'fill-opacity')) === styled.opacity,
+        `${JSON.stringify(styled)}; undone: ${opaque}`,
+      );
+
+      const textEl = page.locator(`.sketch-page__scene [data-object-id="${text.id}"]`);
+      const tb = await textEl.boundingBox();
+      const onText = { x: tb.x + tb.width / 2, y: tb.y + tb.height / 2 };
+      await page.mouse.dblclick(onText.x, onText.y);
+      const input = page.getByTestId('text-input');
+      const editLabel = await input.getAttribute('aria-label');
+      const hiddenWhileEditing = (await textEl.count()) === 0;
+      await input.fill('Brug Noord');
+      await input.press('Control+Enter');
+      const edited = await textEl.textContent();
+      await page.keyboard.press('Enter');
+      await page.getByTestId('text-input').fill('weg');
+      await page.keyboard.press('Escape');
+      const afterEsc = await textEl.textContent();
+      // Typing is also finished by a click elsewhere, and emptying a text deletes it.
+      await page.keyboard.press('Enter');
+      await page.getByTestId('text-input').fill('');
+      await page.mouse.click(empty.x, empty.y);
+      const deleted = (await textEl.count()) === 0;
+      await page.keyboard.press('Control+z');
+      check(
+        'double-click or Enter edits a text in place; Esc cancels; an emptied text is deleted, undoable',
+        editLabel === 'Edit text' &&
+          hiddenWhileEditing &&
+          edited === 'Brug Noord' &&
+          afterEsc === 'Brug Noord' &&
+          deleted &&
+          (await textEl.textContent()) === 'Brug Noord' &&
+          (await page.getByTestId('text-input').count()) === 0,
+        `${editLabel}; "${edited}", "${afterEsc}", deleted ${deleted}`,
+      );
+
+      await page.mouse.click(onText.x, onText.y);
+      await props.getByLabel('Font', { exact: true }).selectOption('Arimo');
+      await props.getByRole('button', { name: 'Bold', exact: true }).click();
+      await props.getByRole('button', { name: 'Italic', exact: true }).click();
+      await swatch('Text background colour: Black').click();
+      await swatch('Text colour: White').click();
+      // A typed value counts when the next thing is a click on the page, before that click selects.
+      await props.getByLabel('Size (pt)', { exact: true }).fill('20');
+      await page.mouse.click(empty.x, empty.y);
+      const fmt = async () =>
+        textEl.evaluate((g) => {
+          const tx = g.querySelector('text');
+          const r = g.querySelector('rect');
+          return {
+            family: tx.getAttribute('font-family'),
+            weight: tx.getAttribute('font-weight'),
+            style: tx.getAttribute('font-style'),
+            color: tx.getAttribute('fill'),
+            size: Number(tx.getAttribute('font-size')),
+            back: r?.getAttribute('fill'),
+            // The text must lie inside its background, on one line.
+            room: r ? Number(r.getAttribute('width')) - tx.getBBox().width : -1,
+            lines: g.querySelectorAll('tspan').length,
+          };
+        });
+      const f1 = await fmt();
+      check(
+        'text formatting: font, bold, italic, size, colour, and a background that fits the text',
+        f1.family.includes('Arimo') &&
+          f1.weight === '700' &&
+          f1.style === 'italic' &&
+          f1.color === '#FFFFFF' &&
+          near(f1.size, (20 * 25.4) / 72, 0.01) &&
+          f1.back === '#000000' &&
+          f1.lines === 1 &&
+          near(f1.room, 2, 0.4) &&
+          (await sel()).length === 0,
+        JSON.stringify(f1),
+      );
+
+      // With a tool picked, Properties sets the style of new objects.
+      await page.keyboard.press('r');
+      await swatch('Fill colour: Green').click();
+      await swatch('Border colour: None').click();
+      const d0 = atF(0.05, 0.05);
+      await dragPx(d0, 40, 30);
+      const newest = page.locator('.sketch-page__scene [data-layer-id="base"] > [data-object-id]').last();
+      const made = [await newest.getAttribute('data-shape'), await newest.getAttribute('fill'), await newest.getAttribute('stroke')];
+      check('new objects get the style set for the tool', made.join() === 'rect,#008A3E,none', made.join());
+      if (process.env.E2E_SHOTS && kind === 'vite') {
+        fs.mkdirSync(path.join(repo, 'out'), { recursive: true });
+        await page.screenshot({ path: path.join(repo, 'out/style-tool.png') });
+        await page.keyboard.press('v');
+        await page.mouse.click(onText.x, onText.y);
+        await page.screenshot({ path: path.join(repo, 'out/style-text.png') });
+        await page.keyboard.press('Enter');
+        await page.screenshot({ path: path.join(repo, 'out/style-text-edit.png') });
+        await page.keyboard.press('Escape');
+      }
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="save-status"]')?.textContent === 'Saved in this browser',
+        null,
+        { timeout: 5000 },
+      );
+      await page.reload();
+      await page.waitForSelector('[data-testid="paper"][data-sketch-id] .sketch-page__scene [data-object-id]', {
+        timeout: 8000,
+      });
+      await page.waitForTimeout(200);
+      const f2 = await fmt();
+      check(
+        'styles and formatted text survive a reload',
+        (await attr(rect.id, 'fill')) === '#E6B800' &&
+          (await attr(rect.id, 'stroke-dasharray')) === '4.5 3' &&
+          JSON.stringify(f2) === JSON.stringify(f1),
+        JSON.stringify(f2),
+      );
     }
     await page.getByTestId('back-to-sheet').click();
     await page.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });

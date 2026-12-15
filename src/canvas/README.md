@@ -40,6 +40,16 @@ Sketches: how they are drawn, and (from stage 3.2) how they are drawn on.
   follow the CSS variables `--lift-x/--lift-y` on the page, with no re-render, and the move is one
   commit on release. Resizing previews through the store and ends as one gesture. Keys: arrows
   (1 mm, Shift 10 mm, one undo step per press), Ctrl+A, Ctrl+D, Delete/Backspace, Esc.
+- `styling.ts`: styling (stage 3.4) as pure functions. `summarize` gives the Properties panel one
+  common value per field, or 'mixed'; `applyStyle` changes one object and ignores what does not apply
+  to it. A line keeps its stroke and a closed shape keeps a border or a fill, so nothing becomes
+  invisible. The style for new objects uses the same code on a sample of what the tool makes.
+- `textBox.ts`: the text background box. A "snug" box is as wide as its text and follows every change
+  of text, font or size; a box with its own width wraps the text. Only the width is stored: a box is
+  snug when its width is the one its text needs. The letters stay in place when a box comes or goes.
+- `TextEditBox.tsx`: typing in place, for new and existing text (double-click, or Enter with one text
+  selected). Ctrl+Enter or leaving the box finishes as one undo step, Esc cancels, an emptied text is
+  deleted. The scene leaves the object out meanwhile.
 - `SketchEditor.tsx`: pointer handling over the page. The shape in progress is a local preview drawn
   with the same renderer; the finished shape is one `commit` (one undo step).
 
@@ -49,6 +59,6 @@ metric-compatible stand-in), regular, bold and both italics, bundled through `@f
 The selection is view state in the workspace (never stored, never undoable), cleared when the
 view changes; ids that are gone or no longer selectable are dropped.
 
-Not yet: styling and text editing (3.4), layers
+Not yet: layers
 (3.5), editing in place on the sheet (3.6). Text position uses a typical ascent (0.8 em) and must be
 checked against the PDF in Phase 8.

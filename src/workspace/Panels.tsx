@@ -20,6 +20,7 @@ import {
   setLabel,
 } from '../sheet/ops';
 import type { Selection } from '../sheet/SheetView';
+import { ObjectStyle, type DrawingPanel } from '../drawing/ObjectStyle';
 import { TOOLS, type ToolId } from '../canvas/tools';
 import { countLayers, MAX_LAYERS_PER_SKETCH } from '../model/integrity';
 import { CUSTOM_MAX_MM, pageSizeMm } from '../model/paper';
@@ -293,7 +294,7 @@ export function ToolsPanelBody({
               : t(selectedCount === 1 ? 'select.one' : 'select.many', { n: selectedCount })}
           </p>
         )}
-        <p className="panel-note">{t('tool.style')}</p>
+        {tool !== 'select' && <p className="panel-note">{t('tool.style')}</p>}
       </Section>
       <Section title={t('panel.library')}>
         <Later text={t('panel.later', { phase: 4 })} />
@@ -321,18 +322,28 @@ export function RightPanelBody({
   store,
   selection,
   onOpen,
+  drawing,
 }: {
   project: Project;
   store: ProjectStore;
   selection: Selection;
+  /** In a sketch view: the style of the selected objects, or of new ones. */
+  drawing?: DrawingPanel | undefined;
   /** Opens a sketch full-size; left out when a sketch is already open. */
   onOpen?: ((sketchId: string) => void) | undefined;
 }) {
   const sketch = sketchOfSelection(project, selection);
+  const properties = <Properties project={project} store={store} selection={selection} onOpen={onOpen} />;
   return (
     <>
       <Section title={t('panel.properties')} testId="properties">
-        <Properties project={project} store={store} selection={selection} onOpen={onOpen} />
+        {drawing ? (
+          <ObjectStyle store={store} drawing={drawing}>
+            {properties}
+          </ObjectStyle>
+        ) : (
+          properties
+        )}
       </Section>
       <Section title={t('panel.layers')} testId="layers">
         {sketch ? (

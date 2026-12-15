@@ -13,7 +13,7 @@ The project screen around the sheet (wireframe screen 1) or around one sketch op
   selected. A sketch link that no longer exists shows a note with the way back.
   Selection, zoom and panel state are view state: not in the project, not undoable. Which panels
   are collapsed is remembered in this browser (`localStorage`). Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z
-  work outside text fields.
+  work outside text fields (also on a drop-down, slider or colour picker).
 - `Panels.tsx`: left (sketch list: select, open, rename, delete with confirmation, a "clipped"
   tag; "+ New sketch" adds a frame and its sketch; "+ Whole-page sketch" / "Remove whole-page
   sketch" (with confirmation) on a planning sheet; Phases, Tasks and the
@@ -21,7 +21,9 @@ The project screen around the sheet (wireframe screen 1) or around one sketch op
   and label renames, sketch name and size, frame position and size in mm with the clipped warning,
   Open full-size; Layers: "n of 10" and the
   base-level object count; Symbol details: Phase 4), bottom (Timeline editor: Phase 6).
-  In a sketch view the left panel is Tools (Phase 3) and Symbol library (Phase 4).
+  In a sketch view the left panel is Tools (Phase 3) and Symbol library (Phase 4), and Properties
+  shows the style of the selected objects, or of new objects while a drawing tool is picked
+  (`src/drawing/ObjectStyle.tsx`, `StyleFields.tsx`; presets and defaults in `presets.ts`).
 - `ProjectMenu.tsx`: Rename project (focuses the title; left out where there is no title field),
   Back to projects.
 - `zoom.ts`: Fit, presets 25–400%, and any level from 10% to 800% set with the wheel (decision 26);

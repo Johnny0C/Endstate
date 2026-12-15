@@ -33,7 +33,7 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
   const [zoom, setZoom] = useState<Zoom>('fit');
   // The drawing tool and the style for new objects: view state, kept while the project is open.
   const [tool, setTool] = useState<ToolId>('select');
-  const [style] = useState(DEFAULT_STYLE);
+  const [style, setStyle] = useState(DEFAULT_STYLE);
   const [drawMessage, setDrawMessage] = useState<string | undefined>(undefined);
   // The selected objects in the sketch view (stage 3.3): view state, cleared when the view changes.
   const [selectedObjects, setSelectedObjects] = useState<string[]>([]);
@@ -259,6 +259,9 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
           store={store}
           selection={selection}
           onOpen={viewId === undefined ? openSketch : undefined}
+          drawing={
+            viewSketch && { sketch: viewSketch, tool, style, onStyle: setStyle, selectedIds: selectedObjects }
+          }
         />
       </Panel>
       <Panel
@@ -322,13 +325,16 @@ function useViewSize() {
   return { ref: setEl, el, size };
 }
 
-/** Ctrl+Z undo; Ctrl+Y and Ctrl+Shift+Z redo. Text fields keep their own native undo. */
+/**
+ * Ctrl+Z undo; Ctrl+Y and Ctrl+Shift+Z redo. Text fields keep their own native undo. Drop-downs,
+ * sliders and colour pickers have none and keep the focus after a change: there it undoes that change.
+ */
 function useUndoShortcuts(store: ProjectStore) {
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (target?.closest('input:not([type=range], [type=color]), textarea, [contenteditable="true"]')) return;
       const key = e.key.toLowerCase();
       if (key === 'z' && !e.shiftKey) store.undo();
       else if (key === 'y' || (key === 'z' && e.shiftKey)) store.redo();

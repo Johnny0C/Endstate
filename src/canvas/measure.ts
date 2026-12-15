@@ -2,6 +2,7 @@
 // labels) is laid out with these widths. A canvas does not reliably load a web font by itself, so
 // measuring asks for the font, and components re-render when a font has loaded (useFontsVersion).
 import { useEffect, useState } from 'react';
+import { FONT_FAMILIES } from '../drawing/presets';
 import type { FontSpec, TextMeasure } from './render';
 
 let context: CanvasRenderingContext2D | null | undefined;
@@ -28,6 +29,21 @@ export const measureText: TextMeasure = (text, font) => {
   ctx.font = css;
   return (ctx.measureText(text).width / 100) * sizeMm;
 };
+
+/**
+ * Loads every text annotation font (bundled, so this works offline). A text box is as wide as its
+ * text, so its width must be measured with the real font the moment a font is picked.
+ */
+export function preloadTextFonts(): void {
+  if (typeof document === 'undefined' || !document.fonts) return;
+  for (const { family } of FONT_FAMILIES) {
+    for (const bold of [false, true]) {
+      for (const italic of [false, true]) {
+        void document.fonts.load(cssFont({ family, bold, italic, sizePt: 12 })).catch(() => {});
+      }
+    }
+  }
+}
 
 /**
  * A number that goes up each time the document finishes loading fonts. Components that lay out
