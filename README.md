@@ -88,7 +88,7 @@ TypeScript, React and Vite; the planning sheet in HTML at mm scale, and sketches
 | 0 | Feasibility tests | Done |
 | 1 | Requirements, data model, wireframes, symbol code list | Done |
 | 2 | App shell, new-project dialog, main panels | Done |
-| 3 | Drawing surface, tools, undo/redo, layers | Done, waiting for approval |
+| 3 | Drawing surface, tools, undo/redo, layers | Done |
 | 4 | Symbol library, builder and validation | |
 | 5 | Tactical graphics | |
 | 6 | Timeline, phases and tasks | |

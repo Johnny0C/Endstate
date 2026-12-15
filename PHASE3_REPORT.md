@@ -1,6 +1,6 @@
 # Phase 3 report: drawing
 
-NATO Operational Sketch Tool · 2026-12-15 · Status: **done, waiting for owner approval**
+NATO Operational Sketch Tool · 2026-12-15 · Status: **approved by the owner, 2026-12-15**
 
 Written for: the owner, who will decide whether Phase 4 (symbols) can start.
 
