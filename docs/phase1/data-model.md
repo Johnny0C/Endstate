@@ -142,6 +142,7 @@ interface Layer {
   visible: boolean;
   locked: boolean;
   opacity: number;                  // 0..1
+  color?: string;                   // tag in the Layers panel only, never object colours (decision 25)
   objectIds: string[];              // z-order inside the layer, first = bottom
 }
 ```

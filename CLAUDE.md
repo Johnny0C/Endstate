@@ -54,7 +54,16 @@ Read this file first in every session.
   - Stage progress: **3.1 DONE.** `src/canvas/render.ts` (draw order, colours, dashes, arrowheads, text layout; pure), `measure.ts` (canvas text widths with the bundled fonts), `SketchScene.tsx` (the one SVG renderer, used full-size and in frames and the page sketch on the sheet), `src/workspace/useViewport.ts` (wheel zoom at the pointer with a GPU preview and commit; Space/middle-button pan). Open Sans and Arimo bundled (latin + latin-ext). 225 unit tests and 82/82 e2e checks pass.
   - **3.2 DONE.** `src/canvas/geometry.ts` (RDP simplify, 45° snap, drag box), `tools.ts` (the 11 tools, shortcuts, what each stores; pure), `objectOps.ts` (`drawTarget`: active layer or base, refuses hidden/locked; `addObject` recipe), `SketchEditor.tsx` (pointer handling over the full-size page; local preview, one commit per shape), `src/drawing/presets.ts` (colour presets, default style). Tool bar in the left Tools panel. 237 unit tests and 88/88 e2e checks pass.
   - **3.3 DONE.** `src/canvas/selection.ts` (selectable objects, boxes, marquee, move, resize maths per shape, duplicate; pure), `SelectionEditor.tsx` (Select tool overlay: click/Shift-click/marquee/Ctrl+A/Esc, drag-layer move, 8 resize handles, arrows, Ctrl+D, Delete), recipes `addObjects`/`replaceObjects`/`deleteObjects` in `objectOps.ts`. The selection count shows in the Tools panel. 254 unit tests and 100/100 e2e checks pass.
-  - **3.4 DONE.** `src/canvas/styling.ts` (summary of a selection with 'mixed', `applyStyle` per shape, the style for new objects through a sample; pure), `textBox.ts` (snug or fixed-width text background), `TextEditBox.tsx` (typing in place, new and existing text), `src/drawing/StyleFields.tsx` + `ObjectStyle.tsx` (Properties: line/border, fill, arrowheads, text, background). 275 unit tests and 110/110 e2e checks pass. **Next: 3.5** (layers and folders).
+  - **3.4 DONE.** `src/canvas/styling.ts` (summary of a selection with 'mixed', `applyStyle` per shape, the style for new objects through a sample; pure), `textBox.ts` (snug or fixed-width text background), `TextEditBox.tsx` (typing in place, new and existing text), `src/drawing/StyleFields.tsx` + `ObjectStyle.tsx` (Properties: line/border, fill, arrowheads, text, background). 275 unit tests and 110/110 e2e checks pass.
+  - **3.5 DONE.** `src/layers` (`tree.ts` pure tree logic, `ops.ts` recipes, `LayersPanel.tsx`): add, rename, delete (decision 27), duplicate, reorder (drag and drop, keys, buttons), show/hide, lock, transparency, colour tag, active layer, folders, "Move to layer", the 10-layer limit. `Layer.color?` in the schema. 291 unit tests and 128/128 e2e checks pass. **Next: 3.6** (editing in place on the sheet).
+  - Stage 3.5 notes:
+    - The active layer is view state per sketch in `Workspace` (`activeLayers`). It is kept when its layer is deleted, so undo makes it active again; meanwhile new objects go to the base level.
+    - Picking a folder does not change the active layer; the panel always says where new objects go.
+    - Why the active layer refuses drawing is derived in `Workspace` from `drawTarget`, not sent up by the editor.
+    - Selected objects whose layer gets hidden or locked are filtered out of the selection, and come back when it is shown or unlocked.
+    - `data-own-keys` on a panel keeps arrows, Delete and Enter from acting on the selected objects.
+    - Collapsing a folder is stored, so it is an undo step (data model §11).
+    - Drag and drop does not work by touch; the up/down buttons do.
   - Stage 3.4 notes:
     - The style for new objects is set in Properties while a drawing tool is picked. Styling a selection does not change it. Arrowheads for the Arrow tool are kept apart from those for Line and Polyline.
     - A line keeps its stroke and a closed shape keeps a border or a fill; "None" is disabled where it would make something invisible.
@@ -69,7 +78,6 @@ Read this file first in every session.
     - Text resize scales the font by √(sx·sy); text-only selections keep proportions. Line widths never scale.
     - The drag layer relies on CSS px in an SVG `transform` being user units (mm here).
   - Stage 3.2 notes:
-    - The active layer is always `undefined` (base level) until the Layers panel in 3.5; `drawTarget` and the layered path of `addObject` are unit-tested.
     - The style for new objects is fixed (`DEFAULT_STYLE`) until the Properties panel in 3.4.
     - Double-click finishing uses the `dblclick` event: `PointerEvent.detail` is not a click count in Chromium.
     - Text: click places a textarea; Ctrl+Enter or a click elsewhere commits, Esc cancels. Editing existing text is 3.4.

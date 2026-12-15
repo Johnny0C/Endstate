@@ -84,6 +84,8 @@ export const LayerSchema = z.strictObject({
   visible: z.boolean(),
   locked: z.boolean(),
   opacity: z.number().min(0).max(1),
+  /** A tag in the Layers panel to recognise the layer; never changes object colours (decision 25). */
+  color: Color.optional(),
   /** z-order inside the layer, first = bottom */
   objectIds: z.array(EntityId),
 });

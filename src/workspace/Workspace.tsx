@@ -3,14 +3,16 @@
 // sketch opened full-size (#/project/:id/sketch/:sketchId), each with Fit and zoom presets. Both
 // views share one store, so undo history carries across them. A blank canvas always opens on its
 // page sketch. Selection, zoom and panel state are view state: never in the project, never undoable.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../i18n/t';
+import { drawTarget, layerState } from '../canvas/objectOps';
+import { selectableObjects } from '../canvas/selection';
 import { SketchPage } from '../canvas/SketchPage';
 import { toolForKey, type ToolId } from '../canvas/tools';
 import { DEFAULT_STYLE } from '../drawing/presets';
 import { describePaper, pageSizeMm } from '../model/paper';
-import type { Project } from '../model/schema';
+import type { Project, Sketch } from '../model/schema';
 import { saveOnChange, type SaveStatus } from '../project/saveOnChange';
 import { createProjectStore, useProject, type ProjectStore } from '../project/store';
 import { CommitField } from '../shell/CommitField';
@@ -34,12 +36,27 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
   // The drawing tool and the style for new objects: view state, kept while the project is open.
   const [tool, setTool] = useState<ToolId>('select');
   const [style, setStyle] = useState(DEFAULT_STYLE);
-  const [drawMessage, setDrawMessage] = useState<string | undefined>(undefined);
+  // The active layer of each sketch (stage 3.5), by sketch id. Kept when its layer is deleted, so an
+  // undo makes it active again; until then new objects go to the base level.
+  const [activeLayers, setActiveLayers] = useState<Readonly<Record<string, string | undefined>>>({});
+  const activeLayerOf = (s: Sketch) => {
+    const id = activeLayers[s.id];
+    return id !== undefined && layerState(s.layerTree, id) ? id : undefined;
+  };
   // The selected objects in the sketch view (stage 3.3): view state, cleared when the view changes.
-  const [selectedObjects, setSelectedObjects] = useState<string[]>([]);
+  const [selectedRaw, setSelectedObjects] = useState<string[]>([]);
   // Both modes open on the sheet view (for a blank canvas: the page, with its frames on top).
   const viewId = sketchId;
   const viewSketch = viewId === undefined ? undefined : project.sketches.find((s) => s.id === viewId);
+  // Objects that are gone, or whose layer was hidden or locked, are not selected.
+  const selectedObjects = useMemo(() => {
+    if (!viewSketch || selectedRaw.length === 0) return [];
+    const can = new Set(selectableObjects(viewSketch).map((o) => o.id));
+    return selectedRaw.filter((id) => can.has(id));
+  }, [viewSketch, selectedRaw]);
+  // With a drawing tool picked, the Tools panel says why the active layer refuses new objects.
+  const target = viewSketch && tool !== 'select' ? drawTarget(viewSketch, activeLayerOf(viewSketch)) : undefined;
+  const drawMessage = target && 'refused' in target ? t(target.refused) : undefined;
   // Switching views: zoom goes back to Fit; the sketch view selects its sketch, and coming back to
   // the sheet selects the frame (or whole-page sketch) that was open (React's "adjust state when a
   // prop changes" pattern, during render).
@@ -185,10 +202,7 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
         ) : (
           <ToolsPanelBody
             tool={tool}
-            onTool={(next) => {
-              setTool(next);
-              setDrawMessage(undefined);
-            }}
+            onTool={setTool}
             message={drawMessage}
             selectedCount={tool === 'select' ? selectedObjects.length : 0}
           />
@@ -230,10 +244,7 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
               scale={scale}
               tool={tool}
               style={style}
-              // Picking the active layer comes with the Layers panel in stage 3.5; until then new
-              // objects go to the base level (decision 18).
-              activeLayerId={undefined}
-              onMessage={setDrawMessage}
+              activeLayerId={activeLayerOf(viewSketch)}
               onSelect={() => setSelection({ kind: 'sketch', id: viewSketch.id })}
               selectedObjects={selectedObjects}
               onSelectObjects={setSelectedObjects}
@@ -259,6 +270,8 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
           store={store}
           selection={selection}
           onOpen={viewId === undefined ? openSketch : undefined}
+          activeLayerOf={activeLayerOf}
+          onActiveLayer={(id, layerId) => setActiveLayers((a) => ({ ...a, [id]: layerId }))}
           drawing={
             viewSketch && { sketch: viewSketch, tool, style, onStyle: setStyle, selectedIds: selectedObjects }
           }

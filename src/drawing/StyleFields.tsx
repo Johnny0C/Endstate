@@ -370,7 +370,7 @@ function NumberInput({
  * An input that reports each value while it is dragged (the `input` event) and the end of the drag
  * (the browser's own `change` event, which React does not pass on separately).
  */
-function LiveInput({
+export function LiveInput({
   onLive,
   onEnd,
   ...rest

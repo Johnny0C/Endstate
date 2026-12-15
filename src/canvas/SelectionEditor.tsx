@@ -85,6 +85,9 @@ const isEditable = (t: EventTarget | null) =>
 const isPressable = (t: EventTarget | null) =>
   !!(t as HTMLElement | null)?.closest?.('button, a, summary');
 
+/** The Layers panel has its own arrow, Delete and Enter keys (stage 3.5). */
+const hasOwnKeys = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('[data-own-keys]');
+
 export function SelectionEditor(props: Props) {
   const { sketch, store, scale, selected, onSelected, lifted, onLift, editingText, onEditText } = props;
   // Text boxes change when the bundled fonts finish loading: re-render then.
@@ -164,7 +167,7 @@ export function SelectionEditor(props: Props) {
           store.commit(addObjects(sketch.id, copies));
           onSelected(copies.map((o) => o.id));
         }
-      } else if (ctrl) {
+      } else if (ctrl || hasOwnKeys(e.target)) {
         return;
       } else if ((key === 'Delete' || key === 'Backspace') && selIds.length) {
         store.commit(deleteObjects(sketch.id, selIds));

@@ -1021,6 +1021,139 @@ async function suite(kind, port) {
         JSON.stringify(f2),
       );
     }
+
+    // Stage 3.5: layers and folders, in the same sketch.
+    {
+      const layers = page.getByTestId('layers');
+      const btn = (name) => layers.getByRole('button', { name, exact: true });
+      const rowOf = (name) => layers.locator('[data-node-id]').filter({ hasText: name });
+      const g = await fullPaper.boundingBox();
+      const atF = (fx, fy) => ({ x: g.x + g.width * fx, y: g.y + g.height * fy });
+      const sel = async () =>
+        ((await page.getByTestId('selection-editor').getAttribute('data-selected-ids')) || '').split(' ').filter(Boolean);
+      const drawRect = async (fx, fy) => {
+        const a = atF(fx, fy);
+        await page.mouse.move(a.x, a.y);
+        await page.mouse.down();
+        await page.mouse.move(a.x + 30, a.y + 24, { steps: 4 });
+        await page.mouse.up();
+      };
+      const saved = () =>
+        page.waitForFunction(
+          () => document.querySelector('[data-testid="save-status"]')?.textContent === 'Saved in this browser',
+          null,
+          { timeout: 5000 },
+        );
+      const before = await objCount();
+      await btn('+ Layer').click();
+      const layerId = await rowOf('Layer 1').getAttribute('data-node-id');
+      await page.keyboard.press('r');
+      await drawRect(0.03, 0.03);
+      const onLayer = page.locator(`.sketch-page__scene [data-layer-id="${layerId}"] > [data-object-id]`);
+      const made = await onLayer.count();
+      const objectId = made === 1 ? await onLayer.getAttribute('data-object-id') : '';
+      check('a new layer is the active one: a drawn shape lands on it', made === 1 && (await objCount()) === before + 1, `${made}`);
+
+      await btn('Hide "Layer 1"').click();
+      const hiddenCount = await objCount();
+      const hint = await page.getByTestId('tool-hint').textContent();
+      await drawRect(0.5, 0.03);
+      const refused = await objCount();
+      await btn('Show "Layer 1"').click();
+      check(
+        'hiding the active layer takes its objects off the page and refuses drawing, with a message',
+        hiddenCount === before && refused === before && /active layer is hidden/.test(hint) && (await objCount()) === before + 1,
+        `${before}, ${hiddenCount}, ${refused}; ${hint}`,
+      );
+
+      await page.keyboard.press('v');
+      const p = atF(0.03, 0.03);
+      const edge = { x: p.x + 10, y: p.y };
+      await page.mouse.click(edge.x, edge.y);
+      const picked = await sel();
+      await btn('Lock "Layer 1"').click();
+      const whenLocked = await sel();
+      await page.mouse.click(edge.x, edge.y);
+      const clickLocked = await sel();
+      await btn('Unlock "Layer 1"').click();
+      check(
+        'locking a layer drops its objects from the selection, and they cannot be clicked',
+        picked.join() === objectId && whenLocked.length === 0 && !clickLocked.includes(objectId),
+        `${picked.length}, ${whenLocked.length}, ${clickLocked.length}`,
+      );
+
+      await page.mouse.click(edge.x, edge.y);
+      await page.getByTestId('move-to-layer').selectOption({ label: 'Base level' });
+      const movedOff = await onLayer.count();
+      const stillSelected = (await sel()).join() === objectId;
+      await page.getByRole('button', { name: 'Undo', exact: true }).click();
+      check('"Move to layer" moves the selected object; one undo puts it back', movedOff === 0 && stillSelected && (await onLayer.count()) === 1);
+
+      // The keyboard in the list works on the list, not on the selected object.
+      const box0 = await onLayer.first().boundingBox();
+      await rowOf('Layer 1').locator('[data-row-name]').focus();
+      await page.keyboard.press('ArrowDown');
+      const box1 = await onLayer.first().boundingBox();
+      const onBase = await page.evaluate(() => document.activeElement?.getAttribute('data-row-name'));
+      check('arrow keys in the layer list move the focus, not the selected object', box0.y === box1.y && onBase === 'base', `${onBase}`);
+
+      await btn('+ Folder').click();
+      await btn('Rename').click();
+      await page.keyboard.press('Control+a');
+      await page.keyboard.type('Eigen troepen');
+      await page.keyboard.press('Enter');
+      // Drag the layer onto the middle of the folder row.
+      const from = await rowOf('Layer 1').locator('[data-row-name]').boundingBox();
+      const to = await rowOf('Eigen troepen').boundingBox();
+      await page.mouse.move(from.x + 30, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(from.x + 34, from.y + from.height / 2 - 4, { steps: 3 });
+      await page.mouse.move(to.x + 60, to.y + to.height / 2, { steps: 6 });
+      await page.mouse.up();
+      const inFolder = await rowOf('Layer 1').getAttribute('data-depth');
+      check('a layer is dragged into a folder', inFolder === '1', `depth ${inFolder}`);
+
+      await rowOf('Layer 1').locator('[data-row-name]').click();
+      await btn('Colour tag: Blue').click();
+      for (let i = 0; i < 9; i++) await btn('+ Layer').click();
+      const noMessage = (await page.getByTestId('layer-limit').count()) === 0;
+      await btn('+ Layer').click();
+      const limitText = await page.getByTestId('layer-limit').textContent();
+      const countText = await page.getByTestId('layer-count').textContent();
+      check(
+        'the 11th layer is refused with a message',
+        noMessage && /maximum of 10 layers/.test(limitText) && countText === '10 of 10 layers',
+        `${countText}`,
+      );
+      if (process.env.E2E_SHOTS && kind === 'vite') {
+        fs.mkdirSync(path.join(repo, 'out'), { recursive: true });
+        await layers.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: path.join(repo, 'out/layers.png') });
+      }
+
+      await rowOf('Eigen troepen').locator('[data-row-name]').click();
+      await btn('Delete').click();
+      const body = await page.locator('dialog[open]').textContent();
+      await page.locator('dialog[open]').getByRole('button', { name: 'Delete' }).click();
+      const gone = (await objCount()) === before && (await layers.locator('[data-node-id]').count()) === 0;
+      await page.keyboard.press('Control+z');
+      check(
+        'deleting a folder asks first, says how much is in it, and deletes it all; one undo brings it back',
+        /layers: 10, objects: 1\./.test(body) && gone && (await objCount()) === before + 1,
+        body,
+      );
+
+      await saved();
+      await page.reload();
+      await page.waitForSelector(`.sketch-page__scene [data-object-id="${objectId}"]`, { timeout: 8000 });
+      check(
+        'layers, folder and colour tag survive a reload',
+        (await page.getByTestId('layer-count').textContent()) === '10 of 10 layers' &&
+          (await rowOf('Layer 1').first().locator('[data-testid="layer-tag"]').count()) === 1 &&
+          (await layers.locator(`[data-node-id="${layerId}"] [data-color="#0070C0"]`).count()) === 1 &&
+          (await onLayer.count()) === 1,
+      );
+    }
     await page.getByTestId('back-to-sheet').click();
     await page.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
 

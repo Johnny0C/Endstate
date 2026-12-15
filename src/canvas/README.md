@@ -59,6 +59,5 @@ metric-compatible stand-in), regular, bold and both italics, bundled through `@f
 The selection is view state in the workspace (never stored, never undoable), cleared when the
 view changes; ids that are gone or no longer selectable are dropped.
 
-Not yet: layers
-(3.5), editing in place on the sheet (3.6). Text position uses a typical ascent (0.8 em) and must be
+Not yet: editing in place on the sheet (3.6). Text position uses a typical ascent (0.8 em) and must be
 checked against the PDF in Phase 8.

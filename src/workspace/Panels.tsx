@@ -22,7 +22,7 @@ import {
 import type { Selection } from '../sheet/SheetView';
 import { ObjectStyle, type DrawingPanel } from '../drawing/ObjectStyle';
 import { TOOLS, type ToolId } from '../canvas/tools';
-import { countLayers, MAX_LAYERS_PER_SKETCH } from '../model/integrity';
+import { LayersPanel } from '../layers/LayersPanel';
 import { CUSTOM_MAX_MM, pageSizeMm } from '../model/paper';
 
 export type PanelSide = 'left' | 'right' | 'bottom';
@@ -323,6 +323,8 @@ export function RightPanelBody({
   selection,
   onOpen,
   drawing,
+  activeLayerOf,
+  onActiveLayer,
 }: {
   project: Project;
   store: ProjectStore;
@@ -331,6 +333,9 @@ export function RightPanelBody({
   drawing?: DrawingPanel | undefined;
   /** Opens a sketch full-size; left out when a sketch is already open. */
   onOpen?: ((sketchId: string) => void) | undefined;
+  /** The layer new objects in a sketch go to; undefined = the base level. View state, per sketch. */
+  activeLayerOf: (sketch: Sketch) => string | undefined;
+  onActiveLayer: (sketchId: string, layerId: string | undefined) => void;
 }) {
   const sketch = sketchOfSelection(project, selection);
   const properties = <Properties project={project} store={store} selection={selection} onOpen={onOpen} />;
@@ -347,18 +352,16 @@ export function RightPanelBody({
       </Section>
       <Section title={t('panel.layers')} testId="layers">
         {sketch ? (
-          <>
-            <p className="panel-line">
-              <strong>{sketch.name}</strong>
-            </p>
-            <p className="panel-line" data-testid="layer-count">
-              {t('panel.layers.count', { n: countLayers(sketch.layerTree), max: MAX_LAYERS_PER_SKETCH })}
-            </p>
-            <p className="panel-line">
-              {t('panel.layers.base', { n: sketch.objects.filter((o) => o.layerId === undefined).length })}
-            </p>
-            <Later text={t('panel.layers.addLater')} />
-          </>
+          <LayersPanel
+            key={sketch.id}
+            sketch={sketch}
+            store={store}
+            activeLayerId={activeLayerOf(sketch)}
+            onActiveLayer={(id) => onActiveLayer(sketch.id, id)}
+            selectedIds={
+              drawing?.sketch.id === sketch.id && drawing.tool === 'select' ? drawing.selectedIds : []
+            }
+          />
         ) : (
           <p className="panel-note">{t('panel.layers.none')}</p>
         )}

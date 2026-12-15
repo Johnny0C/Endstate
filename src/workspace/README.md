@@ -19,8 +19,7 @@ The project screen around the sheet (wireframe screen 1) or around one sketch op
   sketch" (with confirmation) on a planning sheet; Phases, Tasks and the
   Symbol library name the phase that builds them), right (Properties of the selection: block size
   and label renames, sketch name and size, frame position and size in mm with the clipped warning,
-  Open full-size; Layers: "n of 10" and the
-  base-level object count; Symbol details: Phase 4), bottom (Timeline editor: Phase 6).
+  Open full-size; Layers: `src/layers/`; Symbol details: Phase 4), bottom (Timeline editor: Phase 6).
   In a sketch view the left panel is Tools (Phase 3) and Symbol library (Phase 4), and Properties
   shows the style of the selected objects, or of new objects while a drawing tool is picked
   (`src/drawing/ObjectStyle.tsx`, `StyleFields.tsx`; presets and defaults in `presets.ts`).

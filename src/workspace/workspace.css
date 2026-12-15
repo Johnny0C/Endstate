@@ -799,3 +799,120 @@
 .style-btn--underline {
   text-decoration: underline;
 }
+
+/* ---- Layers panel (stage 3.5) ---- */
+.layers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.layers > .panel-line,
+.layers > .panel-note {
+  margin: 0;
+}
+.layers__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.layers__picked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.layers__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+/* The drop marks are shadows, so a row does not change height during a drag. */
+.layer-row {
+  display: flex;
+  align-items: center;
+  min-height: 26px;
+  border-left: 2px solid transparent;
+}
+.layer-row--picked {
+  background: var(--color-surface-hover);
+}
+.layer-row--active {
+  border-left-color: var(--color-accent);
+}
+.layer-row--base {
+  border-top: 1px solid var(--color-border);
+}
+.layer-row--dim .layer-row__text {
+  color: var(--color-text-faint);
+}
+.layer-row--dragged {
+  opacity: 0.5;
+}
+.layer-row--drop-before {
+  box-shadow: inset 0 2px 0 var(--color-accent);
+}
+.layer-row--drop-after {
+  box-shadow: inset 0 -2px 0 var(--color-accent);
+}
+.layer-row--drop-inside {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+.layer-row__tag {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin: 0 6px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 2px;
+}
+.layer-row__tag--none {
+  border-style: dashed;
+}
+.layer-row__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 24px;
+  padding: 0;
+  color: var(--color-text-muted);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.layer-row__icon:hover {
+  color: var(--color-text);
+}
+.layer-row__icon--on {
+  color: var(--color-warning);
+}
+.layer-row__icon--off {
+  color: var(--color-text-faint);
+}
+.layer-row__name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  color: var(--color-text);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.layer-row__name > svg {
+  flex: none;
+  color: var(--color-text-muted);
+}
+.layer-row__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

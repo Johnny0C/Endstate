@@ -40,7 +40,16 @@ function Right({
   onOpen?: (id: string) => void;
 }) {
   const project = useProject(store);
-  return <RightPanelBody project={project} store={store} selection={selection} onOpen={onOpen} />;
+  return (
+    <RightPanelBody
+      project={project}
+      store={store}
+      selection={selection}
+      onOpen={onOpen}
+      activeLayerOf={() => undefined}
+      onActiveLayer={vi.fn()}
+    />
+  );
 }
 const a4 = { kind: 'iso', size: 'A4', orientation: 'portrait' } as const;
 
@@ -179,7 +188,7 @@ describe('properties', () => {
     const sketch = store.getState().sketches[0]!;
     render(<Right store={store} selection={{ kind: 'sketch', id: sketch.id }} />);
     expect(screen.getByTestId('layer-count').textContent).toBe('2 of 10 layers');
-    expect(screen.getByText('Base level (not a layer): 2 objects')).toBeTruthy();
+    expect(screen.getByTestId('base-row').textContent).toBe('Base level2 objects');
   });
 });
 

@@ -11,6 +11,7 @@ Modules are added as the phases need them (`docs/phase2/plan.md`).
 | `project/` | Project factory, undo/redo store, saving, start screen, loading a project |
 | `sheet/` | Sheet layout engine (mm), frame geometry, sheet edits as store recipes, the sheet view (blocks, labels, dividers, frames, whole-page sketch) |
 | `canvas/` | A sketch opened full-size (its page; drawing comes in Phase 3) |
+| `layers/` | Layers and folders of a sketch: tree logic, store recipes, the Layers panel |
 | `workspace/` | The project workspace: top-bar controls, breadcrumb, panels, zoom, selection, sheet/sketch views |
 | `storage/` | IndexedDB (Dexie): save, load, list, delete |
 | `templates/` | Built-in sheet templates (the planning sheet JSON and the blank canvas) |

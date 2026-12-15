@@ -44,11 +44,9 @@ interface Props {
   activeLayerId: string | undefined;
   /** CSS px per mm. */
   scale: number;
-  /** Shows a refusal (or clears it with undefined). */
-  onMessage: (message: string | undefined) => void;
 }
 
-export function SketchEditor({ sketch, store, tool, style, activeLayerId, scale, onMessage }: Props) {
+export function SketchEditor({ sketch, store, tool, style, activeLayerId, scale }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   // The draft lives in a ref for the event handlers (which may run several times between renders)
   // and is copied into state to be drawn.
@@ -67,22 +65,18 @@ export function SketchEditor({ sketch, store, tool, style, activeLayerId, scale,
     return { p: { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k }, mmPerPx: k };
   };
 
-  /** Where a new object goes, or null (with a message) when the active layer refuses drawing. */
+  /** Where a new object goes, or null when the active layer refuses drawing (the Tools panel says why). */
   const target = (): { layerId: string | undefined } | null => {
     const tgt = drawTarget(sketch, activeLayerId);
-    if ('refused' in tgt) {
-      onMessage(t(tgt.refused));
-      return null;
-    }
-    onMessage(undefined);
-    return tgt;
+    return 'refused' in tgt ? null : tgt;
   };
 
   const finish = (shape: NewShape | null) => {
-    setDraft(null);
-    if (!shape) return;
     const tgt = target();
-    if (tgt) store.commit(addObject(sketch.id, toObject(shape, tgt.layerId)));
+    // The layer was hidden or locked halfway: keep the shape in progress until it can be placed.
+    if (shape && !tgt) return;
+    setDraft(null);
+    if (shape && tgt) store.commit(addObject(sketch.id, toObject(shape, tgt.layerId)));
   };
 
   const finishPoints = () => {
@@ -105,11 +99,11 @@ export function SketchEditor({ sketch, store, tool, style, activeLayerId, scale,
       if (e.key === 'Escape') {
         setDraft(null);
       } else if (e.key === 'Enter' && d.kind === 'points') {
-        const shape = pointsShape(tool, d.points, style);
-        setDraft(null);
-        if (shape) {
-          const tgt = drawTarget(sketch, activeLayerId);
-          if (!('refused' in tgt)) store.commit(addObject(sketch.id, toObject(shape, tgt.layerId)));
+        const tgt = drawTarget(sketch, activeLayerId);
+        if (!('refused' in tgt)) {
+          const shape = pointsShape(tool, d.points, style);
+          setDraft(null);
+          if (shape) store.commit(addObject(sketch.id, toObject(shape, tgt.layerId)));
         }
       } else if (e.key === 'Backspace' && d.kind === 'points') {
         const points = d.points.slice(0, -1);

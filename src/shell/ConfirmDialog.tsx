@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 
 interface Props {
   open: boolean;
@@ -24,6 +24,7 @@ export function ConfirmDialog({
   onCancel,
 }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId(); // Several of these dialogs can be on one page.
 
   useEffect(() => {
     const d = ref.current;
@@ -33,9 +34,9 @@ export function ConfirmDialog({
   }, [open]);
 
   return (
-    <dialog ref={ref} className="dialog dialog--small" aria-labelledby="confirm-title" onClose={onCancel}>
+    <dialog ref={ref} className="dialog dialog--small" aria-labelledby={titleId} onClose={onCancel}>
       <div className="dialog__header">
-        <h2 id="confirm-title" className="dialog__title">
+        <h2 id={titleId} className="dialog__title">
           {title}
         </h2>
       </div>

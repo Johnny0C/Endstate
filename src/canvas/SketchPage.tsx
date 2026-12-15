@@ -24,7 +24,6 @@ interface Props {
   tool: ToolId;
   style: DrawStyle;
   activeLayerId: string | undefined;
-  onMessage: (message: string | undefined) => void;
   onSelect: () => void;
   /** The selected objects (view state, kept by the workspace). */
   selectedObjects: readonly string[];
@@ -32,7 +31,7 @@ interface Props {
 }
 
 export function SketchPage(props: Props) {
-  const { sketch, store, scale, tool, style, activeLayerId, onMessage, onSelect } = props;
+  const { sketch, store, scale, tool, style, activeLayerId, onSelect } = props;
   const { widthMm: w, heightMm: h } = sketch;
   // The objects being dragged (the drag layer, plan choice 3).
   const [lifted, setLifted] = useState<ReadonlySet<string> | undefined>(undefined);
@@ -93,7 +92,6 @@ export function SketchPage(props: Props) {
           style={style}
           activeLayerId={activeLayerId}
           scale={scale}
-          onMessage={onMessage}
         />
       )}
       {editing?.shape === 'text' && (
