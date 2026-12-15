@@ -1,0 +1,70 @@
+// The review page (decision 28): npm run compare, then open the address it prints.
+// Runs on this computer only (127.0.0.1). Each verdict is saved at once in
+// data/app6e-v1/drawing-review.json: codes and verdicts, none of the standard's content.
+// `--build` compares the drawings again first, e.g. after a library update.
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build, out } from './build.mjs';
+import { saveVerdict, VERDICTS } from './review.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '../..');
+const reviewFile = path.join(root, 'data/app6e-v1/drawing-review.json');
+const PORT = Number(process.env.PORT ?? 8770);
+
+if (!fs.existsSync(path.join(out, 'icons.json'))) {
+  console.error(
+    'The pictures of the standard are missing. First run:\n' +
+      'tools/app6_oracle/.venv/Scripts/python tools/app6_compare/extract_icons.py reference/APP-06_EdE_V1.pdf',
+  );
+  process.exit(1);
+}
+if (process.argv.includes('--build') || !fs.existsSync(path.join(out, 'data.json'))) {
+  console.log('Comparing the drawings (about two minutes)...');
+  await build();
+}
+const items = JSON.parse(fs.readFileSync(path.join(out, 'data.json'), 'utf8'));
+const keys = new Set(items.map((i) => i.key));
+const readReview = () => JSON.parse(fs.readFileSync(reviewFile, 'utf8'));
+
+const server = http.createServer((req, res) => {
+  const send = (status, type, body) => {
+    res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' });
+    res.end(body);
+  };
+  const url = new URL(req.url, 'http://localhost').pathname;
+  // Only this page may write, and only from this computer (no other site, no rebinding).
+  const host = `127.0.0.1:${PORT}`;
+  if (req.headers.host !== host) return send(403, 'text/plain', 'Forbidden');
+  if (req.method === 'POST' && url === '/verdict') {
+    if (req.headers.origin !== `http://${host}`) return send(403, 'text/plain', 'Forbidden');
+    let body = '';
+    req.on('data', (d) => {
+      body += d;
+      if (body.length > 1000) req.destroy();
+    });
+    req.on('end', () => {
+      try {
+        const { key, verdict } = JSON.parse(body);
+        if (!keys.has(key) || !(verdict === null || VERDICTS.includes(verdict))) throw new Error('unknown value');
+        saveVerdict(reviewFile, key, verdict);
+        send(200, 'application/json', '{}');
+      } catch (e) {
+        send(400, 'text/plain', String(e));
+      }
+    });
+    return;
+  }
+  const icon = /^\/icons\/(\d{2}-\d{6}-\d\.png)$/.exec(url);
+  if (url === '/') return send(200, 'text/html; charset=utf-8', fs.readFileSync(path.join(here, 'review.html')));
+  if (url === '/data.json') {
+    return send(200, 'application/json', JSON.stringify({ items, verdicts: readReview().codes }));
+  }
+  if (icon && fs.existsSync(path.join(out, 'icons', icon[1]))) {
+    return send(200, 'image/png', fs.readFileSync(path.join(out, 'icons', icon[1])));
+  }
+  send(404, 'text/plain', 'Not found');
+});
+server.listen(PORT, '127.0.0.1', () => console.log(`Open http://127.0.0.1:${PORT} (Ctrl+C stops it)`));

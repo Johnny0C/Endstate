@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { checkReview, withVerdict } from '../drawing.mjs';
 
 const read = (rel) => fs.readFileSync(new URL('../../../' + rel, import.meta.url), 'utf8');
 const oracle = JSON.parse(read('tools/app6_oracle/out/oracle.json'));
@@ -77,6 +78,32 @@ test('a library name difference is drawn only when reviewed as wording', () => {
   const reviewed = new Set(Object.keys(review));
   for (const e of entities.filter((x) => x.render.reason === 'name-differs' || x.render.reason === 'not-in-mil-sym-ts')) {
     assert.ok(reviewed.has(`${e.ss}:${e.code}`), `unreviewed ${e.ss}:${e.code}`);
+  }
+});
+
+test('verdicts on drawings: different gives the placeholder, same marks it as checked', () => {
+  const drawn = { engine: 'milsymbol' };
+  assert.deepEqual(withVerdict(drawn, 'different'), { engine: 'placeholder', reason: 'drawing-differs' });
+  assert.deepEqual(withVerdict(drawn, 'same'), { engine: 'milsymbol', checked: true });
+  for (const v of ['unsure', undefined]) assert.deepEqual(withVerdict(drawn, v), drawn);
+  // A code that is a placeholder for another reason is never released by a verdict.
+  const placeholder = { engine: 'placeholder', reason: 'name-differs' };
+  for (const v of ['same', 'different']) assert.deepEqual(withVerdict(placeholder, v), placeholder);
+
+  const file = (codes, library = 'm 1') => ({ library, codes });
+  const known = new Set(['10:121100']);
+  assert.doesNotThrow(() => checkReview(file({ '10:121100': 'same' }), 'm 1', known));
+  assert.throws(() => checkReview(file({}, 'm 0'), 'm 1', known), /compare again/);
+  assert.throws(() => checkReview(file({ '10:999999': 'same' }), 'm 1', known), /unknown code/);
+  assert.throws(() => checkReview(file({ '10:121100': 'ok' }), 'm 1', known), /Unknown verdict/);
+});
+
+test('the committed code list follows the committed verdicts', () => {
+  const { codes } = JSON.parse(read('data/app6e-v1/drawing-review.json'));
+  for (const e of entities) {
+    const verdict = codes[`${e.ss}:${e.code}`];
+    assert.equal(e.render.reason === 'drawing-differs', verdict === 'different', `${e.ss}:${e.code}`);
+    assert.equal(e.render.checked === true, verdict === 'same' && e.render.engine === 'milsymbol', `${e.ss}:${e.code}`);
   }
 });
 

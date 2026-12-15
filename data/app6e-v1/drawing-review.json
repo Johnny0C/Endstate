@@ -1,0 +1,5 @@
+{
+ "about": "Verdicts on our drawings, compared with the pictures in APP-6(E) Ver 1 (npm run compare). 'same' = checked; 'different' = the neutral placeholder is used instead (CLAUDE.md decisions 12 and 28); 'unsure' and codes not listed = not yet checked. Apply with: npm run codelist.",
+ "library": "milsymbol 3.0.6",
+ "codes": {}
+}

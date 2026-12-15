@@ -1,0 +1,23 @@
+# app6_compare
+
+Compares the app's symbol drawings with the pictures in the standard, so a person can judge them
+(decision 28). For use on this computer only: the pictures go to `out/`, which is git-ignored, and are
+never committed or shipped.
+
+1. Once, cut the pictures out of the PDF (a few minutes):
+   `tools/app6_oracle/.venv/Scripts/python tools/app6_compare/extract_icons.py reference/APP-06_EdE_V1.pdf`
+2. `npm run compare`, then open http://127.0.0.1:8770. The first time it compares all drawings (about
+   two minutes); `npm run compare -- --build` does that again, e.g. after a library update.
+3. Judge the pairs under "To check": same, different or unsure. Each choice is saved at once in
+   `data/app6e-v1/drawing-review.json`. You can stop and go on later.
+4. `npm run codelist` applies the verdicts: "different" becomes the placeholder, "same" is marked as
+   checked. Then run the tests and commit.
+
+The score only sorts. For land symbols it compares the shape of the icon, scaled to the same size; the
+card says when size or place differ. For control measures it looks for our drawing inside the
+standard's template or example, so extra lines in ours raise it, but missing parts and wrong colours
+may not. Flagged: from 25 (land) or 10 (control measures). The sample is 40 of the rest, always the same
+ones; if several of those are wrong, the limits are too high.
+
+Not compared: sector modifiers, frames, echelons and other amplifiers, text fields, and symbols that are
+already placeholders.

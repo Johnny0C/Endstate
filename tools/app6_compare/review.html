@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width" />
+<title>Symbol drawing review</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0f1418; color: #e5eaee; font: 15px/1.45 Roboto, "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; z-index: 1; background: #171e24; border-bottom: 1px solid #2c363e; padding: 12px 20px; }
+  h1 { font-size: 17px; margin: 0 0 4px; }
+  header p { margin: 0 0 10px; color: #a9b5be; max-width: 100ch; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button { font: inherit; color: inherit; background: #212b33; border: 1px solid #3a4751; border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+  button:focus-visible { outline: 2px solid #8fd3a8; outline-offset: 2px; }
+  button[aria-pressed="true"] { background: #2f6b47; border-color: #8fd3a8; color: #fff; }
+  button.different[aria-pressed="true"] { background: #8a2f2f; border-color: #f0a0a0; }
+  button.unsure[aria-pressed="true"] { background: #7a5a16; border-color: #eccb7c; }
+  main { padding: 16px 20px 60px; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); }
+  article { background: #171e24; border: 1px solid #2c363e; border-radius: 6px; padding: 12px; display: grid; gap: 8px; align-content: start; }
+  article.current { border-color: #8fd3a8; box-shadow: 0 0 0 1px #8fd3a8; }
+  h2 { font-size: 15px; margin: 0; }
+  .meta, figcaption { color: #a9b5be; font-size: 13px; }
+  .pair { display: flex; gap: 8px; }
+  figure { margin: 0; flex: 1; min-width: 0; }
+  figure div { background: #fff; height: 150px; display: grid; place-items: center; border-radius: 3px; overflow: hidden; }
+  figure img, figure svg { width: 94%; height: 140px; object-fit: contain; }
+  .none { color: #555; font-size: 13px; padding: 8px; text-align: center; }
+  .verdict { display: flex; gap: 8px; }
+  #error { color: #f0a0a0; }
+</style>
+<header>
+  <h1>Symbol drawing review</h1>
+  <p>
+    Left: the standard. Right: our drawing. The standard prints land icons in a blue octagon without a frame; ours has the
+    friendly frame. Judge the icon’s shape and parts; a difference in size only is still the same symbol. On control measures, ignore the standard’s letters and arrows.
+    Keys for the outlined card: 1 same, 2 different, 3 unsure, arrows to move. Each choice is saved at once.
+  </p>
+  <nav id="filters"></nav>
+  <p id="error" role="alert"></p>
+</header>
+<main id="cards"></main>
+<script>
+  const SAMPLE = 40;
+  // Lower for control measures: one extra line moves their score very little.
+  const FLAG = { octagon: 0.25, search: 0.1 };
+  const VERDICTS = ['same', 'different', 'unsure'];
+  let items, verdicts, filter = 'check', shown = [], current = 0;
+
+  // A fixed pseudo-random order, so the sample is the same on every visit.
+  const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+
+  const filters = {
+    check: ['To check', (i) => i.flagged || i.sample],
+    flagged: ['Flagged as different', (i) => i.flagged],
+    sample: ['Sample of the rest', (i) => i.sample],
+    none: ['No picture found', (i) => i.difference === null],
+    unsure: ['Unsure', (i) => verdicts[i.key] === 'unsure'],
+    different: ['Judged different', (i) => verdicts[i.key] === 'different'],
+    all: ['All', () => true],
+  };
+  const el = (tag, props = {}, ...children) => {
+    const e = Object.assign(document.createElement(tag), props);
+    e.append(...children);
+    return e;
+  };
+
+  function drawFilters() {
+    document.getElementById('filters').replaceChildren(
+      ...Object.entries(filters).map(([id, [label, test]]) => {
+        const group = items.filter(test);
+        const done = group.filter((i) => verdicts[i.key]).length;
+        const b = el('button', { type: 'button', textContent: `${label}: ${done} of ${group.length} done` });
+        b.setAttribute('aria-pressed', String(id === filter));
+        b.onclick = () => { filter = id; current = 0; draw(); scrollTo(0, 0); };
+        return b;
+      }),
+    );
+  }
+  function paint(card, item) {
+    for (const b of card.querySelectorAll('.verdict button')) {
+      b.setAttribute('aria-pressed', String(verdicts[item.key] === b.dataset.verdict));
+    }
+  }
+  async function judge(index, verdict) {
+    const item = shown[index];
+    const next = verdicts[item.key] === verdict ? null : verdict;
+    const error = document.getElementById('error');
+    try {
+      const r = await fetch('/verdict', { method: 'POST', body: JSON.stringify({ key: item.key, verdict: next }) });
+      if (!r.ok) throw new Error(await r.text());
+      error.textContent = '';
+    } catch (e) {
+      error.textContent = `Not saved (${e.message}). Is "npm run compare" still running?`;
+      return;
+    }
+    if (next) verdicts[item.key] = next; else delete verdicts[item.key];
+    paint(document.getElementById('cards').children[index], item);
+    drawFilters();
+    if (next) select(index + 1);
+  }
+  function select(index) {
+    const cards = document.getElementById('cards').children;
+    if (!cards[index]) return;
+    cards[current]?.classList.remove('current');
+    current = index;
+    cards[index].classList.add('current');
+    const box = cards[index].getBoundingClientRect();
+    const top = document.querySelector('header').offsetHeight;
+    if (box.top < top + 10 || box.bottom > innerHeight) scrollBy(0, box.top - top - 16);
+  }
+  function card(item, index) {
+    const standard = item.files.length
+      ? item.files.map((f) => el('figure', {}, el('div', {}, el('img', { src: `icons/${f}`, alt: `The standard: ${item.name}`, loading: 'lazy' }))))
+      : [el('figure', {}, el('div', {}, el('span', { className: 'none', textContent: 'No picture found. Look the code up in the standard.' })))];
+    standard[0].append(el('figcaption', { textContent: 'Standard' }));
+    const ours = el('div');
+    // Our own drawing, escaped by React when it was made.
+    ours.innerHTML = `<svg viewBox="${item.viewBox}" role="img" aria-label="Our drawing">${item.svg}</svg>`;
+    const buttons = VERDICTS.map((v) => {
+      const b = el('button', { type: 'button', className: v, textContent: v[0].toUpperCase() + v.slice(1) });
+      b.dataset.verdict = v;
+      b.onclick = () => { select(index); judge(index, v); };
+      return b;
+    });
+    const c = el('article', {},
+      el('h2', { textContent: item.name }),
+      el('div', { className: 'meta', textContent:
+        `${item.set} ${item.code} · ${item.setName} · ` +
+        (item.page ? `picture on p. ${item.page}` : `code on p. ${item.annexPage}`) +
+        (item.difference === null ? '' : ` · difference ${Math.round(item.difference * 100)}`) +
+        (item.size && Math.abs(item.size - 1) > 0.15 ? ` · our icon is ${Math.round(item.size * 100)}% of the standard’s size` : '') +
+        (item.shift > 0.1 ? ' · placed differently' : '') }),
+      el('div', { className: 'pair' }, ...standard, el('figure', {}, ours, el('figcaption', { textContent: 'Ours' }))),
+      el('div', { className: 'verdict' }, ...buttons));
+    paint(c, item);
+    return c;
+  }
+  function draw() {
+    drawFilters();
+    shown = items.filter(filters[filter][1]);
+    document.getElementById('cards').replaceChildren(...shown.map(card));
+    if (shown.length) select(0);
+  }
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if ('123'.includes(e.key) && shown.length) judge(current, VERDICTS[Number(e.key) - 1]);
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') select(current + 1);
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') select(current - 1);
+    else return;
+    e.preventDefault();
+  });
+  (async () => {
+    ({ items, verdicts } = await (await fetch('/data.json')).json());
+    for (const i of items) i.flagged = i.difference !== null && i.difference >= FLAG[i.method];
+    const rest = items.filter((i) => !i.flagged && i.difference !== null).sort((a, b) => hash(a.key) - hash(b.key));
+    for (const i of rest.slice(0, SAMPLE)) i.sample = true;
+    items.sort((a, b) => (b.difference ?? -1) - (a.difference ?? -1));
+    draw();
+  })();
+</script>
+</html>

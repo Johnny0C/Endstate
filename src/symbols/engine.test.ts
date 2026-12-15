@@ -35,8 +35,6 @@ describe('every code', () => {
       return d.state !== expected || d.issues.length > 0 || (d.state === 'drawn' && d.parts.length === 0);
     });
     expect(wrong.map(({ set, e }) => `${set}:${e.code}`)).toEqual([]);
-    const placeholders = placeable().filter(({ e }) => e.render.engine !== 'milsymbol');
-    expect(placeholders).toHaveLength(29);
   });
 
   it('draws more than the empty frame for each code with a drawing', () => {

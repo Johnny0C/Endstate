@@ -10,6 +10,8 @@ export interface RenderInfo {
   engine: 'milsymbol' | 'mil-sym-ts' | 'placeholder' | 'none';
   reason?: string;
   libraryName?: string | null;
+  /** A person compared the drawing with the standard's picture; missing = not yet checked. */
+  checked?: true;
 }
 
 export interface Entity {

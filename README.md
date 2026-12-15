@@ -75,6 +75,7 @@ npm run package       # builds out/nato-sketch-tool-<version>.zip (app/ + start.
 | `docs/phase4/` | Plan, and which APP-6(E) rules the app enforces (`validation-rules.md`) |
 | `docs/phase1/` | Data model, planning-sheet template, wireframes (`wireframes/index.html`), symbol coverage |
 | `data/app6e-v1/` | Generated APP-6(E) Ver 1 code list and name review |
+| `tools/app6_compare/` | Review of our symbol drawings against the standard's pictures, on your own computer (`npm run compare`) |
 | `spikes/` | Phase 0 feasibility tests (symbols, PDF export, offline, performance) |
 | `tools/` | Scripts that extract the code tables from the standard and generate the code list |
 

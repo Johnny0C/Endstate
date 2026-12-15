@@ -27,6 +27,7 @@ Source: APP-6 Edition E Version 1 (SHA-256 `74D11BB630C2A76F003F95E7D023AB49D163
 | milsymbol-no-icon | milsymbol 3.0.6 accepts the code but draws no icon | 0 |
 | not-in-mil-sym-ts | Not in mil-sym-ts 2.11.1: the libraries follow later revisions and may not mean the Ver 1 symbol | 5 |
 | name-differs | The library name for this code differs from Ver 1, so it may draw a different symbol | 13 |
+| drawing-differs | Compared with the picture in the standard: the library draws a different symbol | 0 |
 | geometry-unknown | No library gives the geometry (point, line or area) for this code | 2 |
 | no-line-renderer | mil-sym-ts 2.11.1 does not draw this line or area | 0 |
 
