@@ -7,6 +7,24 @@ export const dist = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
 export const round2 = (n: number) => Math.round(n * 100) / 100;
 export const roundPoint = (p: Point): Point => ({ x: round2(p.x), y: round2(p.y) });
 
+/**
+ * A screen point as a point in a sketch's own mm (unrounded), from where the sketch is on screen.
+ * `mmPerPx` is how many mm one screen pixel is. Works full-size and in a frame on the sheet, at any
+ * zoom, and also outside the sketch's edges.
+ */
+export function screenToSketch(
+  client: { clientX: number; clientY: number },
+  screen: { left: number; top: number; width: number; height: number },
+  size: { widthMm: number; heightMm: number },
+): { p: Point; mmPerPx: number } {
+  const kx = size.widthMm / screen.width;
+  const ky = size.heightMm / screen.height;
+  return {
+    p: { x: (client.clientX - screen.left) * kx, y: (client.clientY - screen.top) * ky },
+    mmPerPx: kx,
+  };
+}
+
 /** Distance from p to the segment a–b. */
 function segmentDistance(p: Point, a: Point, b: Point): number {
   const dx = b.x - a.x;

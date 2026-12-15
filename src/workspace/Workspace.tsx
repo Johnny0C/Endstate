@@ -2,13 +2,16 @@
 // in the top bar, collapsible left/right/bottom panels, and in the middle either the sheet or one
 // sketch opened full-size (#/project/:id/sketch/:sketchId), each with Fit and zoom presets. Both
 // views share one store, so undo history carries across them. A blank canvas always opens on its
-// page sketch. Selection, zoom and panel state are view state: never in the project, never undoable.
+// page sketch. One sketch can also be edited in place on the sheet (decision 24): "the sketch being
+// edited" is the one opened full-size, or that one. Selection, zoom and panel state are view state: never in the project, never undoable.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../i18n/t';
 import { drawTarget, layerState } from '../canvas/objectOps';
 import { selectableObjects } from '../canvas/selection';
+import type { EditorState } from '../canvas/SketchCanvas';
 import { SketchPage } from '../canvas/SketchPage';
+import { finishSketchTyping } from '../canvas/TextEditBox';
 import { toolForKey, type ToolId } from '../canvas/tools';
 import { DEFAULT_STYLE } from '../drawing/presets';
 import { describePaper, pageSizeMm } from '../model/paper';
@@ -22,7 +25,15 @@ import { setTitle } from '../sheet/ops';
 import { SheetView, type Selection } from '../sheet/SheetView';
 import { getDb } from '../storage/db';
 import { saveProject } from '../storage/projects';
-import { LeftPanelBody, Panel, RightPanelBody, ToolsPanelBody, type PanelSide } from './Panels';
+import {
+  LeftPanelBody,
+  Panel,
+  RightPanelBody,
+  sketchOfSelection,
+  ToolsPanelBody,
+  ToolsSection,
+  type PanelSide,
+} from './Panels';
 import { ProjectMenu } from './ProjectMenu';
 import { useViewport } from './useViewport';
 import { parseZoom, PX_PER_MM, ZOOM_PRESETS, zoomFactor, type Zoom } from './zoom';
@@ -43,20 +54,35 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
     const id = activeLayers[s.id];
     return id !== undefined && layerState(s.layerTree, id) ? id : undefined;
   };
-  // The selected objects in the sketch view (stage 3.3): view state, cleared when the view changes.
+  // The sketch being edited in place on the sheet (stage 3.6): view state.
+  const [inPlaceRaw, setInPlace] = useState<string | undefined>(undefined);
+  // The last press with a drawing tool was not on a sketch: the Tools panel says so.
+  const [missed, setMissed] = useState(false);
+  // The selected objects of the sketch being edited (stage 3.3): view state, cleared when that changes.
   const [selectedRaw, setSelectedObjects] = useState<string[]>([]);
   // Both modes open on the sheet view (for a blank canvas: the page, with its frames on top).
   const viewId = sketchId;
   const viewSketch = viewId === undefined ? undefined : project.sketches.find((s) => s.id === viewId);
+  // Dropped when the sketch is no longer on the sheet (deleted, or undone).
+  const inPlaceId = viewId === undefined && isOnSheet(project, inPlaceRaw) ? inPlaceRaw : undefined;
+  const editedSketch = viewSketch ?? project.sketches.find((s) => s.id === inPlaceId);
   // Objects that are gone, or whose layer was hidden or locked, are not selected.
   const selectedObjects = useMemo(() => {
-    if (!viewSketch || selectedRaw.length === 0) return [];
-    const can = new Set(selectableObjects(viewSketch).map((o) => o.id));
+    if (!editedSketch || selectedRaw.length === 0) return [];
+    const can = new Set(selectableObjects(editedSketch).map((o) => o.id));
     return selectedRaw.filter((id) => can.has(id));
-  }, [viewSketch, selectedRaw]);
-  // With a drawing tool picked, the Tools panel says why the active layer refuses new objects.
-  const target = viewSketch && tool !== 'select' ? drawTarget(viewSketch, activeLayerOf(viewSketch)) : undefined;
-  const drawMessage = target && 'refused' in target ? t(target.refused) : undefined;
+  }, [editedSketch, selectedRaw]);
+  // With a drawing tool picked, the Tools panel says why nothing can be drawn (there).
+  const refusal = () => {
+    if (tool === 'select') return undefined;
+    if (viewId === undefined && project.sheet.frames.length === 0 && !project.sheet.pageSketch) {
+      return t('draw.noSketch');
+    }
+    if (missed) return t('draw.missed');
+    const target = editedSketch && drawTarget(editedSketch, activeLayerOf(editedSketch));
+    return target && 'refused' in target ? t(target.refused) : undefined;
+  };
+  const drawMessage = refusal();
   // Switching views: zoom goes back to Fit; the sketch view selects its sketch, and coming back to
   // the sheet selects the frame (or whole-page sketch) that was open (React's "adjust state when a
   // prop changes" pattern, during render).
@@ -65,6 +91,8 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
     setShownView(viewId);
     setZoom('fit');
     setSelectedObjects([]);
+    setInPlace(undefined);
+    setMissed(false);
     if (viewId !== undefined) setSelection({ kind: 'sketch', id: viewId });
     else if (shownView !== undefined) {
       const frame = project.sheet.frames.find((f) => f.sketchId === shownView);
@@ -86,7 +114,42 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
     };
   }, [store]);
   useUndoShortcuts(store);
-  useToolShortcuts(viewId !== undefined, setTool);
+  const pickTool = (next: ToolId) => {
+    setMissed(false);
+    setTool(next);
+  };
+  /** Starts editing a sketch in place (or goes on editing it). */
+  const editInPlace = (id: string) => {
+    setMissed(false);
+    if (id === inPlaceId) return;
+    finishSketchTyping();
+    setInPlace(id);
+    setSelectedObjects([]);
+    const frame = project.sheet.frames.find((f) => f.sketchId === id);
+    setSelection(frame ? { kind: 'frame', id: frame.id } : { kind: 'sketch', id });
+  };
+  const leaveInPlace = () => {
+    finishSketchTyping();
+    setInPlace(undefined);
+    setSelectedObjects([]);
+  };
+  /** Selecting something other than the sketch being edited in place also stops editing it. */
+  const select = (s: Selection) => {
+    if (inPlaceId !== undefined && sketchOfSelection(project, s)?.id !== inPlaceId) leaveInPlace();
+    setSelection(s);
+  };
+  // Esc, when no shape, selection or drag took it: back to Select, then out of the sketch.
+  useToolShortcuts(pickTool, () => {
+    if (tool !== 'select') pickTool('select');
+    else if (inPlaceId !== undefined) leaveInPlace();
+  });
+  const editor: EditorState = {
+    tool,
+    style,
+    activeLayerOf,
+    selectedObjects,
+    onSelectObjects: setSelectedObjects,
+  };
   const openSketch = (id: string) => {
     window.location.hash = hrefFor({ name: 'sketch', projectId: project.id, sketchId: id });
   };
@@ -196,13 +259,23 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
             project={project}
             store={store}
             selection={selection}
-            onSelect={setSelection}
+            onSelect={select}
             onOpen={openSketch}
+            tools={
+              <ToolsSection
+                tool={tool}
+                onTool={pickTool}
+                message={drawMessage}
+                selectedCount={selectedObjects.length}
+                idle={tool === 'select' && !editedSketch}
+                editing={editedSketch && { name: editedSketch.name, onDone: leaveInPlace }}
+              />
+            }
           />
         ) : (
           <ToolsPanelBody
             tool={tool}
-            onTool={setTool}
+            onTool={pickTool}
             message={drawMessage}
             selectedCount={tool === 'select' ? selectedObjects.length : 0}
           />
@@ -222,7 +295,7 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
             e.target === e.currentTarget ||
             (e.target as HTMLElement).classList.contains('ws-canvas__stage')
           ) {
-            setSelection(null);
+            select(null);
             setSelectedObjects([]);
           }
         }}
@@ -234,20 +307,25 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
               store={store}
               scale={scale}
               selection={selection}
-              onSelect={setSelection}
+              onSelect={select}
               onOpen={openSketch}
+              editing={{
+                sketchId: inPlaceId,
+                editor,
+                onEdit: editInPlace,
+                onMiss: () => {
+                  leaveInPlace();
+                  setMissed(true);
+                },
+              }}
             />
           ) : viewSketch ? (
             <SketchPage
               sketch={viewSketch}
               store={store}
               scale={scale}
-              tool={tool}
-              style={style}
-              activeLayerId={activeLayerOf(viewSketch)}
+              editor={editor}
               onSelect={() => setSelection({ kind: 'sketch', id: viewSketch.id })}
-              selectedObjects={selectedObjects}
-              onSelectObjects={setSelectedObjects}
             />
           ) : (
             <div className="ws-canvas__missing" role="alert">
@@ -270,10 +348,13 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
           store={store}
           selection={selection}
           onOpen={viewId === undefined ? openSketch : undefined}
+          onEdit={viewId === undefined && inPlaceId === undefined ? editInPlace : undefined}
           activeLayerOf={activeLayerOf}
           onActiveLayer={(id, layerId) => setActiveLayers((a) => ({ ...a, [id]: layerId }))}
           drawing={
-            viewSketch && { sketch: viewSketch, tool, style, onStyle: setStyle, selectedIds: selectedObjects }
+            editedSketch || (viewId === undefined && tool !== 'select')
+              ? { sketch: editedSketch, tool, style, onStyle: setStyle, selectedIds: selectedObjects }
+              : undefined
           }
         />
       </Panel>
@@ -297,6 +378,11 @@ function stillExists(p: Project, s: Selection): boolean {
   if (s.kind === 'sketch') return p.sketches.some((x) => x.id === s.id);
   return p.sheet.frames.some((x) => x.id === s.id);
 }
+
+/** The sketch has a place on the sheet: a frame, or the whole page. */
+const isOnSheet = (p: Project, id: string | undefined) =>
+  id !== undefined &&
+  (p.sheet.pageSketch?.sketchId === id || p.sheet.frames.some((f) => f.sketchId === id));
 
 // ---- Panel state: view state, remembered in this browser across projects ----
 
@@ -360,22 +446,25 @@ function useUndoShortcuts(store: ProjectStore) {
 }
 
 /**
- * Single-key tool shortcuts in the sketch view (V, P, L, A, Y, R, C, E, G, F, T), and Esc back to
- * Select when no shape is in progress (the editor takes Esc first when one is). Never while typing.
+ * Single-key tool shortcuts (V, P, L, A, Y, R, C, E, G, F, T), and Esc when nothing else took it
+ * (the editors take Esc first for a shape in progress or a selection). Never while typing.
  */
-function useToolShortcuts(active: boolean, setTool: (tool: ToolId) => void) {
+function useToolShortcuts(onTool: (tool: ToolId) => void, onEscape: () => void) {
   useEffect(() => {
-    if (!active) return;
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
-      const tool = e.key === 'Escape' ? 'select' : toolForKey(e.key);
+      if (target?.closest('input, textarea, select, dialog, [contenteditable="true"]')) return;
+      if (e.key === 'Escape') {
+        onEscape();
+        return;
+      }
+      const tool = toolForKey(e.key);
       if (!tool) return;
-      setTool(tool);
+      onTool(tool);
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [active, setTool]);
+  });
 }

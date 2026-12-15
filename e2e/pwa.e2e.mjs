@@ -392,8 +392,31 @@ async function suite(kind, port) {
         (await page.getByTestId('sketch-list').getByText('clipped').count()) === 1,
     );
     await page.getByRole('button', { name: 'Undo' }).click();
-    // Double-click opens the sketch full-size, at the frame's size.
+    // Double-click edits the sketch in place (decision 24); Esc leaves it; Enter opens it full-size.
     await frame.dblclick();
+    const inPlace = {
+      editing: (await frame.getAttribute('data-editing')) === 'true',
+      dimmed: (await page.getByTestId('sheet-dim').count()) === 1,
+      handles: await frame.locator('.frame-handle').count(),
+      sameUrl: page.url() === projectUrl,
+      named: ((await page.getByTestId('editing-sketch').textContent()) ?? '').includes('Sketch 1'),
+    };
+    await page.keyboard.press('ArrowRight'); // must not move the frame while its sketch is edited
+    const stayed = near((await frameMm(page)).x, typed.x);
+    await page.keyboard.press('Escape');
+    check(
+      'double-click edits a frame in place (outlined, the rest dimmed, no frame handles); Esc leaves it',
+      inPlace.editing &&
+        inPlace.dimmed &&
+        inPlace.handles === 0 &&
+        inPlace.sameUrl &&
+        inPlace.named &&
+        stayed &&
+        (await page.locator('[data-editing]').count()) === 0 &&
+        (await page.getByTestId('sheet-dim').count()) === 0,
+      JSON.stringify({ ...inPlace, stayed }),
+    );
+    await frame.press('Enter');
     await page.waitForSelector('[data-testid="paper"][data-sketch-id]', { timeout: 5000 });
     const sketchPaper = page.locator('[data-testid="paper"]');
     const sw = Number(await sketchPaper.getAttribute('data-width-mm'));
@@ -402,7 +425,7 @@ async function suite(kind, port) {
       (el) => el.getBoundingClientRect().width / el.getBoundingClientRect().height,
     );
     check(
-      'double-click opens the sketch full-size: its page is the frame size, with breadcrumb and Tools',
+      'Enter on a frame opens the sketch full-size: its page is the frame size, with breadcrumb and Tools',
       near(sw, typed.w, 0.3) &&
         near(sh, 85, 0.01) &&
         Math.abs(ratio - sw / sh) < 0.01 &&
@@ -423,10 +446,14 @@ async function suite(kind, port) {
     const overSketch = await page.locator('.sheet-block--over-sketch').count();
     const paperBox = await page.getByTestId('paper').boundingBox();
     await page.mouse.dblclick(paperBox.x + 2 * k, paperBox.y + 2 * k); // in the margin
+    const pageInPlace = (await page.getByTestId('page-sketch').getAttribute('data-editing')) === 'true';
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Open full-size' }).click();
     await page.waitForSelector('[data-testid="paper"][data-sketch-id]', { timeout: 5000 });
     check(
-      'a whole-page sketch lies under the (semi-transparent) blocks and opens at paper size',
+      'a whole-page sketch lies under the (semi-transparent) blocks, is edited in place by a double-click, and opens at paper size',
       overSketch === 10 &&
+        pageInPlace &&
         (await page.getByTestId('paper').getAttribute('data-width-mm')) === '210' &&
         (await page.getByTestId('paper').getAttribute('data-height-mm')) === '297',
     );
@@ -1157,6 +1184,175 @@ async function suite(kind, port) {
     await page.getByTestId('back-to-sheet').click();
     await page.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
 
+    // ---- Stage 3.6: drawing and editing in place on the sheet. ----
+    {
+      await page.waitForSelector('[data-block-id="operatieschets"]', { timeout: 5000 });
+      const own = page.locator(`[data-frame-id][data-sketch-id="${contentSketchId}"]`);
+      const ownIds = () =>
+        own.locator('[data-object-id]').evaluateAll((els) => els.map((e) => e.dataset.objectId));
+      const shot = async (name) => {
+        if (!process.env.E2E_SHOTS) return;
+        fs.mkdirSync(path.join(repo, 'out'), { recursive: true });
+        await page.screenshot({ path: path.join(repo, `out/${kind}-inplace-${name}.png`) });
+      };
+      const press = async (a, b, steps = 6) => {
+        await page.mouse.move(a.x, a.y);
+        await page.mouse.down();
+        await page.mouse.move(b.x, b.y, { steps });
+        await page.mouse.up();
+      };
+      /** A stored object, from the browser's database, once saving is done. */
+      const stored = async (sketchId, objectId) => {
+        await page.waitForTimeout(1500);
+        return page.evaluate(
+          async ([sid, oid]) => {
+            const db = await new Promise((ok, fail) => {
+              const r = indexedDB.open('nato-sketch-tool');
+              r.onsuccess = () => ok(r.result);
+              r.onerror = () => fail(r.error);
+            });
+            const row = await new Promise((ok, fail) => {
+              const get = db.transaction('sketches').objectStore('sketches').get(sid);
+              get.onsuccess = () => ok(get.result);
+              get.onerror = () => fail(get.error);
+            });
+            return row.objects.find((o) => o.id === oid);
+          },
+          [sketchId, objectId],
+        );
+      };
+      const frameBefore = await own.boundingBox();
+      const mmPx = await page.getByTestId('paper').evaluate(
+        (el) => el.getBoundingClientRect().width / Number(el.dataset.widthMm),
+      );
+      const on = (x, y) => ({ x: frameBefore.x + x * mmPx, y: frameBefore.y + y * mmPx });
+
+      // A drawing tool and one drag in a frame: starts editing that sketch and draws at once.
+      const idsBefore = await ownIds();
+      await page.keyboard.press('r');
+      await press(on(40, 25), on(60, 35));
+      const drawnId = (await ownIds()).find((id) => !idsBefore.includes(id));
+      const frameAfter = await own.boundingBox();
+      const drawnRect = drawnId && (await stored(contentSketchId, drawnId));
+      check(
+        'on the sheet, a tool and one drag in a frame draw there at once, at the right mm, and do not move the frame',
+        (await own.getAttribute('data-editing')) === 'true' &&
+          drawnRect?.shape === 'rect' &&
+          near(drawnRect.x, 40, 0.5) &&
+          near(drawnRect.y, 25, 0.5) &&
+          near(drawnRect.w, 20, 0.5) &&
+          near(drawnRect.h, 10, 0.5) &&
+          frameAfter.x === frameBefore.x &&
+          frameAfter.y === frameBefore.y,
+        JSON.stringify(drawnRect && { x: drawnRect.x, y: drawnRect.y, w: drawnRect.w, h: drawnRect.h }),
+      );
+      await shot('frame');
+
+      // Select and move it in place: one undo step; arrow keys move the object, not the frame.
+      await page.keyboard.press('v');
+      await press(on(45, 25), on(45, 30));
+      const selectedInPlace = await page.getByTestId('selection-editor').getAttribute('data-selected-ids');
+      await page.keyboard.press('ArrowDown');
+      const movedRect = await stored(contentSketchId, drawnId);
+      await page.keyboard.press('Control+z');
+      await page.keyboard.press('Control+z');
+      const undoneRect = await stored(contentSketchId, drawnId);
+      check(
+        'in a frame, the Select tool moves an object (drag and arrow keys), each one undo step',
+        selectedInPlace === drawnId && near(movedRect.y, 31, 0.5) && undoneRect.y === drawnRect.y,
+        `${drawnRect?.y} → ${movedRect?.y} → ${undoneRect?.y}`,
+      );
+      await page.keyboard.press('Escape'); // the object selection
+      await page.keyboard.press('Escape'); // the sketch
+      const left = (await page.locator('[data-editing]').count()) === 0;
+
+      // Text typed in a frame is kept when a press elsewhere ends the editing.
+      await page.keyboard.press('t');
+      const textAt = on(70, 50);
+      await page.mouse.click(textAt.x, textAt.y);
+      await page.keyboard.type('Oostflank');
+      await page.keyboard.press('Control+Enter');
+      await page.keyboard.press('Escape');
+      const typedText = await own.locator('text', { hasText: 'Oostflank' }).count();
+      await page.mouse.dblclick(textAt.x + 4, textAt.y + 4);
+      await page.getByTestId('text-input').fill('Zuid');
+      await page.locator('[data-block-id="tijdlijn"]').click();
+      const ended = {
+        left,
+        typedText,
+        kept: await own.locator('text', { hasText: 'Zuid' }).count(),
+        editing: await page.locator('[data-editing]').count(),
+        block: await page.locator('.sheet-block--selected').count(),
+      };
+      check(
+        'Esc leaves in-place editing; a click on a block also does, and keeps the text being typed',
+        ended.left && ended.typedText === 1 && ended.kept === 1 && ended.editing === 0 && ended.block === 1,
+        JSON.stringify(ended),
+      );
+
+      // Without a whole-page sketch, a press outside the frames draws nothing and says why.
+      const total = () => page.locator('[data-testid="paper"] [data-object-id]').count();
+      const blockBox = await page.locator('[data-block-id="opdracht"]').boundingBox();
+      const onBlock = (fx, fy) => ({ x: blockBox.x + blockBox.width * fx, y: blockBox.y + blockBox.height * fy });
+      const n0 = await total();
+      await page.keyboard.press('l');
+      await press(onBlock(0.3, 0.4), onBlock(0.6, 0.4));
+      const missHint = (await page.getByTestId('tool-hint').textContent()) ?? '';
+      check(
+        'a tool used where there is no sketch draws nothing and says why',
+        (await total()) === n0 && missHint.includes('no sketch there'),
+        missHint,
+      );
+
+      // The whole-page sketch: drawing goes through the blocks, also over a text block.
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: '+ Whole-page sketch' }).click();
+      await page.keyboard.press('l');
+      await press(onBlock(0.3, 0.4), onBlock(0.6, 0.4));
+      const pageSketch = page.getByTestId('page-sketch');
+      const pageLine = await pageSketch.locator('[data-object-id]').count();
+      const editingPage = (await pageSketch.getAttribute('data-editing')) === 'true';
+      await shot('page');
+      // A polyline begun on the page is dropped when the next press is in a frame, which takes over.
+      await page.keyboard.press('y');
+      await page.mouse.click(onBlock(0.3, 0.6).x, onBlock(0.3, 0.6).y);
+      await page.mouse.click(onBlock(0.5, 0.6).x, onBlock(0.5, 0.6).y);
+      const ownN = (await ownIds()).length;
+      await page.mouse.click(on(10, 60).x, on(10, 60).y);
+      await page.mouse.click(on(20, 65).x, on(20, 65).y);
+      await page.keyboard.press('Enter');
+      const tookOver =
+        (await own.getAttribute('data-editing')) === 'true' &&
+        (await ownIds()).length === ownN + 1 &&
+        (await pageSketch.locator('[data-object-id]').count()) === 1;
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      // Back to normal: the block's text can be edited again.
+      await page.getByTestId('text-opdracht').click();
+      const focused = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
+      check(
+        'drawing goes to the whole-page sketch through the blocks; a press in a frame switches to it; afterwards blocks are editable again',
+        pageLine === 1 && editingPage && tookOver && focused === 'text-opdracht',
+        JSON.stringify({ pageLine, editingPage, tookOver, focused }),
+      );
+
+      // The same objects full-size.
+      const sheetIds = (await ownIds()).join();
+      await own.click();
+      await page.getByRole('button', { name: 'Open full-size' }).click();
+      await page.waitForSelector('[data-testid="paper"][data-sketch-id]', { timeout: 5000 });
+      const fullIds = await page
+        .locator('.sketch-page__scene [data-object-id]')
+        .evaluateAll((els) => els.map((e) => e.dataset.objectId).join());
+      check(
+        'what was drawn in the frame is there full-size, the same objects',
+        fullIds === sheetIds && sheetIds.includes(drawnId),
+      );
+      await page.getByTestId('back-to-sheet').click();
+      await page.waitForSelector('[data-block-id="operatieschets"]', { timeout: 5000 });
+    }
+
     // A blank canvas opens on its sheet view: the page with its page sketch and no blocks.
     await page.goto(created[2].replace(/\/sketch\/.*$/, ''));
     await page.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
@@ -1170,11 +1366,18 @@ async function suite(kind, port) {
     );
     // Extra sketches on a blank canvas are free frames, like the planning sheet's (decision 21).
     await page.getByRole('button', { name: '+ New sketch' }).click();
-    await page.locator('[data-frame-id]').first().dblclick();
+    // The page around the frame is the page sketch: a double-click there edits it.
+    const blank = await page.getByTestId('paper').boundingBox();
+    await page.mouse.dblclick(blank.x + blank.width * 0.7, blank.y + blank.height * 0.7);
+    const blankInPlace = (await page.getByTestId('page-sketch').getAttribute('data-editing')) === 'true';
+    await page.keyboard.press('Escape');
+    await page.locator('[data-frame-id]').first().click();
+    await page.getByRole('button', { name: 'Open full-size' }).click();
     await page.waitForSelector('[data-testid="paper"][data-sketch-id]', { timeout: 5000 });
     check(
-      'a frame on a blank canvas opens its sketch full-size, with a way back',
-      (await page.getByRole('navigation', { name: 'Breadcrumb' }).count()) === 1,
+      'a blank canvas is edited in place by a double-click; a frame on it opens full-size, with a way back',
+      blankInPlace &&
+        (await page.getByRole('navigation', { name: 'Breadcrumb' }).count()) === 1,
     );
     await page.getByTestId('back-to-sheet').click();
     await page.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });

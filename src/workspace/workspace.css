@@ -324,7 +324,7 @@
   position: absolute;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: clip;
   border-right: var(--line) solid var(--paper-ink);
   border-bottom: var(--line) solid var(--paper-ink);
 }
@@ -418,14 +418,20 @@
   background: rgb(29 138 82 / 7%);
 }
 
+/* The area itself takes no pointer: what lies under it (its block, or the page sketch) does.
+   "clip", not "hidden": typing near a clipped edge must never scroll the sheet's content. */
 .sheet-area {
   position: absolute;
-  overflow: hidden;
+  overflow: clip;
+  isolation: isolate;
+  pointer-events: none;
 }
 .sheet-frame {
+  --frame-border: 1px;
   position: absolute;
   background: var(--paper-bg);
-  border: 1px dashed var(--paper-faint);
+  border: var(--frame-border) dashed var(--paper-faint);
+  pointer-events: auto;
   cursor: move;
   touch-action: none;
 }
@@ -440,7 +446,8 @@
 }
 /* Clipped: part of the frame lies outside the sketch area (sheet-template.md §3). */
 .sheet-frame--clipped {
-  border: 2px dashed var(--mark-warning);
+  --frame-border: 2px;
+  border-color: var(--mark-warning);
 }
 .sheet-frame__name {
   position: absolute;
@@ -564,6 +571,65 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+
+/* ---- Editing in place on the sheet (decision 24, stage 3.6) ---- */
+.sketch-canvas {
+  position: absolute;
+  inset: 0;
+}
+/* The content covers the whole frame, border included, so it is exactly 1:1 in mm. */
+.sheet-frame > .sketch-canvas {
+  inset: calc(-1 * var(--frame-border));
+}
+/* A drawing tool, or editing the page sketch: the pointer goes through the blocks to the paper.
+   Frames still catch it (they set pointer-events themselves). */
+.sheet--drawing {
+  cursor: not-allowed;
+}
+.sheet--drawing .sheet-block,
+.sheet--editing-page .sheet-block,
+.sheet--drawing .sheet-divider,
+.sheet--editing .sheet-divider {
+  pointer-events: none;
+}
+/* The page sketch being edited: the blocks fade and no longer cover it. */
+.sheet--editing-page .sheet-block {
+  background: transparent;
+  opacity: 0.45;
+}
+.sheet--editing-page > .sheet-area {
+  opacity: 0.45;
+}
+/* The frame being edited comes to the front of its area; the dim layer draws its outline. */
+.sheet-frame--editing {
+  z-index: 1;
+  cursor: default;
+}
+.sheet-frame--editing,
+.sheet-frame--editing:focus-visible {
+  outline: none;
+}
+.sheet-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sheet-dim__hole {
+  position: absolute;
+  outline: 2px solid var(--mark-selection);
+  box-shadow: 0 0 0 10000px rgb(0 0 0 / 30%);
+}
+.tools-editing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-accent-strong);
 }
 
 /* Panning (decision 26): Space held shows the hand; dragging grabs it. */

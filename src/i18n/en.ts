@@ -81,7 +81,8 @@ export const en = {
   'sheet.frameClipped':
     'Sketch frame "{name}", clipped: it does not fit the sketch area. Drag to move, arrow keys move 1 mm, Enter opens it',
   'sheet.pageSketch': 'Whole-page sketch "{name}": Enter opens it',
-  'sheet.openHint': 'Double-click to open full-size',
+  'sheet.editHint': 'Double-click to draw in it here; Enter opens it full-size',
+  'sheet.editing': 'Sketch "{name}", being edited',
   'sheet.clipped': 'clipped',
 
   'block.kind.text': 'Text block',
@@ -185,6 +186,11 @@ export const en = {
   'tool.button': '{name} ({key})',
   'tool.hint.select':
     'Click an object to select it; Shift-click adds; drag on empty paper to select an area; Ctrl+A selects all. Drag to move, or use the arrow keys (Shift: 10 mm). Handles resize (Shift keeps proportions). Double-click a text to edit it. Ctrl+D duplicates, Delete deletes.',
+  'tool.hint.sheet':
+    'Double-click a sketch to edit its objects here, or pick a tool and draw in a sketch.',
+  'tool.editing': 'Editing "{name}" on the sheet.',
+  'tool.editingDone': 'Done',
+  'tool.editingDoneHint': 'Stop editing this sketch (Esc, or click outside it)',
   'select.none': 'Nothing selected.',
   'select.one': '1 object selected.',
   'select.many': '{n} objects selected.',
@@ -259,6 +265,8 @@ export const en = {
 
   'draw.layerHidden': 'The active layer is hidden. Show it, or pick another layer, to draw.',
   'draw.layerLocked': 'The active layer is locked. Unlock it, or pick another layer, to draw.',
+  'draw.noSketch': 'There is no sketch to draw on yet. Add one under Sketches.',
+  'draw.missed': 'There is no sketch there. Draw inside a frame, or add a whole-page sketch.',
   'draw.textLabel': 'New text',
   'draw.editTextLabel': 'Edit text',
 
@@ -287,6 +295,7 @@ export const en = {
   'sketch.breadcrumb': 'Breadcrumb',
   'sketch.notFound': 'This sketch does not exist (any more). It may have been deleted or undone.',
   'props.open': 'Open full-size',
+  'props.edit': 'Edit on the sheet',
   'props.clipped': 'Clipped: this frame does not fit the sketch area. Move or resize it to show all of it.',
 
   'template.planningSheet.name': 'Operational planning sheet',

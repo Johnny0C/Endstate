@@ -64,7 +64,7 @@ interface BlockNode {
 
 - The `sketchArea` block holds any number of **sketch frames**, each placed freely with a position and a size in mm (decision 4). Frames may overlap; the last one is on top.
 - Each frame is its own sketch, with its own layers. It shows that sketch at 1:1 scale. Resizing the frame changes the sketch's page size.
-- Double-clicking a frame opens the sketch full-size.
+- Double-clicking a frame edits the sketch in place; Enter or "Open full-size" opens it full-size (decision 24, changed in Phase 3).
 - When the sketch area becomes smaller (divider dragged, smaller paper), frames are not moved or shrunk automatically. Frames that no longer fit are clipped at the area's edge and marked in the editor, so the user decides.
 
 ## 4. One sketch for the whole page (decision 4: variant A)

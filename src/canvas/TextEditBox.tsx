@@ -10,6 +10,12 @@ import { layoutText, PT_TO_MM, TEXT_LINE_HEIGHT } from './render';
 import { keepSnug, type TextObject } from './textBox';
 import { cleanText } from './tools';
 
+/** Finishes a text being typed on a sketch (one undo step), before its editor is taken away. */
+export function finishSketchTyping() {
+  const el = document.activeElement;
+  if (el instanceof HTMLTextAreaElement && el.closest('.sketch-canvas')) el.blur();
+}
+
 /** Room for the caret after the last letter, in screen pixels. */
 const CARET_PX = 3;
 
@@ -36,7 +42,8 @@ export function TextEditBox({
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    el.focus();
+    // No scrolling: in a frame on the sheet the text box may be partly outside the frame.
+    el.focus({ preventScroll: true });
     el.setSelectionRange(el.value.length, el.value.length);
   }, []);
   const layout = layoutText(o.text, o.font, o.box?.w, measureText);

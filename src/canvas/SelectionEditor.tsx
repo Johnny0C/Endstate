@@ -14,7 +14,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import type { Sketch, SketchObject } from '../model/schema';
 import type { ProjectStore } from '../project/store';
-import type { Box, Point } from './geometry';
+import { screenToSketch, type Box, type Point } from './geometry';
 import { measureText, useFontsVersion } from './measure';
 import { addObjects, deleteObjects, replaceObjects } from './objectOps';
 import { layoutText } from './render';
@@ -108,13 +108,10 @@ export function SelectionEditor(props: Props) {
   const textOnly = onlyText(selObjects);
 
   /** The pointer's position in the sketch's mm. */
-  const locate = (e: { clientX: number; clientY: number }): Point => {
-    const r = (svgRef.current as SVGSVGElement).getBoundingClientRect();
-    const k = sketch.widthMm / r.width;
-    return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k };
-  };
+  const locate = (e: { clientX: number; clientY: number }): Point =>
+    screenToSketch(e, (svgRef.current as SVGSVGElement).getBoundingClientRect(), sketch).p;
 
-  /** The page element: the drag layer's CSS variables are set on it, for the scene and this overlay. */
+  /** The canvas element (SketchCanvas): the drag layer's CSS variables are set on it, for the scene and this overlay. */
   const setLift = (d: Point | null) => {
     const page = svgRef.current?.parentElement;
     if (!page) return;

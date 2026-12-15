@@ -4,7 +4,7 @@ import { DEFAULT_STYLE } from '../drawing/presets';
 import { DrawingObjectSchema, ProjectSchema, type LayerNode } from '../model/schema';
 import { createProjectStore } from '../project/store';
 import { richProject } from '../test/fixtures';
-import { constrain45, dragBox, pathLength, simplify } from './geometry';
+import { constrain45, dragBox, pathLength, screenToSketch, simplify } from './geometry';
 import { addObject, drawTarget, toObject } from './objectOps';
 import {
   addPoint,
@@ -57,6 +57,24 @@ describe('geometry', () => {
     expect(dragBox({ x: 10, y: 10 }, { x: 4, y: 2 }, false)).toEqual({ x: 4, y: 2, w: 6, h: 8 });
     expect(dragBox({ x: 10, y: 10 }, { x: 4, y: 12 }, true)).toEqual({ x: 4, y: 10, w: 6, h: 6 });
     expect(pathLength([{ x: 0, y: 0 }, { x: 3, y: 4 }, { x: 3, y: 0 }])).toBe(9);
+  });
+});
+
+describe('screen to sketch mm', () => {
+  const size = { widthMm: 100, heightMm: 70 };
+  it('maps a point in a frame on the sheet and full-size to the same sketch point', () => {
+    // The same sketch in a frame at 2 px/mm, and full-size at 8 px/mm.
+    const frame = { left: 340, top: 220, width: 200, height: 140 };
+    const full = { left: 50, top: 60, width: 800, height: 560 };
+    const a = screenToSketch({ clientX: 340 + 25 * 2, clientY: 220 + 40 * 2 }, frame, size);
+    const b = screenToSketch({ clientX: 50 + 25 * 8, clientY: 60 + 40 * 8 }, full, size);
+    expect(a.p).toEqual({ x: 25, y: 40 });
+    expect(b.p).toEqual({ x: 25, y: 40 });
+    expect([a.mmPerPx, b.mmPerPx]).toEqual([0.5, 0.125]);
+  });
+  it('goes on past the edges of the sketch', () => {
+    const at = screenToSketch({ clientX: 0, clientY: 160 }, { left: 10, top: 10, width: 200, height: 140 }, size);
+    expect(at.p).toEqual({ x: -5, y: 75 });
   });
 });
 

@@ -11,15 +11,17 @@ The project screen around the sheet (wireframe screen 1) or around one sketch op
   (the page with its page sketch and frames, decision 21), like a planning sheet. Switching views resets zoom
   to Fit; the sketch view selects its sketch, and back on the sheet the frame that was open is
   selected. A sketch link that no longer exists shows a note with the way back.
+  It also keeps which sketch is being edited in place on the sheet (stage 3.6), the tool, the style
+  for new objects and the selected objects, for both views.
   Selection, zoom and panel state are view state: not in the project, not undoable. Which panels
   are collapsed is remembered in this browser (`localStorage`). Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z
   work outside text fields (also on a drop-down, slider or colour picker).
-- `Panels.tsx`: left (sketch list: select, open, rename, delete with confirmation, a "clipped"
+- `Panels.tsx`: left (the drawing tools, with the sketch being edited in place; sketch list: select, open, rename, delete with confirmation, a "clipped"
   tag; "+ New sketch" adds a frame and its sketch; "+ Whole-page sketch" / "Remove whole-page
   sketch" (with confirmation) on a planning sheet; Phases, Tasks and the
   Symbol library name the phase that builds them), right (Properties of the selection: block size
   and label renames, sketch name and size, frame position and size in mm with the clipped warning,
-  Open full-size; Layers: `src/layers/`; Symbol details: Phase 4), bottom (Timeline editor: Phase 6).
+  Edit on the sheet, Open full-size; Layers: `src/layers/`; Symbol details: Phase 4), bottom (Timeline editor: Phase 6).
   In a sketch view the left panel is Tools (Phase 3) and Symbol library (Phase 4), and Properties
   shows the style of the selected objects, or of new objects while a drawing tool is picked
   (`src/drawing/ObjectStyle.tsx`, `StyleFields.tsx`; presets and defaults in `presets.ts`).

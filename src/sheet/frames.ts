@@ -57,6 +57,19 @@ export function isClipped(frame: Rect, area: Size): boolean {
   );
 }
 
+/**
+ * The part of a frame that the sheet shows, in mm on the page (`area` is the sketch area's rectangle
+ * on the page), or undefined when the frame lies wholly outside the area.
+ */
+export function visibleFrameRect(frame: Rect, area: Rect): Rect | undefined {
+  const x = Math.max(0, frame.x);
+  const y = Math.max(0, frame.y);
+  const w = Math.min(area.w, frame.x + frame.w) - x;
+  const h = Math.min(area.h, frame.y + frame.h) - y;
+  if (w <= EPS_MM || h <= EPS_MM) return undefined;
+  return { x: area.x + x, y: area.y + y, w, h };
+}
+
 /** Keeps `v` in [lo, hi], but never pulls it past where it started (`start`). */
 function clampFrom(v: number, lo: number, hi: number, start: number): number {
   return Math.min(Math.max(hi, start), Math.max(Math.min(lo, start), v));

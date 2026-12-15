@@ -7,7 +7,7 @@ import type { DrawStyle } from '../drawing/presets';
 import { t } from '../i18n/t';
 import type { Sketch, SketchObject } from '../model/schema';
 import type { ProjectStore } from '../project/store';
-import type { Point } from './geometry';
+import { screenToSketch, type Point } from './geometry';
 import { measureText } from './measure';
 import { addObject, drawTarget, toObject } from './objectOps';
 import { DrawingShape } from './SketchScene';
@@ -59,11 +59,8 @@ export function SketchEditor({ sketch, store, tool, style, activeLayerId, scale 
   const mode = toolMode(tool);
 
   /** The pointer's position in the sketch's mm, and how many mm one screen pixel is. */
-  const locate = (e: { clientX: number; clientY: number }) => {
-    const r = (svgRef.current as SVGSVGElement).getBoundingClientRect();
-    const k = sketch.widthMm / r.width;
-    return { p: { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k }, mmPerPx: k };
-  };
+  const locate = (e: { clientX: number; clientY: number }) =>
+    screenToSketch(e, (svgRef.current as SVGSVGElement).getBoundingClientRect(), sketch);
 
   /** Where a new object goes, or null when the active layer refuses drawing (the Tools panel says why). */
   const target = (): { layerId: string | undefined } | null => {

@@ -97,7 +97,7 @@ interface SketchFrame {
 
 - Text blocks store plain text with line breaks. Rich text is not in scope.
 - A frame shows its sketch at **1:1 scale**: 10 mm in the sketch is 10 mm on the sheet and on the printout. The frame size and the sketch size are the same thing: resizing the frame resizes the sketch's page, and objects keep their mm positions (objects outside the new size are kept, but clipped and listed).
-- Double-clicking a frame opens its sketch full-size in the editor. The frame on the sheet is then a live view of the same data.
+- Double-clicking a frame edits its sketch in place; Enter or "Open full-size" opens it full-size in the editor (decision 24, changed in Phase 3). The frame on the sheet is then a live view of the same data.
 - One sketch may appear in at most one frame. Showing one sketch twice on one sheet is not needed and would confuse selection.
 
 ### 3.3 Whole-page sketch (decision 4: variant A, chosen 2026-12-14)

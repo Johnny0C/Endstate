@@ -206,4 +206,16 @@ describe('Tools panel', () => {
     rerender(<ToolsPanelBody tool="rect" onTool={onTool} message="The active layer is locked." />);
     expect(screen.getByTestId('tool-hint').textContent).toBe('The active layer is locked.');
   });
+
+  it('on the sheet: says how to start, and shows which sketch is being edited, with a way out', () => {
+    const onDone = vi.fn();
+    const { rerender } = render(<ToolsPanelBody tool="select" onTool={vi.fn()} idle />);
+    expect(screen.getByTestId('tool-hint').textContent).toContain('Double-click a sketch');
+    expect(screen.queryByTestId('selection-count')).toBeNull();
+    rerender(<ToolsPanelBody tool="select" onTool={vi.fn()} editing={{ name: 'Sketch 1', onDone }} />);
+    expect(screen.getByTestId('editing-sketch').textContent).toContain('Editing "Sketch 1" on the sheet.');
+    expect(screen.getByTestId('selection-count').textContent).toBe('Nothing selected.');
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(onDone).toHaveBeenCalledOnce();
+  });
 });

@@ -17,8 +17,13 @@ Sketches: how they are drawn, and (from stage 3.2) how they are drawn on.
   the full-size view and in frames and the whole-page sketch on the sheet. Memoised per sketch and
   per object.
   Symbols (Phase 4) and tactical graphics (Phase 5) are not drawn yet.
-- `SketchPage.tsx`: the sketch opened full-size: its white page at its own size in mm, with its
-  content, and the editor on top when a drawing tool is picked.
+- `SketchCanvas.tsx`: a sketch's content with the editors on top, used full-size and in place on the
+  sheet (stage 3.6). With a drawing tool it always takes the pointer; with the Select tool only when
+  it is the sketch being edited (`active`), otherwise it is a static picture. When another sketch
+  takes over, a shape in progress is dropped; a text being typed is kept.
+- `SketchPage.tsx`: the sketch opened full-size: its white page at its own size in mm, around a
+  `SketchCanvas`.
+- `geometry.ts` also has `screenToSketch`: the one mapping from screen pixels to a sketch's mm.
 - `geometry.ts`, `tools.ts`: the drawing tools (stage 3.2) as pure functions: Ramer–Douglas–Peucker
   simplification (0.2 mm), Shift constraints (45° lines, squares, circles), and the stored object each
   tool makes (line, arrow = line with a filled end, polyline, rect, circle/ellipse = ellipse, polygon,
@@ -37,7 +42,7 @@ Sketches: how they are drawn, and (from stage 3.2) how they are drawn on.
 - `SelectionEditor.tsx`: the Select tool's overlay. Hit testing by the browser on an invisible copy
   of each selectable object, in draw order (topmost wins; thin lines get 8 px of slack; unfilled
   shapes are picked by their outline). Moving uses the drag layer: `SketchScene`'s `lifted` objects
-  follow the CSS variables `--lift-x/--lift-y` on the page, with no re-render, and the move is one
+  follow the CSS variables `--lift-x/--lift-y` on the canvas element, with no re-render, and the move is one
   commit on release. Resizing previews through the store and ends as one gesture. Keys: arrows
   (1 mm, Shift 10 mm, one undo step per press), Ctrl+A, Ctrl+D, Delete/Backspace, Esc.
 - `styling.ts`: styling (stage 3.4) as pure functions. `summarize` gives the Properties panel one
@@ -59,5 +64,5 @@ metric-compatible stand-in), regular, bold and both italics, bundled through `@f
 The selection is view state in the workspace (never stored, never undoable), cleared when the
 view changes; ids that are gone or no longer selectable are dropped.
 
-Not yet: editing in place on the sheet (3.6). Text position uses a typical ascent (0.8 em) and must be
+Not yet: text position uses a typical ascent (0.8 em) and must be
 checked against the PDF in Phase 8.

@@ -8,7 +8,7 @@ import type { ProjectStore } from '../project/store';
 import { CommitField } from '../shell/CommitField';
 import { ConfirmDialog } from '../shell/ConfirmDialog';
 import { uuidv7 } from '../model/ids';
-import { isClipped, newFrameRect, nextSketchName, sketchAreaRect } from '../sheet/frames';
+import { isClipped, newFrameRect, nextSketchName, sketchAreaRect, visibleFrameRect } from '../sheet/frames';
 import { layoutSheet, type Rect } from '../sheet/layout';
 import {
   addFrame,
@@ -103,12 +103,15 @@ export function LeftPanelBody({
   selection,
   onSelect,
   onOpen,
+  tools,
 }: {
   project: Project;
   store: ProjectStore;
   selection: Selection;
   onSelect: (s: Selection) => void;
   onOpen: (sketchId: string) => void;
+  /** The drawing tools (decision 24: drawing also works on the sheet). */
+  tools?: ReactNode;
 }) {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<Sketch | null>(null);
@@ -134,6 +137,7 @@ export function LeftPanelBody({
 
   return (
     <>
+      {tools}
       <Section title={t('panel.sketches')} testId="sketch-list">
         {project.sketches.length === 0 ? (
           <p className="panel-note">{t('panel.sketches.empty')}</p>
@@ -247,59 +251,86 @@ export function LeftPanelBody({
   );
 }
 
-// ---- Left, in a sketch opened full-size: tools and the symbol library (wireframe screen 2) ----
+// ---- Left: the drawing tools; in a sketch opened full-size also the symbol library (screen 2) ----
 
-export function ToolsPanelBody({
-  tool,
-  onTool,
-  message,
-  selectedCount = 0,
-}: {
+interface ToolsProps {
   tool: ToolId;
   onTool: (tool: ToolId) => void;
   /** A refusal (e.g. the active layer is locked), shown instead of the tool's hint. */
   message?: string | undefined;
   /** How many objects are selected (shown with the Select tool). */
   selectedCount?: number;
-}) {
+  /** On the sheet, with the Select tool and no sketch being edited: objects cannot be selected. */
+  idle?: boolean;
+  /** The sketch being edited in place on the sheet. */
+  editing?: { name: string; onDone: () => void } | undefined;
+}
+
+export function ToolsPanelBody(props: ToolsProps) {
   return (
     <>
-      <Section title={t('panel.tools')} testId="tools">
-        <div className="tool-bar" role="toolbar" aria-label={t('panel.tools.bar')}>
-          {TOOLS.map(({ id, key }) => {
-            const name = t(`tool.${id}`);
-            return (
-              <button
-                key={id}
-                type="button"
-                className={`btn tool-bar__tool ${tool === id ? 'tool-bar__tool--active' : ''}`}
-                aria-pressed={tool === id}
-                title={t('tool.button', { name, key })}
-                data-tool={id}
-                onClick={() => onTool(id)}
-              >
-                <span className="tool-bar__name">{name}</span>
-                <kbd className="tool-bar__key">{key}</kbd>
-              </button>
-            );
-          })}
-        </div>
-        <p className={message ? 'panel-note panel-note--warn' : 'panel-note'} role="status" data-testid="tool-hint">
-          {message ?? t(`tool.hint.${tool}`)}
-        </p>
-        {tool === 'select' && (
-          <p className="panel-note" data-testid="selection-count">
-            {selectedCount === 0
-              ? t('select.none')
-              : t(selectedCount === 1 ? 'select.one' : 'select.many', { n: selectedCount })}
-          </p>
-        )}
-        {tool !== 'select' && <p className="panel-note">{t('tool.style')}</p>}
-      </Section>
+      <ToolsSection {...props} />
       <Section title={t('panel.library')}>
         <Later text={t('panel.later', { phase: 4 })} />
       </Section>
     </>
+  );
+}
+
+export function ToolsSection({
+  tool,
+  onTool,
+  message,
+  selectedCount = 0,
+  idle = false,
+  editing,
+}: ToolsProps) {
+  return (
+    <Section title={t('panel.tools')} testId="tools">
+      {editing && (
+        <p className="tools-editing" data-testid="editing-sketch">
+          <span>{t('tool.editing', { name: editing.name })}</span>
+          <button
+            type="button"
+            className="btn btn--small"
+            title={t('tool.editingDoneHint')}
+            onClick={editing.onDone}
+          >
+            {t('tool.editingDone')}
+          </button>
+        </p>
+      )}
+      <div className="tool-bar" role="toolbar" aria-label={t('panel.tools.bar')}>
+        {TOOLS.map(({ id, key }) => {
+          const name = t(`tool.${id}`);
+          return (
+            <button
+              key={id}
+              type="button"
+              className={`btn tool-bar__tool ${tool === id ? 'tool-bar__tool--active' : ''}`}
+              aria-pressed={tool === id}
+              title={t('tool.button', { name, key })}
+              data-tool={id}
+              onClick={() => onTool(id)}
+            >
+              <span className="tool-bar__name">{name}</span>
+              <kbd className="tool-bar__key">{key}</kbd>
+            </button>
+          );
+        })}
+      </div>
+      <p className={message ? 'panel-note panel-note--warn' : 'panel-note'} role="status" data-testid="tool-hint">
+        {message ?? t(idle ? 'tool.hint.sheet' : `tool.hint.${tool}`)}
+      </p>
+      {tool === 'select' && !idle && (
+        <p className="panel-note" data-testid="selection-count">
+          {selectedCount === 0
+            ? t('select.none')
+            : t(selectedCount === 1 ? 'select.one' : 'select.many', { n: selectedCount })}
+        </p>
+      )}
+      {tool !== 'select' && <p className="panel-note">{t('tool.style')}</p>}
+    </Section>
   );
 }
 
@@ -322,6 +353,7 @@ export function RightPanelBody({
   store,
   selection,
   onOpen,
+  onEdit,
   drawing,
   activeLayerOf,
   onActiveLayer,
@@ -329,16 +361,20 @@ export function RightPanelBody({
   project: Project;
   store: ProjectStore;
   selection: Selection;
-  /** In a sketch view: the style of the selected objects, or of new ones. */
+  /** While a sketch is edited, or a drawing tool is picked: the style of the selected objects, or of new ones. */
   drawing?: DrawingPanel | undefined;
   /** Opens a sketch full-size; left out when a sketch is already open. */
   onOpen?: ((sketchId: string) => void) | undefined;
+  /** Edits a sketch in place on the sheet; left out where that is not possible. */
+  onEdit?: ((sketchId: string) => void) | undefined;
   /** The layer new objects in a sketch go to; undefined = the base level. View state, per sketch. */
   activeLayerOf: (sketch: Sketch) => string | undefined;
   onActiveLayer: (sketchId: string, layerId: string | undefined) => void;
 }) {
   const sketch = sketchOfSelection(project, selection);
-  const properties = <Properties project={project} store={store} selection={selection} onOpen={onOpen} />;
+  const properties = (
+    <Properties project={project} store={store} selection={selection} onOpen={onOpen} onEdit={onEdit} />
+  );
   return (
     <>
       <Section title={t('panel.properties')} testId="properties">
@@ -359,7 +395,7 @@ export function RightPanelBody({
             activeLayerId={activeLayerOf(sketch)}
             onActiveLayer={(id) => onActiveLayer(sketch.id, id)}
             selectedIds={
-              drawing?.sketch.id === sketch.id && drawing.tool === 'select' ? drawing.selectedIds : []
+              drawing?.sketch?.id === sketch.id && drawing.tool === 'select' ? drawing.selectedIds : []
             }
           />
         ) : (
@@ -378,18 +414,28 @@ function Properties({
   store,
   selection,
   onOpen,
+  onEdit,
 }: {
   project: Project;
   store: ProjectStore;
   selection: Selection;
   onOpen?: ((sketchId: string) => void) | undefined;
+  onEdit?: ((sketchId: string) => void) | undefined;
 }) {
-  const openButton = (sketchId: string) =>
-    onOpen && (
-      <button type="button" className="btn" onClick={() => onOpen(sketchId)}>
-        {t('props.open')}
-      </button>
-    );
+  const sketchButtons = (sketchId: string, shownOnSheet = true) => (
+    <>
+      {onEdit && shownOnSheet && (
+        <button type="button" className="btn" onClick={() => onEdit(sketchId)}>
+          {t('props.edit')}
+        </button>
+      )}
+      {onOpen && (
+        <button type="button" className="btn" onClick={() => onOpen(sketchId)}>
+          {t('props.open')}
+        </button>
+      )}
+    </>
+  );
   if (selection?.kind === 'block') {
     const block = blocksOf(project.sheet.template).find((b) => b.id === selection.id);
     if (!block) return null;
@@ -455,7 +501,7 @@ function Properties({
             {t('props.clipped')}
           </p>
         )}
-        {openButton(frame.sketchId)}
+        {sketchButtons(frame.sketchId, area && visibleFrameRect(frame, area) !== undefined)}
       </div>
     );
   }
@@ -477,7 +523,7 @@ function Properties({
         </label>
         <p className="panel-line">{t('props.size', { w: mm(sketch.widthMm), h: mm(sketch.heightMm) })}</p>
         {isPage && <p className="panel-line">{t('props.pageSketch')}</p>}
-        {openButton(sketch.id)}
+        {sketchButtons(sketch.id)}
       </div>
     );
   }

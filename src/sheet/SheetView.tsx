@@ -2,6 +2,7 @@
 // template says (top, inline, left-vertical), draggable dividers, sketch frames that can be moved
 // and resized, and the whole-page sketch under the blocks (variant A). Everything is positioned in
 // mm and scaled to the screen with `scale` (CSS px per mm). Selection is view state, kept outside.
+// Sketches can be drawn on in place (decision 24, stage 3.6): see SheetEditing.
 import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { t } from '../i18n/t';
 import { pageSizeMm } from '../model/paper';
@@ -18,13 +19,36 @@ import {
   type Rect,
   type SheetLayout,
 } from './layout';
-import { HANDLES, isClipped, moveFrame, resizeFrame, type Handle, type Size } from './frames';
-import { SketchSvg } from '../canvas/SketchScene';
+import {
+  HANDLES,
+  isClipped,
+  moveFrame,
+  resizeFrame,
+  sketchAreaRect,
+  visibleFrameRect,
+  type Handle,
+  type Size,
+} from './frames';
+import { SketchCanvas, type EditorState } from '../canvas/SketchCanvas';
 import { fitVerticalLabel } from './labelFit';
 import { setBlockField, setBlockText, setFrameRect, setSplitSizes } from './ops';
 
 export type Selection =
   { kind: 'block'; id: string } | { kind: 'sketch'; id: string } | { kind: 'frame'; id: string } | null;
+
+/**
+ * Editing sketches in place. At most one sketch is being edited. With a drawing tool picked, a press
+ * in any sketch draws there and makes it the one being edited; blocks then let the pointer through to
+ * the whole-page sketch. With the Select tool, a double-click starts editing, and any press outside
+ * the sketch (which selects something else, through onSelect) ends it.
+ */
+export interface SheetEditing {
+  sketchId: string | undefined;
+  editor: EditorState;
+  onEdit: (sketchId: string) => void;
+  /** A press with a drawing tool where there is no sketch. */
+  onMiss: () => void;
+}
 
 /** Sheet type sizes in mm: about 10 pt text and 8.5 pt bold labels. */
 const TEXT_MM = 3.5;
@@ -41,23 +65,34 @@ interface Props {
   scale: number;
   selection: Selection;
   onSelect: (s: Selection) => void;
-  /** Opens a sketch full-size (double-click or Enter on a frame or the whole-page sketch). */
+  /** Opens a sketch full-size (Enter on a frame or the whole-page sketch). */
   onOpen: (sketchId: string) => void;
+  editing: SheetEditing;
 }
 
-export function SheetView({ project, store, scale, selection, onSelect, onOpen }: Props) {
+export function SheetView({ project, store, scale, selection, onSelect, onOpen, editing }: Props) {
   const page = pageSizeMm(project.paper);
   const layout = layoutSheet(project.sheet.template, project.sheet.splitSizes, page);
   const pageSketch = project.sheet.pageSketch;
   const pageSketchData = project.sketches.find((s) => s.id === pageSketch?.sketchId);
   const pageSketchName = pageSketchData?.name ?? '';
   const overSketch = pageSketch !== undefined;
+  const drawing = editing.editor.tool !== 'select';
+  const editingPage = pageSketch !== undefined && editing.sketchId === pageSketch.sketchId;
+  const editedFrame = project.sheet.frames.find((f) => f.sketchId === editing.sketchId);
+  const area = editedFrame && sketchAreaRect(project);
+  const spotlight = editedFrame && area && visibleFrameRect(editedFrame, area);
   const px = (mm: number) => mm * scale;
   const box = (r: Rect) => ({ left: px(r.x), top: px(r.y), width: px(r.w), height: px(r.h) });
 
   return (
     <div
-      className="sheet"
+      className={[
+        'sheet',
+        drawing ? 'sheet--drawing' : '',
+        editing.sketchId !== undefined ? 'sheet--editing' : '',
+        editingPage ? 'sheet--editing-page' : '',
+      ].join(' ')}
       data-testid="paper"
       data-width-mm={page.w}
       data-height-mm={page.h}
@@ -73,7 +108,9 @@ export function SheetView({ project, store, scale, selection, onSelect, onOpen }
         } as CSSProperties
       }
       onPointerDown={(e) => {
-        if (e.target === e.currentTarget) onSelect(null);
+        if (e.target !== e.currentTarget || e.button !== 0) return;
+        if (drawing) editing.onMiss();
+        else onSelect(null);
       }}
     >
       {pageSketch && (
@@ -85,20 +122,34 @@ export function SheetView({ project, store, scale, selection, onSelect, onOpen }
               : ''
           }`}
           data-testid="page-sketch"
-          role="button"
+          data-editing={editingPage || undefined}
+          role={editingPage ? 'group' : 'button'}
           tabIndex={0}
-          aria-label={t('sheet.pageSketch', { name: pageSketchName })}
-          title={t('sheet.openHint')}
+          aria-label={t(editingPage ? 'sheet.editing' : 'sheet.pageSketch', { name: pageSketchName })}
+          title={editingPage || drawing ? undefined : t('sheet.editHint')}
           onPointerDown={(e) => {
             e.stopPropagation();
-            onSelect({ kind: 'sketch', id: pageSketch.sketchId });
+            if (e.button !== 0) return;
+            if (drawing) editing.onEdit(pageSketch.sketchId);
+            else if (!editingPage) onSelect({ kind: 'sketch', id: pageSketch.sketchId });
           }}
-          onDoubleClick={() => onOpen(pageSketch.sketchId)}
+          onDoubleClick={() => {
+            if (!editingPage) editing.onEdit(pageSketch.sketchId);
+          }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') onOpen(pageSketch.sketchId);
+            if (e.key === 'Enter' && !editingPage) onOpen(pageSketch.sketchId);
           }}
         >
-          {pageSketchData && <SketchSvg sketch={pageSketchData} className="sheet-scene" />}
+          {pageSketchData && (
+            <SketchCanvas
+              sketch={pageSketchData}
+              store={store}
+              scale={scale}
+              editor={editing.editor}
+              active={editingPage}
+              sceneClass="sheet-scene"
+            />
+          )}
         </div>
       )}
       {layout.blocks.length > 0 && <div className="sheet__inner" style={box(layout.inner)} />}
@@ -112,6 +163,7 @@ export function SheetView({ project, store, scale, selection, onSelect, onOpen }
           selection={selection}
           onSelect={onSelect}
           onOpen={onOpen}
+          editing={editing}
         />
       )}
       {layout.blocks.map(({ block, rect }) => (
@@ -127,6 +179,10 @@ export function SheetView({ project, store, scale, selection, onSelect, onOpen }
           data-block-id={block.id}
           style={box(rect)}
           onPointerDown={() => onSelect({ kind: 'block', id: block.id })}
+          // The empty sketch area shows the whole-page sketch under it: a double-click edits that.
+          onDoubleClick={
+            block.kind === 'sketchArea' && pageSketch ? () => editing.onEdit(pageSketch.sketchId) : undefined
+          }
         >
           <BlockBody
             block={block}
@@ -137,12 +193,19 @@ export function SheetView({ project, store, scale, selection, onSelect, onOpen }
             selection={selection}
             onSelect={onSelect}
             onOpen={onOpen}
+            editing={editing}
           />
         </div>
       ))}
       {layout.dividers.map((d) => (
         <Divider key={`${d.splitId}:${d.index}`} divider={d} layout={layout} store={store} scale={scale} />
       ))}
+      {spotlight && (
+        // Dims the rest of the sheet and outlines the part of the frame that shows.
+        <div className="sheet-dim" data-testid="sheet-dim" aria-hidden>
+          <div className="sheet-dim__hole" style={box(spotlight)} />
+        </div>
+      )}
     </div>
   );
 }
@@ -193,6 +256,7 @@ function BlockBody({
   selection,
   onSelect,
   onOpen,
+  editing,
 }: {
   block: BlockNode;
   rect: Rect;
@@ -202,6 +266,7 @@ function BlockBody({
   selection: Selection;
   onSelect: (s: Selection) => void;
   onOpen: (sketchId: string) => void;
+  editing: SheetEditing;
 }) {
   const labels = project.sheet.labels;
   const label = block.labelKey !== undefined ? (labels[block.labelKey] ?? '') : '';
@@ -257,6 +322,7 @@ function BlockBody({
           selection={selection}
           onSelect={onSelect}
           onOpen={onOpen}
+          editing={editing}
         />
       )}
     </>
@@ -277,6 +343,7 @@ function SketchArea({
   selection,
   onSelect,
   onOpen,
+  editing,
 }: {
   area: Rect;
   origin: Rect;
@@ -286,6 +353,7 @@ function SketchArea({
   selection: Selection;
   onSelect: (s: Selection) => void;
   onOpen: (sketchId: string) => void;
+  editing: SheetEditing;
 }) {
   const px = (mm: number) => mm * scale;
   return (
@@ -307,6 +375,7 @@ function SketchArea({
           selected={selection?.kind === 'frame' && selection.id === f.id}
           onSelect={() => onSelect({ kind: 'frame', id: f.id })}
           onOpen={() => onOpen(f.sketchId)}
+          editing={editing}
         />
       ))}
     </div>
@@ -316,7 +385,8 @@ function SketchArea({
 /**
  * One sketch frame. Drag it to move it, drag a handle (shown when selected) to resize it; both
  * preview live and become one undo step on release, and Escape puts it back. Arrow keys move a
- * focused frame by 1 mm. Double-click or Enter opens its sketch full-size.
+ * focused frame by 1 mm. Double-click edits its sketch in place, Enter opens it full-size. While it
+ * is being edited, or a drawing tool is picked, the pointer draws and edits instead.
  */
 function Frame({
   frame: f,
@@ -327,6 +397,7 @@ function Frame({
   selected,
   onSelect,
   onOpen,
+  editing,
 }: {
   frame: SketchFrame;
   sketch: Sketch | undefined;
@@ -336,6 +407,7 @@ function Frame({
   selected: boolean;
   onSelect: () => void;
   onOpen: () => void;
+  editing: SheetEditing;
 }) {
   const name = sketch?.name ?? '';
   const drag = useRef<{
@@ -348,10 +420,16 @@ function Frame({
   } | null>(null);
   const px = (mm: number) => mm * scale;
   const clipped = isClipped(f, area);
+  const drawing = editing.editor.tool !== 'select';
+  const active = editing.sketchId === f.sketchId;
+  // Only then is the frame itself moved and resized.
+  const movable = !drawing && !active;
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     e.stopPropagation();
+    if (drawing) editing.onEdit(f.sketchId);
+    if (!movable) return;
     onSelect();
     const handle = (e.target as HTMLElement).dataset.handle as Handle | undefined;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -386,6 +464,7 @@ function Frame({
     else store.cancelGesture();
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (active) return;
     if (e.key === 'Escape' && drag.current) {
       drag.current = null;
       store.cancelGesture();
@@ -414,14 +493,16 @@ function Frame({
         'sheet-frame',
         selected ? 'sheet-frame--selected' : '',
         clipped ? 'sheet-frame--clipped' : '',
+        active ? 'sheet-frame--editing' : '',
       ].join(' ')}
       data-frame-id={f.id}
       data-sketch-id={f.sketchId}
       data-clipped={clipped || undefined}
-      role="button"
+      data-editing={active || undefined}
+      role={active ? 'group' : 'button'}
       tabIndex={0}
-      aria-label={t(clipped ? 'sheet.frameClipped' : 'sheet.frame', { name })}
-      title={t('sheet.openHint')}
+      aria-label={t(active ? 'sheet.editing' : clipped ? 'sheet.frameClipped' : 'sheet.frame', { name })}
+      title={movable ? t('sheet.editHint') : undefined}
       style={{ left: px(f.x), top: px(f.y), width: px(f.w), height: px(f.h) }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -430,11 +511,20 @@ function Frame({
       onLostPointerCapture={(e) => end(e, true)}
       onDoubleClick={(e) => {
         e.stopPropagation();
-        onOpen();
+        if (movable) editing.onEdit(f.sketchId);
       }}
       onKeyDown={onKeyDown}
     >
-      {sketch && <SketchSvg sketch={sketch} className="sheet-scene" />}
+      {sketch && (
+        <SketchCanvas
+          sketch={sketch}
+          store={store}
+          scale={scale}
+          editor={editing.editor}
+          active={active}
+          sceneClass="sheet-scene"
+        />
+      )}
       {/* The name and the clipped mark sit where the frame is visible, even if its corner is cut off. */}
       <span
         className="sheet-frame__name"
@@ -444,6 +534,7 @@ function Frame({
         {clipped && <span className="sheet-frame__clipped">{t('sheet.clipped')}</span>}
       </span>
       {selected &&
+        movable &&
         HANDLES.map((h) => (
           <span key={h} className={`frame-handle frame-handle--${h}`} data-handle={h} aria-hidden />
         ))}

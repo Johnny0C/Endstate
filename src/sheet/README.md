@@ -24,16 +24,24 @@ The planning sheet: where its blocks go, how they are edited, how they are drawn
   timeline and tasks blocks show only their label until Phase 6. Dividers: drag (live preview, one
   undo step on release, Escape cancels) or arrow keys (1 mm). Frames: drag to move, eight handles
   on the selected frame to resize (live preview, one undo step, Escape cancels), arrow keys move
-  1 mm, double-click or Enter opens the sketch full-size. Frames that no longer fit (a divider
+  1 mm, double-click edits the sketch in place, Enter opens it full-size. Frames that no longer fit (a divider
   drag) are never moved: they are clipped at the area's edge and marked "clipped" (editor only).
   The whole-page sketch lies under the blocks, which turn semi-transparent (variant A); it is
-  selected and opened where the blocks leave paper free (the margins), or from the panels.
+  selected where the blocks leave paper free (the margins), or from the panels.
+- Editing in place (decision 24, `SheetEditing` in `SheetView.tsx`): at most one sketch at a time.
+  - Double-click a frame or the page sketch (also through the empty sketch area), or "Edit on the
+    sheet" in Properties. With a drawing tool picked, a press in any sketch draws there at once and
+    makes it the one being edited.
+  - A frame being edited comes to the front, cannot be moved or resized, and the rest of the sheet
+    dims (`visibleFrameRect` in `frames.ts` gives the hole). While the page sketch is edited, the
+    blocks fade and let the pointer through; frames still catch it.
+  - Esc, Done, or (with the Select tool) a press outside the sketch ends it. A press with a drawing
+    tool where there is no sketch draws nothing, and the Tools panel says so.
 
 - `labelFit.ts`: fits a left-strip label (decision 22). It wraps the words onto lines; if the lines
   do not fit the strip at 8.5 pt, it uses 7 pt; if they still do not fit, it is clipped and marked
   (editor only). Measured with the sheet font (Roboto bold) on a canvas, at 100 px and scaled.
 
-Not yet: frames and the page sketch show no content (drawing is Phase 3); the editor marks must be
-left out of exports (Phase 8). Sheet text in blocks is not yet flagged when it overflows; sheet text
+Not yet: the editor marks must be left out of exports (Phase 8). Sheet text in blocks is not yet flagged when it overflows; sheet text
 is not yet measured against the PDF output (Phase 8 check, plan risk 1). Font note: the sheet
 uses Roboto (decision 23, owner 2026-12-15), the same font the export will embed.

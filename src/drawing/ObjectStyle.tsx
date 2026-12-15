@@ -1,4 +1,4 @@
-// The drawing part of the Properties panel in a sketch opened full-size (plan 3, stage 3.4): the
+// The drawing part of the Properties panel, full-size and on the sheet (plan 3, stage 3.4): the
 // style of the selected objects, or, with a drawing tool picked, the style of new objects.
 // Changes to the selection go to the store, one undo step each; the style for new objects is view
 // state and not undoable.
@@ -17,7 +17,8 @@ import { StyleFields } from './StyleFields';
 type Drawing = Extract<SketchObject, { kind: 'drawing' }>;
 
 export interface DrawingPanel {
-  sketch: Sketch;
+  /** The sketch being edited; undefined on the sheet when a tool is picked before any sketch is. */
+  sketch: Sketch | undefined;
   tool: ToolId;
   style: DrawStyle;
   onStyle: (change: (style: DrawStyle) => DrawStyle) => void;
@@ -63,8 +64,8 @@ export function ObjectStyle({
     const ids = new Set(selectedIds);
     return selectableObjects(s).filter((o) => ids.has(o.id));
   };
-  const objects = selectedIds.length ? pick(sketch) : [];
-  if (objects.length === 0) {
+  const objects = sketch && selectedIds.length ? pick(sketch) : [];
+  if (!sketch || objects.length === 0) {
     return (
       <>
         {children}

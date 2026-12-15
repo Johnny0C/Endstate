@@ -15,6 +15,7 @@ import {
   nextSketchName,
   resizeFrame,
   sketchAreaRect,
+  visibleFrameRect,
 } from './frames';
 import { addFrame, addPageSketch, deleteSketch, setFrameRect, setSplitSizes } from './ops';
 
@@ -184,6 +185,19 @@ describe('frame and page-sketch edits', () => {
     store.commit(deleteSketch(P1));
     expect(store.getState().sheet.pageSketch).toBeUndefined();
     expect(store.getState().sketches).toEqual([]);
+  });
+});
+
+describe('the part of a frame the sheet shows', () => {
+  const area = { x: 16, y: 80, w: 180, h: 100 };
+  it('is the whole frame, in mm on the page, when it fits', () => {
+    expect(visibleFrameRect({ x: 10, y: 5, w: 100, h: 70 }, area)).toEqual({ x: 26, y: 85, w: 100, h: 70 });
+  });
+  it('is cut off at the edges of the area', () => {
+    expect(visibleFrameRect({ x: -10, y: 60, w: 100, h: 70 }, area)).toEqual({ x: 16, y: 140, w: 90, h: 40 });
+  });
+  it('is nothing for a frame outside the area', () => {
+    expect(visibleFrameRect({ x: 180, y: 0, w: 50, h: 50 }, area)).toBeUndefined();
   });
 });
 
