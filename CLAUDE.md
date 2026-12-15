@@ -102,6 +102,14 @@ Read this file first in every session.
     - Drawing tools do not exist yet, so e2e writes objects straight into IndexedDB (`sketches` table, one row per sketch with its `objects`), then reloads.
     - The React Compiler lint rule (`react-hooks/immutability`) forbids assigning to a hook argument's properties, e.g. `view.scrollLeft = …`; use `scrollBy`/`scrollTo`. Write refs in a layout effect, not during render.
     - npm audit: 0 issues in shipped dependencies; 4 moderate ones in dev tooling (glob, minimatch).
+- **Phase 4 is IN PROGRESS.** The owner approved the plan on 2026-12-15: `docs/phase4/plan.md`. Seven stages (4.1 to 4.7), one per session, each tested and committed. Decisions 28 to 30 come from the owner's answers.
+  - Stage progress: **4.1 DONE.** The oracle extractor reads the SIDC field tables, Table 1-5 and the rotation rules; `codelist.json` is format version 2 (`sidcFields`, `textFields`, `onlyWith`, `rotation`; the 1,250 entities are unchanged). `src/symbols`: `codelist.ts` (typed, loaded on demand), `sidc.ts` (fields to the 30 digits and back), `validate.ts` (allowed choices, `validateSymbol`, `fitToEntity`, `invalidSymbols`). Nothing is visible in the app yet. 323 unit tests, 13 code list tests and 148/148 e2e checks pass. **Next: 4.2 (engine, drawing, comparison page).**
+  - Stage 4.1 notes:
+    - What is and is not enforced, with sources: `docs/phase4/validation-rules.md`. Keep it in step with `validate.ts`.
+    - Rotation: the plan said "no rotation of point symbols". The standard makes four exceptions (25:130400 by any angle; 218600, 281300, 281301 in steps of 90°). 4.3 should allow rotation for these only; reported to the owner with stage 4.1.
+    - "Unspecified" (000000) is the first placeable entity of several sets and takes no modifiers; do not use it as the sample symbol in tests.
+    - Geometry (point/line/area) comes from the libraries, not from Annex A.
+    - Run the extractor with `tools/app6_oracle/.venv/Scripts/python` and `PYTHONIOENCODING=utf8`.
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.
   - (b) DONE. Vector PDF export: exact page sizes for ISO 216 and custom sizes, fonts embedded.
@@ -170,6 +178,9 @@ Read this file first in every session.
 25. **Layer colour (owner, 2026-12-15):** a colour tag next to the layer name in the Layers panel, to recognise layers. It never changes object colours, and symbols are never recoloured (decision 13). Adds an optional `color` to `Layer` (data model §4).
 26. **Mouse wheel (owner, 2026-12-15):** the wheel zooms at the cursor; Space+drag or the middle mouse button pans. Both in the sheet view and the sketch view.
 27. **Deleting a layer or folder (owner, 2026-12-15):** deletes the objects in it too, after a confirmation that says how many. Undo brings everything back.
+28. **Checking the symbol drawings (owner, 2026-12-15):** an automatic comparison sorts our drawings against the standard's pictures, most different first. The owner checks the flagged ones plus a sample. All others stay marked "not yet checked" in the app. A drawing judged different becomes a placeholder (decision 12).
+29. **Point-type control measures (owner, 2026-12-15):** the single-point symbols of set 25 come in Phase 4, in their own library category. Lines and areas stay in Phase 5.
+30. **Favourites (owner, 2026-12-15):** kept in this browser, for all projects. They are not stored in project files.
 
 ### Still open (ask the owner)
 

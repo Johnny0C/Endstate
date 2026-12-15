@@ -1,4 +1,5 @@
-"""Extract the APP-6(E) Annex A Symbol Identification Code tables into a local test oracle.
+"""Extract the APP-6(E) Annex A Symbol Identification Code tables into a local test oracle, with the
+amplifier fields of Table 1-5 and the control measures that may be rotated (Chapter 8).
 
 Usage:
     python -I tools/app6_oracle/extract.py reference/APP-06_EdE_V1.pdf
@@ -150,6 +151,121 @@ def level_of(code: str) -> str:
     return "subtype"
 
 
+# ---- Code fields, amplifier fields and rotation (Phase 4, stage 4.1) ----
+#
+# These tables have another shape (digits in two columns, merged cells), so they are read with
+# pdfplumber's own table finder. Every table is checked against the shape seen when this was written;
+# anything unexpected stops the script instead of giving a guess.
+
+def clean(x) -> str:
+    s = re.sub(r"\s+", " ", x or "").strip()
+    s = re.sub(r"(\w)[-–] (\w)", r"\1-\2", s)
+    return s.replace("/ ", "/")
+
+
+def table_rows(pdf, printed: int, title: str) -> list[list[str]]:
+    """Rows (non-empty cells only) of the tables on a page whose first cell starts with `title`."""
+    out = []
+    for t in pdf.pages[printed + PAGE_OFFSET - 1].extract_tables():
+        if clean(t[0][0]).startswith(title + ":"):
+            out += [row for row in ([c for c in (clean(x) for x in r) if c] for r in t[1:]) if row]
+    if not out:
+        raise SystemExit(f"{title} not found on printed page {printed}")
+    return out
+
+
+def named(name: str) -> dict:
+    """Splits off a footnote number ("EXERCISE1")."""
+    m = re.fullmatch(r"(.*[A-Z])(\d)", name)
+    return {"name": m.group(1), "footnote": m.group(2)} if m else {"name": name}
+
+
+def sidc_fields(pdf) -> dict:
+    context, identity, group = [], [], None
+    for r in table_rows(pdf, 695, "Table A-2"):
+        if r in (["Context"], ["Standard Identity"]):
+            group = r[0]
+        elif len(r) == 2 and re.fullmatch(r"\d", r[1]):
+            (context if group == "Context" else identity).append({"code": r[1], **named(r[0]), "page": 695})
+
+    groups = {}
+    for r in table_rows(pdf, 696, "Table A-3"):
+        if len(r) == 2 and r[0] != "Standard Identity Group":
+            groups[r[0]] = r[1]
+
+    def single(title: str) -> list[dict]:
+        return [{"code": r[1], "name": r[0], "page": 700} for r in table_rows(pdf, 700, title)
+                if len(r) == 2 and re.fullmatch(r"\d", r[1])]
+
+    amplifier, tens, heading = [], None, None
+    for printed in (701, 702):
+        for r in table_rows(pdf, printed, "Table A-8"):
+            if r[0] == "Description":
+                continue
+            if len(r) == 3:  # "UNKNOWN 0 0"
+                amplifier.append({"code": r[1] + r[2], "name": r[0], "page": printed})
+            elif len(r) == 2 and re.match(r"(ECHELON AT|EQUIPMENT MOBILITY|NAVAL TOWED|LEADERSHIP)", r[0]):
+                heading, tens = r
+            elif len(r) == 2:
+                amplifier.append({"code": tens + r[1], "name": r[0], "group": heading, "page": printed})
+    version = [r for r in table_rows(pdf, 695, "Table A-1") if "APP-06(E)(1)" in r]
+    out = {"version": "".join(version[0][:2]), "context": context, "standardIdentity": identity,
+           "standardIdentityGroups": groups, "status": single("Table A-6"),
+           "hqTfDummy": single("Table A-7"), "amplifier": amplifier}
+    sizes = {k: len(v) for k, v in out.items() if isinstance(v, list)}
+    print(f"code fields: {sizes}")
+    if sizes != {"context": 9, "standardIdentity": 7, "status": 6, "hqTfDummy": 8, "amplifier": 29}:
+        raise SystemExit(f"unexpected code field tables: {sizes}")
+    return out
+
+
+def amplifier_fields(pdf) -> list[dict]:
+    """Table 1-5: id, name, format and length, symbol sets. Descriptions are not extracted."""
+    fields: list[dict] = []
+    for printed in range(23, 48):
+        for t in pdf.pages[printed + PAGE_OFFSET - 1].extract_tables():
+            for r in t:
+                if len(r) != 9:
+                    continue
+                c = [clean(x) for x in r]
+                if c[0] == "Field" or c[0].startswith("Table"):
+                    continue
+                if c[0]:
+                    fields.append({"id": c[0], "name": c[1], "type": c[3], "formats": [c[4]] if c[4] else [],
+                                   "symbolSets": re.findall(r"\d\d", c[7]), "page": printed})
+                elif c[4] and not c[4].startswith("Values") and fields:
+                    fields[-1]["formats"].append(c[4])
+    ids = [f["id"] for f in fields]
+    if len(ids) != len(set(ids)):
+        raise SystemExit(f"Table 1-5: a field was read twice: {ids}")
+    return fields
+
+
+def rotatable(pdf) -> list[dict]:
+    """Control measures whose draw rules say the symbol can be rotated.
+
+    A draw-rule cell can be merged across several symbols (p. 589 covers 281300 and 281301), so the
+    note counts for every code beside the cell's full height.
+    """
+    out = []
+    for printed in range(396, 692):
+        page = pdf.pages[printed + PAGE_OFFSET - 1]
+        if "rotated" not in (page.extract_text() or ""):
+            continue
+        codes = [w for w in page.extract_words() if re.fullmatch(r"\d{6}", w["text"])]
+        for t in page.find_tables():
+            for cell in t.cells:
+                text = clean(page.crop(cell).extract_text())
+                if not re.search(r"can be rotated", text):
+                    continue
+                step = re.search(r"in (\d+) degree", text)
+                out += [{"code": w["text"], "stepDegrees": int(step.group(1)) if step else None, "page": printed}
+                        for w in codes if cell[1] <= w["top"] <= cell[3]]
+    if [r["code"] for r in out] != ["130400", "218600", "281300", "281301"]:
+        raise SystemExit(f"unexpected rotatable symbols: {out}")
+    return out
+
+
 def main(pdf_path: str) -> None:
     pdf_bytes = Path(pdf_path).read_bytes()
     sha = hashlib.sha256(pdf_bytes).hexdigest().upper()
@@ -210,6 +326,9 @@ def main(pdf_path: str) -> None:
         "tables": tables,
         "cross_references": cross_refs,
         "anomalies": anomalies,
+        "sidc_fields": sidc_fields(pdf),
+        "amplifier_fields": amplifier_fields(pdf),
+        "rotatable": rotatable(pdf),
     }
     out_dir = Path(__file__).parent / "out"
     out_dir.mkdir(exist_ok=True)
@@ -221,6 +340,7 @@ def main(pdf_path: str) -> None:
         for r in t["rows"]:
             lv[r.get("level", "-")] += 1
         print(f"{tid:5} SS {t['symbol_set']:6} {t['kind']:10} {t['count']:4}  {dict(lv)}")
+    print(f"amplifier fields: {len(out['amplifier_fields'])}; rotatable: {out['rotatable']}")
     print(f"cross-references: {len(cross_refs)}")
     for c in cross_refs:
         print("  ", c)

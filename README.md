@@ -72,6 +72,7 @@ npm run package       # builds out/nato-sketch-tool-<version>.zip (app/ + start.
 | `src/` | The app, one folder per module, each with a README |
 | `e2e/`, `launcher/`, `scripts/` | End-to-end tests, the zip launcher, build helpers |
 | `docs/phase2/`, `docs/phase3/` | Plans and screenshots of those phases |
+| `docs/phase4/` | Plan, and which APP-6(E) rules the app enforces (`validation-rules.md`) |
 | `docs/phase1/` | Data model, planning-sheet template, wireframes (`wireframes/index.html`), symbol coverage |
 | `data/app6e-v1/` | Generated APP-6(E) Ver 1 code list and name review |
 | `spikes/` | Phase 0 feasibility tests (symbols, PDF export, offline, performance) |
@@ -89,7 +90,7 @@ TypeScript, React and Vite; the planning sheet in HTML at mm scale, and sketches
 | 1 | Requirements, data model, wireframes, symbol code list | Done |
 | 2 | App shell, new-project dialog, main panels | Done |
 | 3 | Drawing surface, tools, undo/redo, layers | Done |
-| 4 | Symbol library, builder and validation | |
+| 4 | Symbol library, builder and validation | In progress |
 | 5 | Tactical graphics | |
 | 6 | Timeline, phases and tasks | |
 | 7 | Projects, autosave, import/export, installation | |

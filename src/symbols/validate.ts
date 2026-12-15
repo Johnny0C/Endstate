@@ -1,0 +1,267 @@
+// What APP-6(E) Ver 1 allows for a symbol (master prompt §5.2), from the code list. Pure functions.
+// - `allowed*`: the choices to offer for a symbol, so that an invalid one cannot be made.
+// - `validateSymbol`: every problem of a given configuration, for anything that comes from outside the
+//   builder (a stored project, a favourite).
+// - `fitToEntity`: after another base symbol is picked, drops what no longer applies, and says what.
+// The rules, their sources and what is NOT checked: docs/phase4/validation-rules.md.
+import type { StringKey } from '../i18n/en';
+import type { Project, Sidc } from '../model/schema';
+import type { CodeField, CodeList, Entity, FieldValue, Sector, SectorModifier, TextField } from './codelist';
+
+export interface SymbolConfig {
+  sidc: Sidc;
+  /** Text amplifiers by field id, e.g. { T: '1-11' }. */
+  modifiers: Readonly<Record<string, string>>;
+  rotation?: number | undefined;
+}
+
+export interface SymbolIssue {
+  /** What is wrong: a SIDC field, `text:<id>` or `rotation`. */
+  field: CodeField | 'entity' | Sector | 'rotation' | `text:${string}`;
+  message: StringKey;
+  params: Record<string, string | number>;
+}
+
+const CODE_FIELDS: readonly CodeField[] = ['context', 'standardIdentity', 'status', 'hqTfDummy', 'amplifier'];
+const SECTORS: readonly Sector[] = ['sector1', 'sector2'];
+const NONE: Readonly<Record<CodeField, string>> = {
+  context: '0',
+  standardIdentity: '3',
+  status: '0',
+  hqTfDummy: '0',
+  amplifier: '00',
+};
+
+/** "Unspecified": only a frame. The standard then wants all sector digits zero (A.11). */
+const isUnspecified = (entity: string) => entity === '000000';
+
+/** A single-point symbol that may be placed: not a heading, and not a line or area (Phase 5). */
+export const isPlaceable = (e: Entity) => !e.trainingOnly && e.geometry?.kind === 'point';
+
+/** The values of a code field that apply to a symbol set. */
+export function allowedValues(list: CodeList, field: CodeField, symbolSet: Sidc['symbolSet']): FieldValue[] {
+  return list.data.sidcFields[field].values.filter((v) => !v.symbolSets || v.symbolSets.includes(symbolSet));
+}
+
+/** A modifier with the digits it is stored as. */
+export interface ModifierChoice {
+  modifier: SectorModifier;
+  common: boolean;
+}
+
+/** The sector modifiers allowed for an entity: its symbol set's own, then the common ones. */
+export function allowedModifiers(
+  list: CodeList,
+  sector: Sector,
+  symbolSet: Sidc['symbolSet'],
+  entity: string,
+): ModifierChoice[] {
+  if (isUnspecified(entity)) return [];
+  const own = list.data.symbolSets.find((s) => s.code === symbolSet)?.[sector]?.modifiers ?? [];
+  // Table A-9 and A.13 name no symbol set the common tables are closed to, so neither do we.
+  const common = list.data.commonModifiers[sector].modifiers;
+  return [
+    ...own
+      .filter((m) => !/^0+$/.test(m.code) && (!m.onlyWith || m.onlyWith.includes(entity)))
+      .map((modifier) => ({ modifier, common: false })),
+    ...common.map((modifier) => ({ modifier, common: true })),
+  ];
+}
+
+/** The modifier a symbol uses in a sector; undefined for none, null when its code does not exist. */
+export function modifierOf(list: CodeList, sidc: Sidc, sector: Sector): ModifierChoice | undefined | null {
+  const digits = sidc[sector];
+  const flag = sector === 'sector1' ? sidc.commonSector1 : sidc.commonSector2;
+  if (flag === '0' && digits === '00') return undefined;
+  const common = flag !== '0';
+  const modifier = common
+    ? list.commonModifier(sector, flag + digits)
+    : list.modifier(sidc.symbolSet, sector, digits);
+  return modifier ? { modifier, common } : null;
+}
+
+/** The same symbol with another modifier in a sector (undefined = none). */
+export function withModifier(sidc: Sidc, sector: Sector, choice: ModifierChoice | undefined): Sidc {
+  const code = choice?.modifier.code ?? '00';
+  const flag = choice?.common ? (code[0] as string) : '0';
+  const digits = choice?.common ? code.slice(1) : code;
+  return sector === 'sector1'
+    ? { ...sidc, sector1: digits, commonSector1: flag }
+    : { ...sidc, sector2: digits, commonSector2: flag };
+}
+
+/** The text fields allowed for a symbol. Field F depends on the echelon too (1.2.13). */
+export function allowedTextFields(list: CodeList, sidc: Sidc): TextField[] {
+  return list.data.textFields.filter(
+    (f) => f.symbolSets.includes(sidc.symbolSet) && (!f.echelons || f.echelons.includes(sidc.amplifier)),
+  );
+}
+
+/** A single-point symbol's longest text in a field. */
+export const maxLength = (f: TextField) => f.maxForPoints ?? f.max;
+
+/** What is wrong with a text, or undefined. An empty text means "not used" and is not stored. */
+export function textProblem(f: TextField, text: string): SymbolIssue | undefined {
+  const issue = (message: StringKey, params: Record<string, string | number> = {}): SymbolIssue => ({
+    field: `text:${f.id}`,
+    message,
+    params: { id: f.id, name: f.name, ...params },
+  });
+  if (f.values) {
+    if (f.values.some((v) => v.code === text)) return undefined;
+    return issue('symbol.invalid.textValue', { values: f.values.map((v) => v.code).join(', ') });
+  }
+  const length = [...text].length;
+  if (length < f.min || length > maxLength(f)) {
+    return issue('symbol.invalid.textLength', { min: f.min, max: maxLength(f) });
+  }
+  if (f.pattern && !new RegExp(f.pattern).test(text)) {
+    return issue('symbol.invalid.textFormat', { example: f.example ?? '' });
+  }
+  return undefined;
+}
+
+/** Every problem of a single-point symbol; an empty list means it is valid as far as we check. */
+export function validateSymbol(list: CodeList, config: SymbolConfig): SymbolIssue[] {
+  const { sidc, modifiers, rotation } = config;
+  const issues: SymbolIssue[] = [];
+  const entity = list.entity(sidc.symbolSet, sidc.entity);
+  const name = entity?.name ?? sidc.entity;
+  if (!entity) {
+    issues.push({
+      field: 'entity',
+      message: 'symbol.invalid.entity',
+      params: { code: sidc.entity, set: sidc.symbolSet },
+    });
+  } else if (entity.trainingOnly) {
+    issues.push({ field: 'entity', message: 'symbol.invalid.heading', params: { name } });
+  } else if (!isPlaceable(entity)) {
+    issues.push({ field: 'entity', message: 'symbol.invalid.notPoint', params: { name } });
+  }
+
+  for (const field of CODE_FIELDS) {
+    const value = list.value(field, sidc[field]);
+    if (!value) {
+      issues.push({ field, message: 'symbol.invalid.value', params: { code: sidc[field] } });
+    } else if (value.symbolSets && !value.symbolSets.includes(sidc.symbolSet)) {
+      issues.push({ field, message: 'symbol.invalid.notForSet', params: { name: value.name } });
+    }
+  }
+
+  for (const sector of SECTORS) {
+    const used = modifierOf(list, sidc, sector);
+    if (used === undefined) continue;
+    if (used === null) {
+      issues.push({ field: sector, message: 'symbol.invalid.value', params: { code: sidc[sector] } });
+      continue;
+    }
+    const ok = allowedModifiers(list, sector, sidc.symbolSet, sidc.entity).some(
+      (c) => c.modifier === used.modifier,
+    );
+    if (!ok) {
+      issues.push({
+        field: sector,
+        message: 'symbol.invalid.modifier',
+        params: { name: used.modifier.name, symbol: name },
+      });
+    }
+  }
+
+  const fields = allowedTextFields(list, sidc);
+  for (const [id, text] of Object.entries(modifiers)) {
+    const field = fields.find((f) => f.id === id);
+    if (!field) {
+      issues.push({
+        field: `text:${id}`,
+        message: 'symbol.invalid.textField',
+        params: { id, name: list.textField(id)?.name ?? id },
+      });
+      continue;
+    }
+    const problem = textProblem(field, text);
+    if (problem) issues.push(problem);
+  }
+
+  if (rotation !== undefined && rotation !== 0) {
+    const step = entity?.rotation?.stepDegrees;
+    if (!entity?.rotation) {
+      issues.push({ field: 'rotation', message: 'symbol.invalid.rotation', params: { name } });
+    } else if (step && rotation % step !== 0) {
+      issues.push({ field: 'rotation', message: 'symbol.invalid.rotationStep', params: { name, step } });
+    }
+  }
+  return issues;
+}
+
+/**
+ * The configuration moved to another base symbol: everything that is still valid there is kept, the
+ * rest goes back to its neutral value. `dropped` lists what was lost, to tell the user.
+ */
+export function fitToEntity(
+  list: CodeList,
+  config: SymbolConfig,
+  symbolSet: Sidc['symbolSet'],
+  entity: string,
+): { config: SymbolConfig; dropped: SymbolIssue[] } {
+  let sidc: Sidc = { ...config.sidc, symbolSet, entity };
+  // A symbol set's own modifier codes mean something else in another set: never carry the digits over.
+  if (symbolSet !== config.sidc.symbolSet) {
+    for (const sector of SECTORS) {
+      const used = modifierOf(list, config.sidc, sector);
+      if (used && !used.common) sidc = withModifier(sidc, sector, undefined);
+    }
+  }
+  const lostOwn = SECTORS.flatMap((sector): SymbolIssue[] => {
+    const used = modifierOf(list, config.sidc, sector);
+    if (!used || used.common || symbolSet === config.sidc.symbolSet) return [];
+    return [
+      {
+        field: sector,
+        message: 'symbol.invalid.modifier',
+        params: { name: used.modifier.name, symbol: list.entity(symbolSet, entity)?.name ?? entity },
+      },
+    ];
+  });
+  let modifiers: Record<string, string> = { ...config.modifiers };
+  let rotation = config.rotation;
+  const dropped: SymbolIssue[] = [...lostOwn];
+  // Two rounds are enough, but the loop is bounded anyway: dropping an echelon can drop field F.
+  for (let round = 0; round < 3; round++) {
+    const issues = validateSymbol(list, { sidc, modifiers, rotation }).filter((i) => i.field !== 'entity');
+    if (issues.length === 0) break;
+    for (const issue of issues) {
+      dropped.push(issue);
+      if (issue.field === 'sector1' || issue.field === 'sector2') {
+        sidc = withModifier(sidc, issue.field, undefined);
+      } else if (issue.field === 'rotation') {
+        rotation = undefined;
+      } else if (issue.field.startsWith('text:')) {
+        const lost = issue.field.slice(5);
+        modifiers = Object.fromEntries(Object.entries(modifiers).filter(([id]) => id !== lost));
+      } else {
+        const field = issue.field as CodeField;
+        sidc = { ...sidc, [field]: NONE[field] };
+      }
+    }
+  }
+  return {
+    config: { sidc, modifiers, ...(rotation === undefined ? {} : { rotation }) },
+    dropped,
+  };
+}
+
+/**
+ * The stored symbols of a project that the standard does not allow, by object id. They are kept as
+ * they are and marked, never repaired or removed.
+ */
+export function invalidSymbols(list: CodeList, project: Project): Map<string, SymbolIssue[]> {
+  const out = new Map<string, SymbolIssue[]>();
+  for (const sketch of project.sketches) {
+    for (const o of sketch.objects) {
+      if (o.kind !== 'symbol') continue;
+      const issues = validateSymbol(list, o);
+      if (issues.length) out.set(o.id, issues);
+    }
+  }
+  return out;
+}

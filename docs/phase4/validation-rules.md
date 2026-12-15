@@ -1,0 +1,62 @@
+# Which APP-6(E) rules the app enforces
+
+Phase 4, stage 4.1 · 2026-12-15 · Standard: APP-06 Edition E Version 1. Page numbers are the printed ones.
+
+The rules are in `src/symbols/validate.ts`. Codes, names, lengths and symbol sets come from the
+standard's tables through `data/app6e-v1/codelist.json`. The formats and the "only with" lists were
+turned into rules by hand in `tools/app6_codelist/fields.mjs`. This covers single symbols only; lines
+and areas follow in Phase 5. **Passing these rules is not a claim of full compliance:** see "Not enforced".
+
+## Enforced
+
+| Rule | Source |
+|---|---|
+| The symbol exists in its symbol set | Annex A entity tables |
+| Rows marked for training or hierarchy only are headings, never placed | Annex A remarks |
+| A line or area is not placed as a single symbol | Geometry in the code list, see the note below |
+| Context, identity, status, headquarters/task force/dummy and amplifier are existing codes | Tables A-2, A-6, A-7, A-8 |
+| Operational condition (status 2 to 5) only for units, equipment and installations (sets 10, 15, 20) | Table 1-5, field AL |
+| Planned and an operational condition never together | Both are SIDC digit 7 (Table A-6) |
+| Echelon only for sets 10 and 25; mobility for 10, 15, 20, 27; leadership for 27; naval towed arrays for none | Table 1-5, fields B, R, AV, AG |
+| Feint/dummy only for sets 10, 15, 20, 27; headquarters for 10, 20, 40; task force for 10; combinations need all their parts | Table 1-5, fields AB, S, D; Table A-7 |
+| A sector modifier exists in the symbol set's own table or in the common table | Annex A; Tables A-50, A-51; A.13 (pp. 703-704) |
+| 65 modifiers only with the entities their remark names (electric power, telecommunication, CBRN, limited access areas, mined areas) | Annex A remarks, sets 20 and 25 |
+| An "Unspecified" symbol has no sector modifiers | A.11 (pp. 701-702) |
+| A text field only for the symbol sets it belongs to, within its length | Table 1-5 |
+| Field T1 at most 7 characters on a point symbol | Table 1-5 (p. 32) |
+| Format of C, J, Q, W, W1, X, Z, AE, AM, AN, AP, AP1, AT | Table 1-5 |
+| Fixed values of F, K, L, AD, AR, AX | Table 1-5 |
+| Reinforced/reduced (F) only at division level and below | 1.2.13 (p. 57) |
+| No rotation, except the four symbols below | p. 402 and the draw rules |
+
+**Rotation.** Page 402 says point control measures cannot be rotated. The draw rules of four point
+symbols make an exception: Centre of Main Effort (130400, any angle, p. 410), Sea Mine-Like (218600, steps
+of 90°, p. 498), Chemical Event (281300) and Toxic Industrial Material (281301), both in steps of 90°
+(p. 589). The direction of a unit or of equipment is shown with field Q.
+
+## Not enforced
+
+- **Geometry** (point, line or area) is not in Annex A. It comes from the rendering libraries and is not
+  yet checked against Chapter 8. Codes 25:142000 and 25:213800 have no known geometry and cannot be placed.
+- **P** (IFF/SIF/AIS), **Y** (location) and **AO** (engagement bar): only the length is checked.
+- **Dates:** the day is checked as 01 to 31, not against the month.
+- **US-only codes:** exercise, simulation, Joker and Faker are allowed, with the standard's note in the code list.
+- **Common modifiers:** A.13 limits them to no symbol set, so they are accepted for all of them, also
+  where a combination makes little sense.
+- **Hatching colours** (set 25, sector 2): the standard's table names no entities, so any entity is accepted.
+- **Rules that are only in running text**, such as where amplifiers go, are left to the renderer and
+  are checked when the drawings are compared (stage 4.2).
+
+## Not supported
+
+- **Geographical entity** (SIDC digits 28-30, field AS): the standard does not give the list of codes.
+  A code that uses digits 23-30 is refused.
+- **Area of uncertainty** (fields AH, AH1) and **YP** (data exchange only).
+
+## What happens to an invalid symbol
+
+- The builder offers only allowed values (stage 4.5).
+- When another base symbol is picked, values that no longer apply are dropped and reported. A symbol
+  set's own modifier is always dropped on a change of set, because its code means something else there.
+- A stored symbol that fails is kept unchanged and listed by `invalidSymbols()`. Showing the mark in the
+  interface comes with the drawing of symbols (stage 4.2).

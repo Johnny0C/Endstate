@@ -192,12 +192,13 @@ interface Sidc {
   sector2: string;                  // 2 digits
   commonSector1: string;            // SIDC position 21: "0", or the first digit of a 3-digit common code (table A-50) whose last two digits are in sector1
   commonSector2: string;            // SIDC position 22: same for sector2 and table A-51
-                                    // positions 23-30 are zero (spike a reading; recheck against Ch. 1 in Phase 4)
+                                    // positions 23-27 are reserved, 28-30 a geographical entity; both stay zero (checked in Phase 4)
 }
 ```
 
 - `entity`, `sector1` and `sector2` must exist in `data/app6e-v1/codelist.json` for the given symbol set. Validation (Phase 4) uses the code list, never a library's `isValid()` (see `spikes/a-symbols/FINDINGS.md`).
-- The single-digit fields are stored as their code digits. Their allowed values and names come from APP-6(E) Chapter 1 and are added to the code list in Phase 4; until then this document does not list them, to avoid inventing definitions.
+- The single-digit fields and the amplifier are stored as their code digits. Their allowed values, names and symbol sets are in the code list (`sidcFields`, format version 2, Phase 4), read from Tables A-2, A-6, A-7, A-8 and 1-5. All rules: `docs/phase4/validation-rules.md`.
+- The schema checks only the digit format. A project with a symbol the standard does not allow still loads; the symbol is kept and marked (Phase 4).
 - A symbol that the code list marks `render.engine = "placeholder"` is still a normal, valid object. Only its drawing differs (decision 12).
 
 ### 5.2 Symbol (single-point)
@@ -208,7 +209,7 @@ interface SymbolObject extends ObjectBase {
   sidc: Sidc;
   x: number; y: number;             // mm, the symbol's anchor point
   sizeMm: number;                   // uniform size (decision 14); no separate width/height
-  rotation?: number;                // only for codes the standard lets rotate; undefined otherwise
+  rotation?: number;                // degrees; only 25:130400, 218600, 281300, 281301 may rotate
   modifiers: Record<string, string>;// text amplifiers by APP-6 field id (e.g. "T" unique designation)
 }
 ```

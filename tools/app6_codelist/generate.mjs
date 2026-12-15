@@ -15,8 +15,9 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import ms from 'milsymbol';
 import * as R from '@armyc2.c5isr.renderer/mil-sym-ts';
+import { onlyWithFor, sidcFields, textFields } from './fields.mjs';
 
-const GENERATOR_VERSION = '1.0.0';
+const GENERATOR_VERSION = '2.0.0';
 const LIBS = { milsymbol: '3.0.6', 'mil-sym-ts': '2.11.1' };
 const IN_SCOPE = ['10', '11', '15', '20', '25', '27', '40']; // decision 1
 const V = 14; // SIDC version for APP-6(E) Ver 1 (Table A-1, see spikes/a-symbols)
@@ -128,6 +129,8 @@ function entityRow(ss, r) {
   out.trainingOnly = r.for_training_only;
   out.page = r.page;
   if (geometry) out.geometry = geometry;
+  const turn = ss === '25' && oracle.rotatable.find((x) => x.code === r.code);
+  if (turn) out.rotation = { stepDegrees: turn.stepDegrees, page: turn.page };
   out.render = reason ? { engine, reason } : { engine };
   if (reason && (reason === 'name-differs' || reason === 'not-in-mil-sym-ts')) out.render.libraryName = mstName ?? null;
   return out;
@@ -143,6 +146,8 @@ function modifierRows(t, loc) {
     const out = { code: r.code, name: r.name };
     if (r.remarks) out.remarks = r.remarks;
     out.page = r.page;
+    const onlyWith = onlyWithFor(ss, r, oracle.tables, common);
+    if (onlyWith) out.onlyWith = onlyWith;
     if (isUnspecified(r.code)) { out.render = { engine: 'none' }; return out; }
     let code;
     if (common) {
@@ -176,7 +181,7 @@ const commonMods = {
 
 const codelist = {
   format: 'nato-sketch-app6-codelist',
-  formatVersion: 1,
+  formatVersion: 2,
   edition: oracle.source.edition,
   sidcVersion: String(V),
   source: { sha256: oracle.source.sha256, pageNumbers: 'printed page numbers of the standard' },
@@ -186,10 +191,15 @@ const codelist = {
   notes: [
     'geometry comes from mil-sym-ts and is not yet verified against APP-6(E) Chapter 8.',
     'render.engine "placeholder" means the code is valid and selectable but is drawn as the neutral placeholder (decision 12).',
+    'sidcFields and textFields say for which symbol sets a value or field applies (Tables 1-5 and A-1 to A-8).',
+    'onlyWith lists the entities a modifier may be used with, read from its remark in Annex A.',
+    'rotation marks the only single-point symbols whose draw rules allow rotation (Chapter 8); all others may not be rotated.',
     'trainingOnly rows are marked in the standard "for training or hierarchical purposes only".',
   ],
   reasons: REASONS,
   crossReferences: oracle.cross_references,
+  sidcFields: sidcFields(oracle, IN_SCOPE),
+  textFields: textFields(oracle, IN_SCOPE),
   symbolSets,
   commonModifiers: commonMods,
 };
@@ -201,10 +211,14 @@ function write(obj) {
 }
 const compact = (x) => JSON.stringify(x);
 function serialise(cl) {
-  const head = { ...cl, symbolSets: undefined, commonModifiers: undefined };
+  const head = { ...cl, symbolSets: undefined, commonModifiers: undefined, sidcFields: undefined, textFields: undefined };
   const parts = [];
   parts.push(write(head).replace(/\n}$/, ','));
   const modBlock = (m, ind) => m ? `{ "table": ${compact(m.table)}, "modifiers": [\n${m.modifiers.map((x) => ind + '  ' + compact(x)).join(',\n')}\n${ind}] }` : 'null';
+  const list = (xs, ind) => `[\n${xs.map((x) => ind + '  ' + compact(x)).join(',\n')}\n${ind}]`;
+  parts.push('  "sidcFields": {\n' + Object.entries(cl.sidcFields).map(([k, f]) =>
+    `    ${compact(k)}: { "table": ${compact(f.table)}, "values": ${list(f.values, '    ')} }`).join(',\n') + '\n  },');
+  parts.push(`  "textFields": ${list(cl.textFields, '  ')},`);
   parts.push('  "symbolSets": [\n' + cl.symbolSets.map((s) =>
     `    {\n      "code": ${compact(s.code)}, "name": ${compact(s.name)}, "entityTable": ${compact(s.entityTable)},\n` +
     `      "entities": [\n${s.entities.map((e) => '        ' + compact(e)).join(',\n')}\n      ],\n` +

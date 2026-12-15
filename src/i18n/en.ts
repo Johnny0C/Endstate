@@ -186,8 +186,7 @@ export const en = {
   'tool.button': '{name} ({key})',
   'tool.hint.select':
     'Click an object to select it; Shift-click adds; drag on empty paper to select an area; Ctrl+A selects all. Drag to move, or use the arrow keys (Shift: 10 mm). Handles resize (Shift keeps proportions). Double-click a text to edit it. Ctrl+D duplicates, Delete deletes.',
-  'tool.hint.sheet':
-    'Double-click a sketch to edit its objects here, or pick a tool and draw in a sketch.',
+  'tool.hint.sheet': 'Double-click a sketch to edit its objects here, or pick a tool and draw in a sketch.',
   'tool.editing': 'Editing "{name}" on the sheet.',
   'tool.editingDone': 'Done',
   'tool.editingDoneHint': 'Stop editing this sketch (Esc, or click outside it)',
@@ -205,7 +204,8 @@ export const en = {
   'tool.hint.polygon':
     'Click to add corners; double-click or Enter closes the shape. Backspace removes the last corner, Esc cancels.',
   'tool.hint.area': 'Drag around the area to fill it. Esc cancels.',
-  'tool.hint.text': 'Click where the text starts, then type. Ctrl+Enter or a click elsewhere finishes; Esc cancels.',
+  'tool.hint.text':
+    'Click where the text starts, then type. Ctrl+Enter or a click elsewhere finishes; Esc cancels.',
   'tool.style': 'Properties sets the style of new objects.',
 
   'style.newObjects': 'New objects: {tool}',
@@ -334,6 +334,20 @@ export const en = {
   // Stored-data checks (data model §3–9). Shown in the report when a project is refused.
   'storage.sketchObjectsMissing': 'The stored objects of sketch "{id}" are missing.',
 
+  // Symbol rules (APP-6(E) Ver 1)
+  'symbol.invalid.entity': 'The code {code} does not exist in symbol set {set} of APP-6(E).',
+  'symbol.invalid.heading': '"{name}" is a heading in the standard, not a symbol to place.',
+  'symbol.invalid.notPoint': '"{name}" is a line or an area, not a single symbol.',
+  'symbol.invalid.value': 'The code {code} does not exist in APP-6(E).',
+  'symbol.invalid.notForSet': '"{name}" does not apply to this kind of symbol.',
+  'symbol.invalid.modifier': 'The modifier "{name}" cannot be used with "{symbol}".',
+  'symbol.invalid.textField': 'The field "{name}" ({id}) does not apply to this symbol.',
+  'symbol.invalid.textLength': '"{name}" must have {min} to {max} characters.',
+  'symbol.invalid.textFormat': '"{name}" has the wrong format. Example: {example}',
+  'symbol.invalid.textValue': '"{name}" must be one of: {values}.',
+  'symbol.invalid.rotation': 'APP-6(E) does not allow "{name}" to be rotated.',
+  'symbol.invalid.rotationStep': '"{name}" can only be rotated in steps of {step} degrees.',
+
   'validation.notAnObject': 'The stored data is not a project.',
   'validation.schemaVersion': 'The stored data has no valid "schemaVersion".',
   'validation.noMigration': 'There is no conversion from format version {from}.',
@@ -382,7 +396,8 @@ export const en = {
   'about.storage.body':
     'Projects are stored only in this browser, on this computer. Nothing is sent anywhere. Browser storage is not encrypted. The browser may clear it. Backup export is added in a later development phase (Phase 7).',
   'about.fonts.heading': 'Fonts',
-  'about.fonts.body': 'Roboto, Open Sans and Arimo (all SIL Open Font License 1.1), bundled with the app. Arimo is shown as Arial: it has the same letter widths.',
+  'about.fonts.body':
+    'Roboto, Open Sans and Arimo (all SIL Open Font License 1.1), bundled with the app. Arimo is shown as Arial: it has the same letter widths.',
 
   'update.available': 'A new version is available.',
   'update.reload': 'Reload',

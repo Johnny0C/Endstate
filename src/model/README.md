@@ -16,5 +16,6 @@ The stored format, as TypeScript types and Zod schemas (`docs/phase1/data-model.
 - `time.ts`: ISO 8601 with the Europe/Amsterdam offset; display as `dd-mm-yyyy 1700`.
 - `ids.ts`: UUIDv7.
 
-Not checked yet: whether SIDC codes exist in the APP-6(E) code list (Phase 4) and tactical-graphic
-point counts (Phase 5). Only the digit format is checked now.
+Only the digit format of SIDC codes is checked here. Whether a symbol is allowed by APP-6(E) is checked in
+`src/symbols/validate.ts`: it marks a symbol and never stops a project from loading. Not checked yet:
+tactical-graphic point counts (Phase 5).

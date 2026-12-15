@@ -88,6 +88,49 @@ test('names carry no text-extraction artifacts', () => {
   }
 });
 
+test('the SIDC field values match the oracle, and name only in-scope symbol sets', () => {
+  assert.equal(cl.formatVersion, 2);
+  assert.deepEqual(Object.keys(cl.sidcFields), ['context', 'standardIdentity', 'status', 'hqTfDummy', 'amplifier']);
+  for (const [field, { values }] of Object.entries(cl.sidcFields)) {
+    assert.deepEqual(values.map((v) => [v.code, v.name]), oracle.sidc_fields[field].map((v) => [v.code, v.name]), field);
+    for (const v of values) for (const ss of v.symbolSets ?? []) assert.ok(IN_SCOPE.includes(ss), `${field} ${v.code}`);
+  }
+});
+
+test('text fields: from the oracle, sane lengths, and every example and value fits its own rule', () => {
+  const known = new Map(oracle.amplifier_fields.map((f) => [f.id, f]));
+  for (const f of cl.textFields) {
+    assert.ok(known.has(f.id), f.id);
+    assert.deepEqual(f.symbolSets, IN_SCOPE.filter((ss) => known.get(f.id).symbolSets.includes(ss)), f.id);
+    assert.ok(f.min >= 1 && f.max >= f.min, f.id);
+    assert.equal(Boolean(f.pattern), Boolean(f.example), f.id);
+    const samples = f.pattern ? [f.example] : (f.values ?? []).map((v) => v.code);
+    for (const s of samples) {
+      assert.ok(s.length >= f.min && s.length <= f.max, `${f.id}: length of ${s}`);
+      if (f.pattern) assert.match(s, new RegExp(f.pattern), f.id);
+    }
+  }
+});
+
+test('"only with" limits name existing entities of the same symbol set', () => {
+  let limited = 0;
+  for (const set of cl.symbolSets) {
+    const have = new Set(set.entities.map((e) => e.code));
+    for (const m of [...(set.sector1?.modifiers ?? []), ...(set.sector2?.modifiers ?? [])]) {
+      if (!m.onlyWith) continue;
+      limited++;
+      assert.ok(m.onlyWith.length > 0, `${set.code}:${m.code}`);
+      for (const code of m.onlyWith) assert.ok(have.has(code), `${set.code}:${m.code} -> ${code}`);
+    }
+  }
+  assert.equal(limited, 65);
+});
+
+test('only the four point symbols the standard lets rotate have a rotation', () => {
+  const got = entities.filter((e) => e.rotation).map((e) => [`${e.ss}:${e.code}`, e.rotation.stepDegrees]);
+  assert.deepEqual(got, [['25:130400', null], ['25:218600', 90], ['25:281300', 90], ['25:281301', 90]]);
+});
+
 test('generator is deterministic: a fresh run reproduces the committed file', () => {
   const before = crypto.createHash('sha256').update(codelistText).digest('hex');
   execFileSync(process.execPath, [new URL('../generate.mjs', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')], { stdio: 'ignore' });
