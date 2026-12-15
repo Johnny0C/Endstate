@@ -199,14 +199,14 @@ export function LeftPanelBody({
             ))}
           </ul>
         )}
-        {project.mode === 'planningSheet' && (
-          <div className="panel-actions">
-            {area && (
-              <button type="button" className="btn" title={t('panel.sketches.addHint')} onClick={addSketch}>
-                {t('panel.sketches.add')}
-              </button>
-            )}
-            {pageSketch ? (
+        <div className="panel-actions">
+          {area && (
+            <button type="button" className="btn" title={t('panel.sketches.addHint')} onClick={addSketch}>
+              {t('panel.sketches.add')}
+            </button>
+          )}
+          {project.mode === 'planningSheet' &&
+            (pageSketch ? (
               <button type="button" className="btn btn--ghost" onClick={() => setToDelete(pageSketch)}>
                 {t('panel.sketches.removePage')}
               </button>
@@ -214,9 +214,8 @@ export function LeftPanelBody({
               <button type="button" className="btn" title={t('panel.sketches.addPageHint')} onClick={addPage}>
                 {t('panel.sketches.addPage')}
               </button>
-            )}
-          </div>
-        )}
+            ))}
+        </div>
       </Section>
       <Section title={t('panel.phases')}>
         <Later text={t('panel.later', { phase: 6 })} />

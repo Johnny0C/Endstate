@@ -79,7 +79,8 @@ function sheetIssues(p: Project, issues: RuleIssue[]) {
   // Frames and the page sketch.
   const sketches = new Map(p.sketches.map((s) => [s.id, s]));
   const shown = new Set<string>();
-  const hasArea = blocks.some((b) => b.kind === 'sketchArea');
+  // A blank canvas's sketch area is the whole page (decision 21), so its frames are allowed.
+  const hasArea = blocks.some((b) => b.kind === 'sketchArea') || p.mode === 'blankCanvas';
   sheet.frames.forEach((frame, i) => {
     const path = ['sheet', 'frames', i];
     if (!hasArea) issues.push({ path, message: t('validation.frameNoArea') });

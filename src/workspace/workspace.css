@@ -360,7 +360,20 @@
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   text-align: center;
+  white-space: normal;
+  overflow: hidden;
+  text-overflow: clip;
+  line-height: 1.15; /* the line spacing labelFit.ts measures with */
   border-left: var(--line) solid var(--paper-ink); /* the right edge, after the rotation */
+}
+.sheet-label__line {
+  display: block;
+  white-space: nowrap;
+}
+/* Editor only: a label clipped even at the minimum size (decision 22). Exports leave marks out. */
+.sheet-label--overflow {
+  outline: 1px dashed var(--mark-warning);
+  outline-offset: -1px;
 }
 
 .sheet-fields {

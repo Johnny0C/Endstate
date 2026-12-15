@@ -28,9 +28,8 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
   const [status, setStatus] = useState<SaveStatus>({ state: 'saved' });
   const [selectionRaw, setSelection] = useState<Selection>(null);
   const [zoom, setZoom] = useState<Zoom>('fit');
-  // A blank canvas is its page sketch: it never shows a sheet.
-  const pageSketchId = project.sheet.pageSketch?.sketchId;
-  const viewId = sketchId ?? (project.mode === 'blankCanvas' ? pageSketchId : undefined);
+  // Both modes open on the sheet view (for a blank canvas: the page, with its frames on top).
+  const viewId = sketchId;
   const viewSketch = viewId === undefined ? undefined : project.sketches.find((s) => s.id === viewId);
   // Switching views: zoom goes back to Fit; the sketch view selects its sketch, and coming back to
   // the sheet selects the frame (or whole-page sketch) that was open (React's "adjust state when a
@@ -60,18 +59,12 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
     };
   }, [store]);
   useUndoShortcuts(store);
-  useEffect(() => {
-    // #/project/:id of a blank canvas becomes its sketch's address, without a history entry.
-    if (sketchId === undefined && viewId !== undefined) {
-      window.location.replace(hrefFor({ name: 'sketch', projectId: project.id, sketchId: viewId }));
-    }
-  }, [sketchId, viewId, project.id]);
   const openSketch = (id: string) => {
     window.location.hash = hrefFor({ name: 'sketch', projectId: project.id, sketchId: id });
   };
   const sheetHref = hrefFor({ name: 'project', projectId: project.id });
-  // In a planning sheet, a sketch view is one step below the sheet: show the way back.
-  const inSketchOfSheet = viewId !== undefined && project.mode === 'planningSheet';
+  // A sketch view is one step below the sheet view (in both modes): show the way back.
+  const inSketchOfSheet = viewId !== undefined;
 
   const togglePanel = (side: PanelSide) => {
     const next = { ...panels, [side]: !panels[side] };

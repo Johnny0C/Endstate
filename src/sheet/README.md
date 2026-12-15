@@ -29,6 +29,11 @@ The planning sheet: where its blocks go, how they are edited, how they are drawn
   The whole-page sketch lies under the blocks, which turn semi-transparent (variant A); it is
   selected and opened where the blocks leave paper free (the margins), or from the panels.
 
+- `labelFit.ts`: fits a left-strip label (decision 22). It wraps the words onto lines; if the lines
+  do not fit the strip at 8.5 pt, it uses 7 pt; if they still do not fit, it is clipped and marked
+  (editor only). Measured with the sheet font (Roboto bold) on a canvas, at 100 px and scaled.
+
 Not yet: frames and the page sketch show no content (drawing is Phase 3); the editor marks must be
-left out of exports (Phase 8). Text that overflows a block is not flagged; sheet text is not yet measured against the
-PDF output (Phase 8 check, plan risk 1).
+left out of exports (Phase 8). Sheet text in blocks is not yet flagged when it overflows; sheet text
+is not yet measured against the PDF output (Phase 8 check, plan risk 1). Font note: the sheet
+uses Roboto, while the plan named Arimo for the sheet; the export font must be decided with this.

@@ -95,7 +95,8 @@ export function setFrameRect(
  */
 export function addFrame(ids: { frameId: string; sketchId: string }, name: string, rect: Rect): Recipe {
   return (d) => {
-    if (!blocksOf(d.sheet.template).some((b) => b.kind === 'sketchArea')) return;
+    // Frames need a sketch area: a planning sheet's block, or a blank canvas's whole page.
+    if (d.mode !== 'blankCanvas' && !blocksOf(d.sheet.template).some((b) => b.kind === 'sketchArea')) return;
     d.sketches.push(newSketch(name, rect.w, rect.h, ids.sketchId));
     d.sheet.frames.push({ id: ids.frameId, sketchId: ids.sketchId, ...rect });
   };

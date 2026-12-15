@@ -3,7 +3,8 @@
 Creating, holding and showing a project.
 
 - `factory.ts`: new projects. Planning sheet = copy of the default template, Dutch labels, empty
-  blocks, no frames. Blank canvas = blank template plus one page sketch at paper size, no layers.
+  blocks, no frames. Blank canvas = blank template plus one page sketch at paper size, no layers; further sketches are
+  frames over the page (decision 21).
 - `store.ts`: the store. Immer patches; one user action = one undo step; a gesture (drag) is one
   step on release. `modifiedAt` is set outside the history. `useProject()` subscribes a component.
 - `saveOnChange.ts`: Phase 2 saving: the whole project after each committed change, debounced,

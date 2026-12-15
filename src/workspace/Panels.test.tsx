@@ -116,10 +116,11 @@ describe('frames and the whole-page sketch', () => {
     expect(screen.getByRole('button', { name: 'Remove whole-page sketch' })).toBeTruthy();
   });
 
-  it('a blank canvas offers neither new frames nor a second page sketch', () => {
+  it('a blank canvas adds frames (decision 21) but has no whole-page sketch controls', () => {
     const store = createProjectStore(createProject({ mode: 'blankCanvas', paper: a4 }));
     render(<Left store={store} onSelect={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: '+ New sketch' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '+ New sketch' }));
+    expect(store.getState().sheet.frames).toHaveLength(1);
     expect(screen.queryByRole('button', { name: /Whole-page sketch/i })).toBeNull();
   });
 

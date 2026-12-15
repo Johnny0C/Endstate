@@ -33,7 +33,7 @@ export const en = {
   'newProject.type': 'Type',
   'newProject.planningSheet.desc':
     'Opdracht, Rol / Effect / Endstate, Tijdlijn, Operatieschets with sketch frames, Opgedragen deeltaken, and five boxes for obligations, assumptions, conditions, risks and intelligence needs.',
-  'newProject.blankCanvas.desc': 'One sketch the size of the page.',
+  'newProject.blankCanvas.desc': 'One sketch the size of the page. Add more sketches as frames.',
   'newProject.paper': 'Paper',
   'newProject.paper.iso': '{size} · {w} × {h} mm',
   'newProject.paper.otherIso': 'Other ISO sizes',

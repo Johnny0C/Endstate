@@ -7,8 +7,8 @@ The project screen around the sheet (wireframe screen 1) or around one sketch op
   Undo/Redo, zoom and the Project menu into the top bar; lays out the panels and the canvas.
   Both views share one store (the route keeps the same `ProjectScreen`), so undo history carries
   across them. In a sketch of a planning sheet the top bar shows a breadcrumb (← Sheet, title ›
-  sketch) and the sketch's size instead of the title field. A blank canvas always opens on its
-  page sketch (`#/project/:id` is replaced by the sketch's address). Switching views resets zoom
+  sketch) and the sketch's size instead of the title field. A blank canvas opens on its sheet view
+  (the page with its page sketch and frames, decision 21), like a planning sheet. Switching views resets zoom
   to Fit; the sketch view selects its sketch, and back on the sheet the frame that was open is
   selected. A sketch link that no longer exists shows a note with the way back.
   Selection, zoom and panel state are view state: not in the project, not undoable. Which panels

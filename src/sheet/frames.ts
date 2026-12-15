@@ -21,6 +21,11 @@ export interface Size {
 
 /** The sketch area's content rectangle on the page (mm), or undefined if the sheet has none. */
 export function sketchAreaRect(project: Project): Rect | undefined {
+  // A blank canvas has no blocks: its sketch area is the whole page (decision 21).
+  if (project.mode === 'blankCanvas') {
+    const page = pageSizeMm(project.paper);
+    return { x: 0, y: 0, w: page.w, h: page.h };
+  }
   const layout = layoutSheet(project.sheet.template, project.sheet.splitSizes, pageSizeMm(project.paper));
   const placed = layout.blocks.find((b) => b.block.kind === 'sketchArea');
   return placed && contentRect(placed.block, placed.rect);

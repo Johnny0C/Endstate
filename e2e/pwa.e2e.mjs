@@ -238,6 +238,14 @@ async function suite(kind, port) {
     await page.goto(created[0]);
     await page.waitForSelector('.project-page', { timeout: 8000 });
     const projectUrl = page.url();
+    // A long vertical label wraps onto lines instead of being cut off (decision 22).
+    const vlabel = page.locator('.sheet-label--left-vertical', { hasText: 'Opgedragen' });
+    const vlines = await vlabel.locator('.sheet-label__line').allTextContents();
+    check(
+      'a long vertical label wraps onto lines and is not flagged as clipped',
+      vlines.join(' ') === 'Opgedragen deeltaken' && (await vlabel.getAttribute('data-overflow')) === null,
+      vlines.join(' | '),
+    );
     const titleInput = page.getByLabel('Title');
     await titleInput.fill('Oefening Noord');
     await titleInput.press('Enter');
@@ -435,16 +443,27 @@ async function suite(kind, port) {
         (await page.getByTestId('page-sketch').count()) === 0 &&
         (await page.locator('.sheet-block--over-sketch').count()) === 0,
     );
-    // A blank canvas opens straight onto its page sketch.
+    // A blank canvas opens on its sheet view: the page with its page sketch and no blocks.
     await page.goto(created[2].replace(/\/sketch\/.*$/, ''));
-    await page.waitForURL(/\/sketch\//, { timeout: 8000 });
-    await page.waitForSelector('[data-testid="paper"][data-sketch-id]', { timeout: 8000 });
+    await page.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
     check(
-      'a blank canvas opens straight onto its page sketch (1500 × 600 mm)',
+      'a blank canvas opens on its page (1500 × 600 mm), with no blocks and no breadcrumb',
       (await page.getByTestId('paper').getAttribute('data-width-mm')) === '1500' &&
         (await page.getByTestId('paper').getAttribute('data-height-mm')) === '600' &&
+        (await page.locator('[data-block-id]').count()) === 0 &&
+        (await page.getByTestId('page-sketch').count()) === 1 &&
         (await page.getByRole('navigation', { name: 'Breadcrumb' }).count()) === 0,
     );
+    // Extra sketches on a blank canvas are free frames, like the planning sheet's (decision 21).
+    await page.getByRole('button', { name: '+ New sketch' }).click();
+    await page.locator('[data-frame-id]').first().dblclick();
+    await page.waitForSelector('[data-testid="paper"][data-sketch-id]', { timeout: 5000 });
+    check(
+      'a frame on a blank canvas opens its sketch full-size, with a way back',
+      (await page.getByRole('navigation', { name: 'Breadcrumb' }).count()) === 1,
+    );
+    await page.getByTestId('back-to-sheet').click();
+    await page.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
     await backToProjects(page);
     const rows = page.locator('[data-testid="project-list"] tbody tr');
     const row = rows.filter({ hasText: 'Oefening Noord' });

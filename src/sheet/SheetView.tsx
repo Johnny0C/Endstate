@@ -19,6 +19,7 @@ import {
   type SheetLayout,
 } from './layout';
 import { HANDLES, isClipped, moveFrame, resizeFrame, type Handle, type Size } from './frames';
+import { fitVerticalLabel } from './labelFit';
 import { setBlockField, setBlockText, setFrameRect, setSplitSizes } from './ops';
 
 export type Selection =
@@ -97,6 +98,18 @@ export function SheetView({ project, store, scale, selection, onSelect, onOpen }
         />
       )}
       {layout.blocks.length > 0 && <div className="sheet__inner" style={box(layout.inner)} />}
+      {project.mode === 'blankCanvas' && (
+        <SketchArea
+          area={{ x: 0, y: 0, ...page }}
+          origin={{ x: 0, y: 0, ...page }}
+          project={project}
+          store={store}
+          scale={scale}
+          selection={selection}
+          onSelect={onSelect}
+          onOpen={onOpen}
+        />
+      )}
       {layout.blocks.map(({ block, rect }) => (
         <div
           key={block.id}
@@ -142,6 +155,27 @@ function Label({
   return (
     <span className={`sheet-label sheet-label--${position}`} style={{ fontSize: LABEL_MM * scale }}>
       {text}
+    </span>
+  );
+}
+
+/**
+ * A left-strip label: wraps onto several lines to fit the block's height (decision 22). Each line
+ * is its own block, so the lines are the ones that were measured. Clipped text is marked.
+ */
+function VerticalLabel({ text, lengthMm, scale }: { text: string; lengthMm: number; scale: number }) {
+  const fit = fitVerticalLabel(text, lengthMm, LABEL_STRIP_MM);
+  return (
+    <span
+      className={`sheet-label sheet-label--left-vertical${fit.overflow ? ' sheet-label--overflow' : ''}`}
+      style={{ fontSize: fit.sizeMm * scale }}
+      data-overflow={fit.overflow || undefined}
+    >
+      {fit.lines.map((line, i) => (
+        <span key={i} className="sheet-label__line">
+          {line}
+        </span>
+      ))}
     </span>
   );
 }
@@ -194,7 +228,11 @@ function BlockBody({
   const strip = block.labelPosition === 'left-vertical';
   return (
     <>
-      <Label text={label} position={block.labelPosition} scale={scale} />
+      {strip ? (
+        <VerticalLabel text={label} lengthMm={rect.h - 2} scale={scale} />
+      ) : (
+        <Label text={label} position={block.labelPosition} scale={scale} />
+      )}
       {block.kind === 'text' && content?.kind === 'text' && (
         <CommitField
           multiline

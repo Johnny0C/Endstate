@@ -156,11 +156,21 @@ describe('frame and page-sketch edits', () => {
     expect(checkIntegrity(store.getState())).toEqual([]);
   });
 
-  it('a blank canvas has no sketch area, so no frame is added', () => {
+  it('a blank canvas’s sketch area is the whole page, and extra sketches go there as frames', () => {
     const store = createProjectStore(createProject({ mode: 'blankCanvas', paper: a4 }));
+    const page = pageSizeMm(a4);
+    expect(sketchAreaRect(store.getState())).toEqual({ x: 0, y: 0, w: page.w, h: page.h });
     expect(store.commit(addFrame({ frameId: F1, sketchId: S1 }, 'S', { x: 0, y: 0, w: 80, h: 40 }))).toBe(
-      false,
+      true,
     );
+    expect(store.getState().sheet.frames).toHaveLength(1);
+    // Each extra sketch has its own 10-layer limit (decision 21); the page sketch stays.
+    expect(store.getState().sheet.pageSketch).toBeDefined();
+    expect(checkIntegrity(store.getState())).toEqual([]);
+    store.commit(setFrameRect(F1, { x: 10 }));
+    expect(store.getState().sheet.frames[0]?.x).toBe(10);
+    store.undo();
+    expect(store.getState().sheet.frames[0]?.x).toBe(0);
   });
 
   it('a whole-page sketch is the paper size, added once, and removed by deleting it', () => {
