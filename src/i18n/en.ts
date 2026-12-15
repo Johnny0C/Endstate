@@ -288,6 +288,8 @@ export const en = {
   'orientation.landscape': 'landscape',
 
   'sketch.defaultName': 'Sketch {n}',
+  'sketch.copyName': '{name} copy',
+  'sketch.copyNameN': '{name} copy {n}',
   'sketch.page.label': 'Sketch "{name}", {w} × {h} mm',
   'sketch.size': '{w} × {h} mm',
   'sketch.backToSheet': '← Sheet',
@@ -296,6 +298,8 @@ export const en = {
   'sketch.notFound': 'This sketch does not exist (any more). It may have been deleted or undone.',
   'props.open': 'Open full-size',
   'props.edit': 'Edit on the sheet',
+  'props.duplicate': 'Duplicate sketch',
+  'props.duplicateHint': 'Copies this sketch with its layers and objects into a new frame',
   'props.clipped': 'Clipped: this frame does not fit the sketch area. Move or resize it to show all of it.',
 
   'template.planningSheet.name': 'Operational planning sheet',

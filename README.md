@@ -2,9 +2,23 @@
 
 A browser app for drawing military operational sketches with NATO **APP-6(E)** symbols, and for building an operational planning sheet around them. It works fully offline and keeps all project data in your own browser.
 
-> **Status: Phase 2 (interface prototype) is being built.** Stage 2.1 is done: the app shell installs and works offline, but you cannot create projects yet (stages 2.2 and 2.3). See `docs/phase2/plan.md`.
+> **Status: in development (version 0.3.0).** You can make planning sheets and draw on them with general drawing tools. **APP-6 symbols, project files and export are not built yet** (see the [roadmap](#roadmap)). Until project files arrive in Phase 7, projects exist only in the browser you made them in, so do not rely on the app for real work yet.
 
-## What it will do
+![A planning sheet with a sketch and its copy](docs/phase3/screenshots/03-duplicated-sketch.png)
+
+## What works now
+
+- **Projects:** an operational planning sheet or a blank canvas, on A0 to A6 or a custom size in mm. Projects are saved automatically in the browser.
+- **Planning sheet:** blocks with editable text, renamable labels and movable dividers.
+- **Sketches:** any number per project, in frames you can move and resize, or across the whole page. Draw on them directly on the sheet or opened full-size, and duplicate them.
+- **Drawing:** freehand, lines, arrows, polylines, rectangles, circles, ellipses, polygons, filled areas and text, with colours, line styles and transparency. Select, move, resize, duplicate and delete one or many objects.
+- **Layers and folders:** up to 10 layers per sketch; show, hide, lock, reorder, set transparency and tag with a colour.
+- **Undo and redo** for every change.
+- **Offline:** installs as an app and runs without a network connection.
+
+The timeline, tasks and symbol panels are visible, and each says which phase will build it.
+
+## What it will do when finished
 
 - **Operational sketches** on real paper sizes (A0 to A6 and custom sizes up to about 5 m), drawn with:
   - NATO APP-6(E) land symbols
@@ -24,11 +38,11 @@ A browser app for drawing military operational sketches with NATO **APP-6(E)** s
 
 Symbols follow **APP-6 Edition E Version 1** (STANAG 2019), and only land-domain symbol sets are in scope for now. Symbols are stored as codes, never as pictures.
 
-Two open-source libraries draw the symbols:
+Two open-source libraries will draw the symbols (from Phase 4):
 - [milsymbol](https://github.com/spatialillusions/milsymbol) for single symbols
 - [mil-sym-ts](https://github.com/missioncommand/mil-sym-ts) for lines and areas
 
-The list of valid codes and official names (`data/app6e-v1/codelist.json`) comes from the standard itself, not from those libraries. Codes the libraries can't draw correctly appear as a clearly marked placeholder, never as a wrong symbol.
+The list of valid codes and official names (`data/app6e-v1/codelist.json`) comes from the standard itself, not from those libraries. Codes the libraries can't draw correctly will appear as a clearly marked placeholder, never as a wrong symbol.
 
 Symbol codes and names: NATO APP-6 Edition E Version 1, NATO Standardization Office, reproduced with acknowledgement of NATO. The standard itself is not included in this repository.
 
@@ -42,6 +56,7 @@ npm run dev           # development server
 npm test              # unit tests (Vitest)
 npm run lint          # ESLint; npm run typecheck; npm run format:check
 npm run e2e           # offline, install and update checks in Edge, against `vite preview` and the zip launcher
+npm run perf          # frame rates with 2,000 and 5,000 objects in Edge (takes a few minutes)
 npm run package       # builds out/nato-sketch-tool-<version>.zip (app/ + start.cmd)
 ```
 
@@ -53,18 +68,18 @@ npm run package       # builds out/nato-sketch-tool-<version>.zip (app/ + start.
 |---|---|
 | `docs/master-prompt.md` | Full product requirements |
 | `CLAUDE.md` | Decisions made since the requirements, and current status |
-| `PHASE0_REPORT.md`, `PHASE1_REPORT.md` | Phase reports: feasibility, then design |
+| `PHASE0_REPORT.md` to `PHASE3_REPORT.md` | Phase reports: feasibility, design, interface, drawing |
 | `src/` | The app, one folder per module, each with a README |
 | `e2e/`, `launcher/`, `scripts/` | End-to-end tests, the zip launcher, build helpers |
-| `docs/phase2/plan.md` | Phase 2 plan, approved |
+| `docs/phase2/`, `docs/phase3/` | Plans and screenshots of those phases |
 | `docs/phase1/` | Data model, planning-sheet template, wireframes (`wireframes/index.html`), symbol coverage |
 | `data/app6e-v1/` | Generated APP-6(E) Ver 1 code list and name review |
 | `spikes/` | Phase 0 feasibility tests (symbols, PDF export, offline, performance) |
 | `tools/` | Scripts that extract the code tables from the standard and generate the code list |
 
-## Planned technology
+## Technology
 
-TypeScript, React and Vite; the planning sheet in HTML at mm scale, and SVG drawing surfaces for sketches (from Phase 3); IndexedDB storage; jsPDF and svg2pdf for export. The app will be hosted as a static site with HTTPS, with a zip-and-launcher version as a fallback.
+TypeScript, React and Vite; the planning sheet in HTML at mm scale, and sketches in SVG; IndexedDB storage (Dexie), with data checked by Zod. Planned: jsPDF and svg2pdf for export. The app will be hosted as a static site with HTTPS, with a zip-and-launcher version as a fallback.
 
 ## Roadmap
 
@@ -72,8 +87,8 @@ TypeScript, React and Vite; the planning sheet in HTML at mm scale, and SVG draw
 |---|---|---|
 | 0 | Feasibility tests | Done |
 | 1 | Requirements, data model, wireframes, symbol code list | Done |
-| 2 | App shell, new-project dialog, main panels | In progress (stage 2.1 done) |
-| 3 | Drawing surface, tools, undo/redo, layers | |
+| 2 | App shell, new-project dialog, main panels | Done |
+| 3 | Drawing surface, tools, undo/redo, layers | Done, waiting for approval |
 | 4 | Symbol library, builder and validation | |
 | 5 | Tactical graphics | |
 | 6 | Timeline, phases and tasks | |

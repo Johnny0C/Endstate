@@ -354,6 +354,7 @@ export function RightPanelBody({
   selection,
   onOpen,
   onEdit,
+  onDuplicate,
   drawing,
   activeLayerOf,
   onActiveLayer,
@@ -367,13 +368,22 @@ export function RightPanelBody({
   onOpen?: ((sketchId: string) => void) | undefined;
   /** Edits a sketch in place on the sheet; left out where that is not possible. */
   onEdit?: ((sketchId: string) => void) | undefined;
+  /** Copies a sketch into a new frame; left out where no frame can be placed. */
+  onDuplicate?: ((sketchId: string) => void) | undefined;
   /** The layer new objects in a sketch go to; undefined = the base level. View state, per sketch. */
   activeLayerOf: (sketch: Sketch) => string | undefined;
   onActiveLayer: (sketchId: string, layerId: string | undefined) => void;
 }) {
   const sketch = sketchOfSelection(project, selection);
   const properties = (
-    <Properties project={project} store={store} selection={selection} onOpen={onOpen} onEdit={onEdit} />
+    <Properties
+      project={project}
+      store={store}
+      selection={selection}
+      onOpen={onOpen}
+      onEdit={onEdit}
+      onDuplicate={onDuplicate}
+    />
   );
   return (
     <>
@@ -415,12 +425,14 @@ function Properties({
   selection,
   onOpen,
   onEdit,
+  onDuplicate,
 }: {
   project: Project;
   store: ProjectStore;
   selection: Selection;
   onOpen?: ((sketchId: string) => void) | undefined;
   onEdit?: ((sketchId: string) => void) | undefined;
+  onDuplicate?: ((sketchId: string) => void) | undefined;
 }) {
   const sketchButtons = (sketchId: string, shownOnSheet = true) => (
     <>
@@ -432,6 +444,16 @@ function Properties({
       {onOpen && (
         <button type="button" className="btn" onClick={() => onOpen(sketchId)}>
           {t('props.open')}
+        </button>
+      )}
+      {onDuplicate && (
+        <button
+          type="button"
+          className="btn"
+          title={t('props.duplicateHint')}
+          onClick={() => onDuplicate(sketchId)}
+        >
+          {t('props.duplicate')}
         </button>
       )}
     </>

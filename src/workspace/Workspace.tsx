@@ -14,6 +14,7 @@ import { SketchPage } from '../canvas/SketchPage';
 import { finishSketchTyping } from '../canvas/TextEditBox';
 import { toolForKey, type ToolId } from '../canvas/tools';
 import { DEFAULT_STYLE } from '../drawing/presets';
+import { uuidv7 } from '../model/ids';
 import { describePaper, pageSizeMm } from '../model/paper';
 import type { Project, Sketch } from '../model/schema';
 import { saveOnChange, type SaveStatus } from '../project/saveOnChange';
@@ -21,7 +22,8 @@ import { createProjectStore, useProject, type ProjectStore } from '../project/st
 import { CommitField } from '../shell/CommitField';
 import { hrefFor } from '../shell/router';
 import { useTopBarSlot } from '../shell/topbarSlot';
-import { setTitle } from '../sheet/ops';
+import { copyFrameRect, copySketchName, sketchAreaRect } from '../sheet/frames';
+import { duplicateSketch, setTitle } from '../sheet/ops';
 import { SheetView, type Selection } from '../sheet/SheetView';
 import { getDb } from '../storage/db';
 import { saveProject } from '../storage/projects';
@@ -138,6 +140,22 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
     if (inPlaceId !== undefined && sketchOfSelection(project, s)?.id !== inPlaceId) leaveInPlace();
     setSelection(s);
   };
+  /** Copies a sketch into a new frame and selects it (which ends any in-place editing). */
+  const duplicate = (id: string) => {
+    finishSketchTyping();
+    const now = store.getState();
+    const original = now.sketches.find((s) => s.id === id);
+    const area = sketchAreaRect(now);
+    if (!original || !area) return;
+    const { frames } = now.sheet;
+    const size = { w: original.widthMm, h: original.heightMm };
+    const at = copyFrameRect(area, size, frames.find((f) => f.sketchId === id), frames);
+    const ids = { frameId: uuidv7(), sketchId: uuidv7() };
+    const name = copySketchName(now.sketches, original.name);
+    if (!store.commit(duplicateSketch(id, ids, name, at))) return;
+    leaveInPlace();
+    setSelection({ kind: 'frame', id: ids.frameId });
+  };
   // Esc, when no shape, selection or drag took it: back to Select, then out of the sketch.
   useToolShortcuts(pickTool, () => {
     if (tool !== 'select') pickTool('select');
@@ -156,6 +174,9 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
   const sheetHref = hrefFor({ name: 'project', projectId: project.id });
   // A sketch view is one step below the sheet view (in both modes): show the way back.
   const inSketchOfSheet = viewId !== undefined;
+
+  // A copy needs a place: the sketch area, or a blank canvas's whole page.
+  const hasArea = sketchAreaRect(project) !== undefined;
 
   const togglePanel = (side: PanelSide) => {
     const next = { ...panels, [side]: !panels[side] };
@@ -349,6 +370,7 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
           selection={selection}
           onOpen={viewId === undefined ? openSketch : undefined}
           onEdit={viewId === undefined && inPlaceId === undefined ? editInPlace : undefined}
+          onDuplicate={viewId === undefined && hasArea ? duplicate : undefined}
           activeLayerOf={activeLayerOf}
           onActiveLayer={(id, layerId) => setActiveLayers((a) => ({ ...a, [id]: layerId }))}
           drawing={

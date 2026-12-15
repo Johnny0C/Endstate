@@ -1351,6 +1351,78 @@ async function suite(kind, port) {
       );
       await page.getByTestId('back-to-sheet').click();
       await page.waitForSelector('[data-block-id="operatieschets"]', { timeout: 5000 });
+
+      // ---- Stage 3.7: the drag layer, and duplicating a sketch. ----
+      await page.keyboard.press('v');
+      await own.dblclick({ position: { x: 4, y: 4 } });
+      const inOwn = own.locator(`[data-object-id="${drawnId}"]`);
+      const startBox = await inOwn.boundingBox();
+      const grab = on(45, 25);
+      await page.mouse.move(grab.x, grab.y);
+      await page.mouse.down();
+      await page.mouse.move(grab.x + 10, grab.y + 8, { steps: 4 });
+      await page.mouse.move(grab.x + 20, grab.y + 12, { steps: 4 });
+      const midBox = await inOwn.boundingBox();
+      const lifted = await page.getByTestId('drag-layer').locator(`[data-object-id="${drawnId}"]`).count();
+      const copiesShown = await inOwn.count();
+      await page.mouse.up();
+      const endBox = await inOwn.boundingBox();
+      const orderAfter = (await ownIds()).join();
+      check(
+        'a dragged object follows the pointer in the drag layer, and drops there in its old place in the z-order',
+        lifted === 1 &&
+          copiesShown === 1 &&
+          near(midBox.x - startBox.x, 20, 1) &&
+          near(midBox.y - startBox.y, 12, 1) &&
+          near(endBox.x, midBox.x, 1) &&
+          near(endBox.y, midBox.y, 1) &&
+          (await page.getByTestId('drag-layer').count()) === 0 &&
+          orderAfter === sheetIds,
+        JSON.stringify({ lifted, copiesShown, dx: midBox.x - startBox.x, dy: midBox.y - startBox.y }),
+      );
+      await page.keyboard.press('Control+z');
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+
+      const framesBefore = await page.locator('[data-frame-id]').count();
+      const ownBox = await own.boundingBox();
+      await own.click();
+      await page.getByRole('button', { name: 'Duplicate sketch' }).click();
+      const copy = page.locator('[data-frame-id]').last();
+      const copyIds = () =>
+        copy.locator('[data-object-id]').evaluateAll((els) => els.map((e) => e.dataset.objectId));
+      const idsInCopy = await copyIds();
+      const copyBox = await copy.boundingBox();
+      const copySketchId = await copy.getAttribute('data-sketch-id');
+      const copySelected = ((await copy.getAttribute('class')) ?? '').includes('sheet-frame--selected');
+      await shot('duplicate');
+      check(
+        'Duplicate sketch makes a new frame of the same size with the same objects under new ids, and selects it',
+        (await page.locator('[data-frame-id]').count()) === framesBefore + 1 &&
+          copySketchId !== contentSketchId &&
+          copySelected &&
+          idsInCopy.length === sheetIds.split(',').length &&
+          !idsInCopy.some((id) => sheetIds.includes(id)) &&
+          near(copyBox.width, ownBox.width, 1) &&
+          near(copyBox.height, ownBox.height, 1) &&
+          (copyBox.x !== ownBox.x || copyBox.y !== ownBox.y),
+        `${idsInCopy.length} objects`,
+      );
+
+      // The copy is independent of the original, and is still there after a reload.
+      await page.getByRole('button', { name: 'Edit on the sheet' }).click();
+      await page.keyboard.press('Control+a');
+      await page.keyboard.press('Delete');
+      const emptied = (await copyIds()).length === 0 && (await ownIds()).join() === sheetIds;
+      await page.keyboard.press('Control+z');
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(1500);
+      await page.reload();
+      await page.waitForSelector('[data-frame-id]', { timeout: 8000 });
+      check(
+        'changing the copy leaves the original alone; the copy is kept after a reload',
+        emptied && (await copyIds()).join() === idsInCopy.join() && (await ownIds()).join() === sheetIds,
+      );
     }
 
     // A blank canvas opens on its sheet view: the page with its page sketch and no blocks.

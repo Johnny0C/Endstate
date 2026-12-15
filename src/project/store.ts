@@ -48,6 +48,8 @@ export function createProjectStore(initial: Project, options: StoreOptions = {})
   const undoStack: Step[] = [];
   let redoStack: Step[] = [];
   let gesture: Step | null = null;
+  /** How many patches at the end of the gesture came from its last preview. */
+  let lastPreview = 0;
   const listeners = new Set<Listener>();
 
   const emit = (kind: ChangeKind) => listeners.forEach((l) => l(kind));
@@ -101,6 +103,15 @@ export function createProjectStore(initial: Project, options: StoreOptions = {})
     preview(recipe) {
       const step = apply(recipe);
       if (!step) return;
+      const tail = gesture?.patches.slice(-lastPreview);
+      if (gesture && tail && sameTargets(tail, step.patches)) {
+        // A drag sets the same values over and over: keep the newest, and the inverse that goes back
+        // to the start. Otherwise a long drag of many objects would pile up patches in the history.
+        gesture.patches.splice(-lastPreview, lastPreview, ...step.patches);
+        emit('preview');
+        return;
+      }
+      lastPreview = step.patches.length;
       gesture ??= { patches: [], inverse: [] };
       gesture.patches.push(...step.patches);
       // Inverse patches undo in reverse order: the latest change is undone first.
@@ -138,6 +149,22 @@ export function createProjectStore(initial: Project, options: StoreOptions = {})
     canUndo: () => undoStack.length > 0 || (gesture?.patches.length ?? 0) > 0,
     canRedo: () => redoStack.length > 0,
   };
+}
+
+/** Both lists only replace values, at the same places in the same order. */
+function sameTargets(a: readonly Patch[], b: readonly Patch[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((p, i) => {
+      const q = b[i] as Patch;
+      return (
+        p.op === 'replace' &&
+        q.op === 'replace' &&
+        p.path.length === q.path.length &&
+        p.path.every((key, k) => key === q.path[k])
+      );
+    })
+  );
 }
 
 /** Subscribes a component to the project. Re-renders on every change, including previews. */

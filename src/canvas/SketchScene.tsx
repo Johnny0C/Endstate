@@ -173,19 +173,19 @@ const SceneObject = memo(function SceneObject({ o }: { o: SketchObject }) {
  * is the sketch's page. Memoised: a sketch that did not change keeps its rendering (Immer keeps
  * unchanged sketches identical).
  *
- * `lifted` objects are being dragged (plan choice 3, the drag layer): each is wrapped in a group
- * that follows the CSS variables `--lift-x` and `--lift-y`, so a drag moves them on the GPU without
- * rendering again, and they keep their place in the z-order. `omit` is the text being edited in
- * place, which the text editor shows instead.
+ * `omit` is the text being edited in place, which the text editor shows instead. `without` and
+ * `only` split the scene while objects are dragged (the drag layer, see SketchSvg).
  */
 export const SketchScene = memo(function SketchScene({
   sketch,
-  lifted,
   omit,
+  without,
+  only,
 }: {
   sketch: Sketch;
-  lifted?: ReadonlySet<string> | undefined;
   omit?: string | undefined;
+  without?: ReadonlySet<string> | undefined;
+  only?: ReadonlySet<string> | undefined;
 }) {
   useFontsVersion();
   return (
@@ -197,11 +197,7 @@ export const SketchScene = memo(function SketchScene({
           opacity={group.opacity === 1 ? undefined : group.opacity}
         >
           {group.objects.map((o) =>
-            o.id === omit ? null : lifted?.has(o.id) ? (
-              <g key={o.id} className="sketch-lifted">
-                <SceneObject o={o} />
-              </g>
-            ) : (
+            o.id === omit || without?.has(o.id) || (only && !only.has(o.id)) ? null : (
               <SceneObject key={o.id} o={o} />
             ),
           )}
@@ -211,7 +207,15 @@ export const SketchScene = memo(function SketchScene({
   );
 });
 
-/** A sketch as a complete SVG: its page in mm, scaled to fill the element, content clipped. */
+/**
+ * A sketch as a complete SVG: its page in mm, scaled to fill the element, content clipped.
+ *
+ * `lifted` objects are being dragged (plan choice 3, the drag layer): they move to an SVG of their
+ * own on top, which follows the CSS variables `--lift-px-x` and `--lift-px-y` on the GPU, so a drag
+ * renders nothing again. They show above the other objects during the drag and go back to their
+ * place in the z-order on drop. (Lifting them inside the one SVG kept the order visible, but made the
+ * browser split and redraw everything above them in every frame: stage 3.7, PHASE3_REPORT.md.)
+ */
 export function SketchSvg({
   sketch,
   className,
@@ -223,15 +227,19 @@ export function SketchSvg({
   lifted?: ReadonlySet<string> | undefined;
   omit?: string | undefined;
 }) {
+  const viewBox = `0 0 ${sketch.widthMm} ${sketch.heightMm}`;
   return (
-    <svg
-      className={className}
-      viewBox={`0 0 ${sketch.widthMm} ${sketch.heightMm}`}
-      preserveAspectRatio="none"
-      overflow="hidden"
-      aria-hidden
-    >
-      <SketchScene sketch={sketch} lifted={lifted} omit={omit} />
-    </svg>
+    <>
+      <svg className={className} viewBox={viewBox} preserveAspectRatio="none" overflow="hidden" aria-hidden>
+        <SketchScene sketch={sketch} omit={omit} without={lifted} />
+      </svg>
+      {lifted && (
+        <div className="sketch-drag-layer" data-testid="drag-layer" aria-hidden>
+          <svg viewBox={viewBox} preserveAspectRatio="none" overflow="visible">
+            <SketchScene sketch={sketch} only={lifted} />
+          </svg>
+        </div>
+      )}
+    </>
   );
 }

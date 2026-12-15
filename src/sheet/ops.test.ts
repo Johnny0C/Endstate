@@ -1,12 +1,15 @@
 // Sheet edits: each keeps the project valid and is one undo step.
 import { describe, expect, it } from 'vitest';
-import { ProjectSchema } from '../model/schema';
+import { allLayers } from '../layers/tree';
+import { uuidv7 } from '../model/ids';
+import { ProjectSchema, type LayerNode, type Sketch } from '../model/schema';
 import { createProject } from '../project/factory';
 import { createProjectStore } from '../project/store';
 import { NOW, idMaker, richProject } from '../test/fixtures';
 import {
   canDeleteSketch,
   deleteSketch,
+  duplicateSketch,
   renameSketch,
   setBlockField,
   setBlockText,
@@ -97,6 +100,72 @@ describe('sketches', () => {
     const store = createProjectStore(p);
     expect(store.commit(deleteSketch(id))).toBe(false);
     expect(store.getState().sketches).toHaveLength(1);
+  });
+});
+
+describe('duplicating a sketch', () => {
+  const ids = { frameId: uuidv7(), sketchId: uuidv7() };
+  const everyId = (s: Sketch) => {
+    const nodes = (tree: LayerNode[]): string[] =>
+      tree.flatMap((n) => [n.id, ...(n.kind === 'folder' ? nodes(n.children) : [])]);
+    return [s.id, ...nodes(s.layerTree), ...s.objects.map((o) => o.id)];
+  };
+  /** The sketch without its ids: layers refer to objects by position, objects to layers by name. */
+  const shape = (s: Sketch) => {
+    const strip = (tree: LayerNode[]): unknown[] =>
+      tree.map((n) =>
+        n.kind === 'folder'
+          ? { ...n, id: 0, children: strip(n.children) }
+          : { ...n, id: 0, objectIds: n.objectIds.map((id) => s.objects.findIndex((o) => o.id === id)) },
+      );
+    const names = new Map(allLayers(s.layerTree).map((l) => [l.id, l.name]));
+    return {
+      ...s,
+      id: 0,
+      name: '',
+      layerTree: strip(s.layerTree),
+      objects: s.objects.map((o) => ({ ...o, id: 0, layerId: o.layerId && names.get(o.layerId) })),
+    };
+  };
+
+  it('copies folders, layers and objects with new ids into a new frame, as one undo step', () => {
+    const p = richProject();
+    const original = p.sketches[0]!;
+    const store = createProjectStore(p);
+    expect(store.commit(duplicateSketch(original.id, ids, 'Copy', { x: 8, y: 9 }))).toBe(true);
+    const s = store.getState();
+    const copy = s.sketches[1]!;
+    expect(valid(s)).toBe(true);
+    expect(copy).toMatchObject({ id: ids.sketchId, name: 'Copy' });
+    expect(original.objects.length).toBeGreaterThan(0);
+    expect(shape(copy)).toEqual(shape(original));
+    const old = new Set(everyId(original));
+    expect(everyId(copy).filter((id) => old.has(id))).toEqual([]);
+    expect(s.sheet.frames.at(-1)).toEqual({
+      id: ids.frameId,
+      sketchId: ids.sketchId,
+      x: 8,
+      y: 9,
+      w: original.widthMm,
+      h: original.heightMm,
+    });
+    // Tasks and timeline entries keep pointing at the original, which did not change.
+    expect(s.sketches[0]).toBe(original);
+    expect(s.tasks).toEqual(p.tasks);
+    store.undo();
+    expect(store.getState().sketches).toEqual(p.sketches);
+    expect(store.getState().sheet.frames).toEqual(p.sheet.frames);
+  });
+
+  it('a copy of the whole-page sketch becomes a frame; an unknown sketch changes nothing', () => {
+    const p = richProject();
+    const store = createProjectStore(p);
+    const pageId = p.sheet.pageSketch!.sketchId;
+    store.commit(duplicateSketch(pageId, ids, 'Copy', { x: 0, y: 0 }));
+    expect(store.getState().sheet.pageSketch).toEqual({ sketchId: pageId });
+    expect(store.getState().sheet.frames.at(-1)).toMatchObject({ sketchId: ids.sketchId, w: 420, h: 297 });
+    expect(valid(store.getState())).toBe(true);
+    expect(store.commit(duplicateSketch(uuidv7(), ids, 'x', { x: 0, y: 0 }))).toBe(false);
   });
 });
 

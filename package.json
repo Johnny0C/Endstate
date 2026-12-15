@@ -1,6 +1,6 @@
 {
   "name": "nato-operational-sketch-tool",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Offline-first PWA for operational sketches with APP-6(E) Ver 1 symbols.",
@@ -14,6 +14,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "e2e": "node e2e/pwa.e2e.mjs",
+    "perf": "node e2e/perf.mjs",
     "package": "vite build && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package.ps1",
     "icons": "node scripts/make-icons.mjs"
   },

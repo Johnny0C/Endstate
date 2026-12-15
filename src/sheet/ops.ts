@@ -1,9 +1,10 @@
 // Edits to the sheet and its sketches, as Immer recipes for the project store. Each one is one
 // user action (one undo step) when committed; setSplitSizes is also used as a drag preview.
 // They keep the project valid (integrity.ts): e.g. a deleted sketch takes its frame with it.
-import type { Draft } from 'immer';
+import { current, type Draft } from 'immer';
+import { uuidv7 } from '../model/ids';
 import { pageSizeMm } from '../model/paper';
-import type { Project } from '../model/schema';
+import type { LayerNode, Project, Sketch } from '../model/schema';
 import { blocksOf } from '../model/template';
 import { newSketch } from '../project/factory';
 import type { Recipe } from '../project/store';
@@ -99,6 +100,56 @@ export function addFrame(ids: { frameId: string; sketchId: string }, name: strin
     if (d.mode !== 'blankCanvas' && !blocksOf(d.sheet.template).some((b) => b.kind === 'sketchArea')) return;
     d.sketches.push(newSketch(name, rect.w, rect.h, ids.sketchId));
     d.sheet.frames.push({ id: ids.frameId, sketchId: ids.sketchId, ...rect });
+  };
+}
+
+/**
+ * A full copy of a sketch (master prompt §9.4): its layers, folders and objects all get new ids, so
+ * the two are independent. Phase links and notes are the sketch's own, so they are copied too; tasks
+ * and timeline entries keep pointing at the original.
+ */
+export function copyOfSketch(sketch: Sketch, id: string, name: string): Sketch {
+  const objectIds = new Map(sketch.objects.map((o) => [o.id, uuidv7()]));
+  const layerIds = new Map<string, string>();
+  const copyNode = (node: LayerNode): LayerNode => {
+    const newId = uuidv7();
+    if (node.kind === 'folder') return { ...node, id: newId, children: node.children.map(copyNode) };
+    layerIds.set(node.id, newId);
+    return { ...node, id: newId, objectIds: node.objectIds.flatMap((o) => objectIds.get(o) ?? []) };
+  };
+  const layerTree = sketch.layerTree.map(copyNode);
+  const objects = sketch.objects.map((o) => {
+    const layerId = o.layerId === undefined ? undefined : layerIds.get(o.layerId);
+    return { ...o, id: objectIds.get(o.id) as string, ...(layerId === undefined ? {} : { layerId }) };
+  });
+  return { ...sketch, id, name, layerTree, objects, phaseIds: [...sketch.phaseIds] };
+}
+
+/**
+ * Duplicates a sketch as a new frame on top of the others, listed right after the original. A copy of
+ * the whole-page sketch is a frame too: a sheet has one whole-page sketch. The frame takes its size
+ * from the sketch (1:1, decision 18).
+ */
+export function duplicateSketch(
+  sketchId: string,
+  ids: { frameId: string; sketchId: string },
+  name: string,
+  at: { x: number; y: number },
+): Recipe {
+  return (d) => {
+    const i = d.sketches.findIndex((s) => s.id === sketchId);
+    const original = d.sketches[i];
+    if (!original) return;
+    const copy = copyOfSketch(current(original), ids.sketchId, name);
+    d.sketches.splice(i + 1, 0, copy as Draft<Sketch>);
+    d.sheet.frames.push({
+      id: ids.frameId,
+      sketchId: ids.sketchId,
+      x: at.x,
+      y: at.y,
+      w: copy.widthMm,
+      h: copy.heightMm,
+    });
   };
 }
 

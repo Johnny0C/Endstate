@@ -18,14 +18,20 @@ function canvas(): CanvasRenderingContext2D | null {
 const cssFont = (font: FontSpec) =>
   `${font.italic ? 'italic ' : ''}${font.bold ? '700' : '400'} 100px "${font.family}", sans-serif`;
 
+/** Fonts known to be loaded: they stay loaded, and asking the browser each time is slow. */
+const loaded = new Set<string>();
+
 /** Width in mm of `text` in `font`. Without a canvas (tests) it estimates 0.55 em per character. */
 export const measureText: TextMeasure = (text, font) => {
   const sizeMm = (font.sizePt * 25.4) / 72;
   const ctx = canvas();
   if (!ctx) return text.length * 0.55 * sizeMm;
   const css = cssFont(font);
-  // Not loaded yet: ask for it. Its "loadingdone" event re-renders the users (useFontsVersion).
-  if (document.fonts && !document.fonts.check(css)) void document.fonts.load(css).catch(() => {});
+  if (document.fonts && !loaded.has(css)) {
+    // Not loaded yet: ask for it. Its "loadingdone" event re-renders the users (useFontsVersion).
+    if (document.fonts.check(css)) loaded.add(css);
+    else void document.fonts.load(css).catch(() => {});
+  }
   ctx.font = css;
   return (ctx.measureText(text).width / 100) * sizeMm;
 };

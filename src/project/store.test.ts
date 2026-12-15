@@ -114,6 +114,26 @@ describe('project store: gestures (a drag is one step on release)', () => {
     expect(frame(store)).toEqual(before);
   });
 
+  it('repeated previews of the same values, mixed with others, undo and redo exactly', () => {
+    const { store } = setup();
+    const before = structuredClone(frame(store));
+    const set = (v: object) => store.preview((d) => void Object.assign(d.sheet.frames[0]!, v));
+    set({ x: 1 });
+    set({ x: 2, y: 2 });
+    set({ x: 3, y: 3 });
+    set({ x: 4, y: 4 });
+    set({ w: 60 });
+    set({ x: 5, y: 5 });
+    store.endGesture();
+    const after = structuredClone(frame(store));
+    expect(after).toMatchObject({ x: 5, y: 5, w: 60 });
+    store.undo();
+    expect(frame(store)).toEqual(before);
+    store.redo();
+    expect(frame(store)).toEqual(after);
+    expect(store.canRedo()).toBe(false);
+  });
+
   it('cancel puts everything back and leaves no step', () => {
     const { store } = setup();
     const before = store.getState();

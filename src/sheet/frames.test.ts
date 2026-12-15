@@ -7,6 +7,8 @@ import { createProject } from '../project/factory';
 import { createProjectStore } from '../project/store';
 import { idMaker } from '../test/fixtures';
 import {
+  copyFrameRect,
+  copySketchName,
   DEFAULT_FRAME_MM,
   isClipped,
   MIN_FRAME_MM,
@@ -42,6 +44,30 @@ describe('new frame placement', () => {
     const tiny = newFrameRect({ w: 4, h: 4 }, 0);
     expect([tiny.w, tiny.h]).toEqual([MIN_FRAME_MM, MIN_FRAME_MM]);
     expect(isClipped(tiny, { w: 4, h: 4 })).toBe(true);
+  });
+});
+
+describe('where a copy of a sketch goes', () => {
+  const size = { w: 50, h: 40 };
+  it('cascades from the original, past frames already there', () => {
+    const from = { x: 10, y: 10, ...size };
+    expect(copyFrameRect(area, size, from, [from])).toEqual({ x: 15, y: 15, ...size });
+    expect(copyFrameRect(area, size, from, [from, { x: 15, y: 15, ...size }])).toEqual({
+      x: 20,
+      y: 20,
+      ...size,
+    });
+  });
+  it('stays inside the area, and keeps the size (1:1) when it is bigger, so it is clipped', () => {
+    const corner = { x: 150, y: 60, ...size };
+    expect(isClipped(copyFrameRect(area, size, corner, [corner]), area)).toBe(false);
+    const page = copyFrameRect(area, { w: 420, h: 297 }, undefined, []);
+    expect(page).toEqual({ x: 0, y: 0, w: 420, h: 297 });
+    expect(isClipped(page, area)).toBe(true);
+  });
+  it('gives the copy a name of its own', () => {
+    expect(copySketchName([{ name: 'A' }], 'A')).toBe('A copy');
+    expect(copySketchName([{ name: 'A' }, { name: 'A copy' }], 'A')).toBe('A copy 2');
   });
 });
 

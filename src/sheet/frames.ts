@@ -47,6 +47,26 @@ export function newFrameRect(area: Size, existing: number): Rect {
   };
 }
 
+/**
+ * Where a copy of a sketch goes: at its own size (1:1), cascaded from the original's frame (or from
+ * the top-left for a whole-page sketch) past frames already at that spot. It stays inside the area
+ * where it fits; one bigger than the area is clipped and flagged, like any frame.
+ */
+export function copyFrameRect(area: Size, size: Size, from: Rect | undefined, frames: readonly Rect[]): Rect {
+  const at = (n: number): Rect => ({
+    x: Math.max(0, Math.min((from?.x ?? 0) + CASCADE_MM * n, area.w - size.w)),
+    y: Math.max(0, Math.min((from?.y ?? 0) + CASCADE_MM * n, area.h - size.h)),
+    w: size.w,
+    h: size.h,
+  });
+  const first = from ? 1 : 0;
+  for (let n = first; n <= first + frames.length; n++) {
+    const r = at(n);
+    if (!frames.some((f) => Math.abs(f.x - r.x) < 1 && Math.abs(f.y - r.y) < 1)) return r;
+  }
+  return at(first); // No room to cascade: on top of the others.
+}
+
 /** True when part of the frame lies outside the area, so the sheet shows it cut off. */
 export function isClipped(frame: Rect, area: Size): boolean {
   return (
@@ -122,5 +142,16 @@ export function nextSketchName(sketches: readonly Pick<Sketch, 'name'>[]): strin
   for (let n = 1; ; n++) {
     const name = t('sketch.defaultName', { n });
     if (!taken.has(name)) return name;
+  }
+}
+
+/** "{name} copy", or "{name} copy 2" and up when that is taken. */
+export function copySketchName(sketches: readonly Pick<Sketch, 'name'>[], name: string): string {
+  const taken = new Set(sketches.map((s) => s.name));
+  const first = t('sketch.copyName', { name });
+  if (!taken.has(first)) return first;
+  for (let n = 2; ; n++) {
+    const next = t('sketch.copyNameN', { name, n });
+    if (!taken.has(next)) return next;
   }
 }

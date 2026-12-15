@@ -11,7 +11,7 @@
 // Hit testing is done by the browser on an invisible copy of each selectable object, drawn in the
 // same order, so the topmost one wins (master prompt §8.5); thin lines get a few pixels of slack.
 // Locked and hidden objects, and objects on locked or hidden layers, are not in that copy.
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import type { Sketch, SketchObject } from '../model/schema';
 import type { ProjectStore } from '../project/store';
 import { screenToSketch, type Box, type Point } from './geometry';
@@ -97,6 +97,8 @@ export function SelectionEditor(props: Props) {
   /** The object under the last press, for double-click (pointer capture hides it from that event). */
   const pressedRef = useRef<string | undefined>(undefined);
   const [marquee, setMarquee] = useState<Box | null>(null);
+  /** The hit shapes stay as they were during a resize: the pointer is captured, nobody presses them. */
+  const [hitsDuringResize, setHitsDuringResize] = useState<readonly Drawing[] | null>(null);
 
   const selectable = useMemo(() => selectableObjects(sketch), [sketch]);
   const selSet = new Set(selected);
@@ -115,12 +117,15 @@ export function SelectionEditor(props: Props) {
   const setLift = (d: Point | null) => {
     const page = svgRef.current?.parentElement;
     if (!page) return;
-    if (d) {
-      page.style.setProperty('--lift-x', `${d.x}px`);
-      page.style.setProperty('--lift-y', `${d.y}px`);
-    } else {
-      page.style.removeProperty('--lift-x');
-      page.style.removeProperty('--lift-y');
+    const values = {
+      '--lift-x': d?.x,
+      '--lift-y': d?.y,
+      '--lift-px-x': d && d.x * scale,
+      '--lift-px-y': d && d.y * scale,
+    };
+    for (const [name, v] of Object.entries(values)) {
+      if (typeof v === 'number') page.style.setProperty(name, `${v}px`);
+      else page.style.removeProperty(name);
     }
   };
 
@@ -136,6 +141,7 @@ export function SelectionEditor(props: Props) {
       onLift(undefined);
     } else if (g.kind === 'resize') {
       store.cancelGesture();
+      setHitsDuringResize(null);
     } else if (g.kind === 'marquee') {
       setMarquee(null);
     }
@@ -206,6 +212,7 @@ export function SelectionEditor(props: Props) {
         originals: selObjects,
         keepRatio: textOnly || e.shiftKey,
       };
+      setHitsDuringResize(selectable);
       return;
     }
     const hitId = el.closest('[data-hit-id]')?.getAttribute('data-hit-id') ?? undefined;
@@ -269,6 +276,7 @@ export function SelectionEditor(props: Props) {
       }
     } else if (g.kind === 'resize') {
       store.endGesture();
+      setHitsDuringResize(null);
     } else {
       setMarquee(null);
       if (!g.active) {
@@ -317,17 +325,17 @@ export function SelectionEditor(props: Props) {
       onPointerCancel={() => cancelGesture()}
       onDoubleClick={onDoubleClick}
     >
-      <g className="sketch-hits">
-        {selectable.map((o) => (
-          <HitShape key={o.id} o={o} minWidth={hitW} />
-        ))}
-      </g>
+      <HitLayer objects={hitsDuringResize ?? selectable} minWidth={hitW} />
       {box && !editingText && (
         <g className={lifted ? 'sketch-lifted' : undefined} data-testid="selection-box">
-          {boxes.length > 1 &&
-            boxes.map((b, i) => (
-              <rect key={i} className="sketch-sel__item" x={b.x} y={b.y} width={b.w} height={b.h} vectorEffect="non-scaling-stroke" />
-            ))}
+          {boxes.length > 1 && (
+            // One path for all the boxes: thousands of elements would slow a drag down.
+            <path
+              className="sketch-sel__item"
+              d={boxes.map((b) => `M${b.x} ${b.y}h${b.w}v${b.h}h${-b.w}z`).join('')}
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
           <rect className="sketch-sel__box" x={box.x} y={box.y} width={box.w} height={box.h} vectorEffect="non-scaling-stroke" />
           {!lifted &&
             shownHandles.map((h) => {
@@ -370,6 +378,25 @@ const spanBox = (a: Point, b: Point): Box => ({
 });
 
 const pts = (points: readonly Point[]) => points.map((p) => `${p.x},${p.y}`).join(' ');
+
+/** The hit shapes of all selectable objects. Memoised: selecting and sweeping do not render it again. */
+const HitLayer = memo(function HitLayer({
+  objects,
+  minWidth,
+}: {
+  objects: readonly Drawing[];
+  minWidth: number;
+}) {
+  useFontsVersion(); // A text's hit box is as wide as its text.
+  return (
+    // Hidden, so the browser does not paint it; "all" and "stroke" pointer events work regardless.
+    <g className="sketch-hits" visibility="hidden">
+      {objects.map((o) => (
+        <HitShape key={o.id} o={o} minWidth={minWidth} />
+      ))}
+    </g>
+  );
+});
 
 /**
  * An invisible copy of an object for hit testing: its line at least `minWidth` wide, and its

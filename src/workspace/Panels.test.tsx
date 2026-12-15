@@ -34,10 +34,12 @@ function Right({
   store,
   selection,
   onOpen,
+  onDuplicate,
 }: {
   store: ProjectStore;
   selection: Selection;
   onOpen?: (id: string) => void;
+  onDuplicate?: (id: string) => void;
 }) {
   const project = useProject(store);
   return (
@@ -46,6 +48,7 @@ function Right({
       store={store}
       selection={selection}
       onOpen={onOpen}
+      onDuplicate={onDuplicate}
       activeLayerOf={() => undefined}
       onActiveLayer={vi.fn()}
     />
@@ -217,5 +220,25 @@ describe('Tools panel', () => {
     expect(screen.getByTestId('selection-count').textContent).toBe('Nothing selected.');
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(onDone).toHaveBeenCalledOnce();
+  });
+});
+
+describe('duplicating a sketch', () => {
+  it('is offered for a frame and for a sketch, and only where a copy can be placed', () => {
+    const store = createProjectStore(richProject());
+    const p = store.getState();
+    const onDuplicate = vi.fn();
+    const frame = p.sheet.frames[0]!;
+    render(<Right store={store} selection={{ kind: 'frame', id: frame.id }} onDuplicate={onDuplicate} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate sketch' }));
+    expect(onDuplicate).toHaveBeenLastCalledWith(frame.sketchId);
+    cleanup();
+    const pageId = p.sheet.pageSketch!.sketchId;
+    render(<Right store={store} selection={{ kind: 'sketch', id: pageId }} onDuplicate={onDuplicate} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate sketch' }));
+    expect(onDuplicate).toHaveBeenLastCalledWith(pageId);
+    cleanup();
+    render(<Right store={store} selection={{ kind: 'sketch', id: pageId }} />);
+    expect(screen.queryByRole('button', { name: 'Duplicate sketch' })).toBeNull();
   });
 });

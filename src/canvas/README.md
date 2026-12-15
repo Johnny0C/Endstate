@@ -41,9 +41,10 @@ Sketches: how they are drawn, and (from stage 3.2) how they are drawn on.
   - Stored rotation is always 0 in Phase 3, so boxes ignore it.
 - `SelectionEditor.tsx`: the Select tool's overlay. Hit testing by the browser on an invisible copy
   of each selectable object, in draw order (topmost wins; thin lines get 8 px of slack; unfilled
-  shapes are picked by their outline). Moving uses the drag layer: `SketchScene`'s `lifted` objects
-  follow the CSS variables `--lift-x/--lift-y` on the canvas element, with no re-render, and the move is one
-  commit on release. Resizing previews through the store and ends as one gesture. Keys: arrows
+  shapes are picked by their outline). Moving uses the drag layer: `SketchSvg` moves the
+  `lifted` objects to an SVG of their own on top, which follows the CSS variables `--lift-px-x/-y` on
+  the canvas element with no re-render; the move is one commit on release, back in the old z-order.
+  The hit shapes are hidden (not painted), memoised, and kept as they were during a resize. Resizing previews through the store and ends as one gesture. Keys: arrows
   (1 mm, Shift 10 mm, one undo step per press), Ctrl+A, Ctrl+D, Delete/Backspace, Esc.
 - `styling.ts`: styling (stage 3.4) as pure functions. `summarize` gives the Properties panel one
   common value per field, or 'mixed'; `applyStyle` changes one object and ignores what does not apply

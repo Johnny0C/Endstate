@@ -14,8 +14,10 @@ The planning sheet: where its blocks go, how they are edited, how they are drawn
   mm, smaller to fit, cascaded 5 mm), the clipped test, and move/resize by a drag. A drag keeps a
   frame inside the area and each side at least 10 mm; a frame already outside may stay or come
   back in, never go further out. Typed values in Properties are not clamped (only 0 < side ≤ 5080).
+  `copyFrameRect` places a copy of a sketch: its own size, cascaded from the original's frame.
 - `ops.ts`: every sheet edit as an Immer recipe for the project store (text, fields, labels,
-  divider sizes, sketch rename/delete, frame add and position/size, whole-page sketch add). Deleting a sketch removes its frame or
+  divider sizes, sketch rename/delete, frame add and position/size, whole-page sketch add,
+  sketch duplicate: new ids for its layers, folders and objects, always as a new frame). Deleting a sketch removes its frame or
   page-sketch slot and unlinks tasks and timeline entries; a blank canvas's page sketch cannot be
   deleted. Resizing a frame resizes its sketch's page (1:1, decision 18).
 - `SheetView.tsx`: the sheet as HTML positioned in mm (`--mm` = CSS px per mm). Labels top,
