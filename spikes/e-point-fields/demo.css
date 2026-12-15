@@ -1,0 +1,30 @@
+:root { color-scheme: dark; }
+body { margin: 0; background: #0f1418; color: #e5eaee; font: 15px/1.45 Roboto, "Segoe UI", sans-serif; }
+header { padding: 16px 24px; border-bottom: 1px solid #2c363e; background: #171e24; }
+h1 { font-size: 19px; margin: 0; }
+h2 { font-size: 15px; margin: 0; }
+header p { margin: 4px 0 0; color: #a9b5be; }
+main { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 24px; padding: 20px 24px; }
+.form { display: grid; gap: 14px; align-content: start; }
+label { display: grid; gap: 4px; }
+small, .hint, .stored p { color: #a9b5be; }
+input, select, button { font: inherit; color: inherit; background: #212b33; border: 1px solid #3a4751; border-radius: 4px; padding: 7px 9px; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid #8fd3a8; outline-offset: 1px; }
+input[aria-invalid="true"] { border-color: #f0a0a0; }
+.error { color: #f0a0a0; font-size: 13px; }
+.examples { display: flex; flex-wrap: wrap; gap: 6px; }
+.examples button { font-size: 13px; padding: 5px 8px; }
+.check { display: flex; align-items: center; gap: 8px; }
+.stored { border-top: 1px solid #2c363e; padding-top: 12px; display: grid; gap: 6px; }
+.stored code { background: #171e24; padding: 5px 8px; border-radius: 4px; font-size: 12.5px; overflow-wrap: anywhere; }
+.stored p { margin: 0; font-size: 13px; }
+.drawings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-content: start; }
+figure { margin: 0; }
+figure:last-child { grid-column: 1 / -1; }
+figcaption { font-weight: 600; margin-bottom: 6px; }
+figure svg, .pictures { width: 100%; background: #fff; border-radius: 4px; display: block; }
+.pictures { display: flex; justify-content: center; gap: 60px; padding: 14px 0; color: #333; }
+.pictures img { height: 210px; }
+figure p { margin: 6px 0 0; color: #a9b5be; }
+@media (max-width: 1000px) { main, .drawings { grid-template-columns: 1fr; } }
