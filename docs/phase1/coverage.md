@@ -12,12 +12,12 @@ Source: APP-6 Edition E Version 1 (SHA-256 `74D11BB630C2A76F003F95E7D023AB49D163
 |---|---|---|---|---|---|---|---|
 | 10 LAND UNIT | 192 | 8 | 184 | 0 | 177 | 0 | 7 |
 | 11 LAND CIVILIAN UNIT/ORGANIZATION | 12 | 1 | 11 | 0 | 11 | 0 | 0 |
-| 15 LAND EQUIPMENT | 184 | 9 | 175 | 0 | 173 | 0 | 2 |
+| 15 LAND EQUIPMENT | 184 | 9 | 175 | 0 | 171 | 0 | 4 |
 | 20 LAND INSTALLATIONS | 86 | 9 | 77 | 0 | 74 | 0 | 3 |
-| 25 CONTROL MEASURES | 636 | 57 | 277 | 300 | 264 | 297 | 18 |
-| 27 DISMOUNTED INDIVIDUAL | 49 | 6 | 43 | 0 | 41 | 0 | 2 |
+| 25 CONTROL MEASURES | 636 | 57 | 277 | 300 | 262 | 297 | 20 |
+| 27 DISMOUNTED INDIVIDUAL | 49 | 6 | 43 | 0 | 39 | 0 | 4 |
 | 40 STABILITY AND CIVIL SUPPORT ACTIVITIES SYMBOLS | 91 | 15 | 76 | 0 | 74 | 0 | 2 |
-| **Total** | 1250 | 105 | 843 | 300 | 814 | 297 | 34 |
+| **Total** | 1250 | 105 | 843 | 300 | 808 | 297 | 40 |
 
 ## Why codes get the placeholder (usable codes)
 
@@ -27,7 +27,7 @@ Source: APP-6 Edition E Version 1 (SHA-256 `74D11BB630C2A76F003F95E7D023AB49D163
 | milsymbol-no-icon | milsymbol 3.0.6 accepts the code but draws no icon | 0 |
 | not-in-mil-sym-ts | Not in mil-sym-ts 2.11.1: the libraries follow later revisions and may not mean the Ver 1 symbol | 5 |
 | name-differs | The library name for this code differs from Ver 1, so it may draw a different symbol | 13 |
-| drawing-differs | Compared with the picture in the standard: the library draws a different symbol | 0 |
+| drawing-differs | Compared with the picture in the standard: the library draws a different symbol | 6 |
 | geometry-unknown | No library gives the geometry (point, line or area) for this code | 2 |
 | no-line-renderer | mil-sym-ts 2.11.1 does not draw this line or area | 0 |
 

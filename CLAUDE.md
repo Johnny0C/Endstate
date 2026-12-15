@@ -106,7 +106,12 @@ Read this file first in every session.
   - Stage progress: **4.1 DONE.** The oracle extractor reads the SIDC field tables, Table 1-5 and the rotation rules; `codelist.json` is format version 2 (`sidcFields`, `textFields`, `onlyWith`, `rotation`; the 1,250 entities are unchanged). `src/symbols`: `codelist.ts` (typed, loaded on demand), `sidc.ts` (fields to the 30 digits and back), `validate.ts` (allowed choices, `validateSymbol`, `fitToEntity`, `invalidSymbols`). Nothing is visible in the app yet. 323 unit tests, 13 code list tests and 148/148 e2e checks pass. 
   - **4.2a DONE (stage 4.2 was split, owner, 2026-12-15).** `src/symbols`: `engine.ts` (drawing or placeholder, cached; `undrawn()`), `milsymbolRenderer.ts`, `svgParts.ts` (allow-list parser), `useSymbolEngine.ts` (loads on first use). `src/canvas/SymbolShape.tsx` draws symbols wherever a sketch is shown. milsymbol 3.0.6 is now an app dependency, with its licence in `public/licences/`. 346 unit tests and 152/152 e2e checks pass. 
   - **4.2b DONE (2026-12-15).** `tools/app6_compare/`: `extract_icons.py` (the standard's pictures, git-ignored), `build.mjs` (scores our drawings against them in Edge), `serve.mjs` + `review.html` (`npm run compare`, http://127.0.0.1:8770; saves to `data/app6e-v1/drawing-review.json`). `npm run codelist` applies the verdicts: "different" gives the placeholder (`drawing-differs`), "same" sets `render.checked`. 15 code list tests. **Next: 4.3 (placing and editing on the canvas), then 4.3b (fields of the control points, decision 33).**
-  - **Open owner task: review the 208 pairs under "To check" (168 flagged, 40 sample).** No verdicts yet, so every drawing counts as not yet checked. After the review: `npm run codelist`, run the tests, commit. Later stages do not wait for it.
+  - **Owner's review DONE (2026-12-15) and applied as given:** 208 pairs judged: 201 same, 6 different (now placeholders: 15:210200, 15:210500, 25:281902, 25:281903, 27:110212, 27:110312), 1 unsure (25:131500). 602 drawings are still not checked.
+  - **Doubtful "same" verdicts, found by Claude on a second look; waiting for the owner.** Against decision 32 these drawings do differ from the standard:
+    - other symbol: 20:121004 (REL against church doors), 15:160400 (CIV against a truck), 25:213400 (plus against a cross; ours looks like a Waypoint), 25:212902 (the standard prints Y for "Q"; perhaps its own error);
+    - two extra vertical lines: all 21 air points 25:180500 to 25:182500 that contain the path `m 140,165 0,-130 m -80,0 0,130` (15 judged same, 6 not judged);
+    - parts: 25:213700 and 25:213900 (square missing), 10:130700 and 10:130102 (extra middle line), 10:161600 (turned 90 degrees);
+    - open instead of filled: 10:121801, 10:130900, 10:150400, 15:201100, 40:130200; colour: 25:210100.
   - Stage 4.2b notes:
     - The scores only sort. Real differences exist, e.g. 20:121004 (REL against church doors), 27:110212, 15:160400, and extra vertical lines at several air patrol points (25:1807xx, 25:181800).
     - Many milsymbol icons are drawn smaller or larger than the standard's. The page says to judge shape, not size; the owner may decide otherwise.
@@ -203,6 +208,7 @@ Read this file first in every session.
 
 ### Still open (ask the owner)
 
+- Change the doubtful "same" verdicts (section 2, stage 4.2b) to "different"?
 - Correct the size of the 142 land icons that differ from the standard automatically, before 4.3?
 - Draw our own icons for symbols judged "different" in the review? (The approved Phase 4 plan leaves this out.)
 
