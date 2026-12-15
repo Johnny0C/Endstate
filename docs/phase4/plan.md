@@ -13,7 +13,7 @@ Owner answers (2026-12-15), to be recorded as decisions:
 - **30 Favourites** are kept in this browser, for all projects. They do not travel with a project file.
 
 ## Not in Phase 4
-Lines and areas of symbol set 25 (Phase 5), export (Phase 8), favourites export (Phase 7), other symbol sets (decision 1), drawing our own icons for the placeholder codes (decision 12).
+Lines and areas of symbol set 25 (Phase 5), export (Phase 8), favourites export (Phase 7), other symbol sets (decision 1), drawing our own icons for the 34 codes that were placeholders before the review (decision 12). Symbols judged "different" in the review do get a corrected or own drawing (stage 4.2c).
 
 ## Findings behind this plan
 - The standard has tables for every code field: identity, status, HQ/task force/dummy and echelon/mobility/leadership (A-1 to A-9). Table 1-5 lists the text fields with their length and the symbol sets they belong to. So most validation can come from the standard, not from us.
@@ -48,6 +48,17 @@ Lines and areas of symbol set 25 (Phase 5), export (Phase 8), favourites export 
 - Codes judged "different" become placeholders on regeneration.
 - **Tests:** every usable point code draws or gives the placeholder; hostile text in labels stays text; colours against Table 1-15.
 - **Owner task, after this stage:** the flagged pairs. Later stages do not wait for it.
+
+### 4.2c Drawings corrected to the standard
+*Added on 2026-12-15 (owner, decisions 32, 35 and 36). Comes before 4.3.*
+- **Size and place:** the land icons whose shape is right but whose size differs more than 15% (142 by the last comparison), or that are placed differently, are scaled and moved to the standard's octagon. The comparison writes the factors to a committed data file (numbers only); the engine applies them to the icon, never to the frame, modifiers or labels. Check that a corrected icon still fits its frame for every identity.
+- **Corrected drawings:** the 41 symbols judged "different". Simple changes to the library's drawing where that is enough (21 air points without the two vertical lines, filled instead of open shapes, a missing square, an extra line, a turn, a colour); our own vector drawing where it is not (e.g. Religious Institution, Utility Vehicle). Drawn by us from the picture, never copied as an image.
+- They sit behind the engine as a renderer of their own, so the code list says which drawing a code uses.
+- **Until the owner approves a drawing it stays a placeholder in the app.** The review page shows the new drawings in a list of their own, and a verdict belongs to the drawing it was given for: "same" releases it.
+- "Same" verdicts on icons that are only scaled stay valid.
+- **Open question for the owner:** 25:212902 "Q", where the standard prints a Y.
+- **Tests:** unit (every correction applies to an existing code and changes the drawing; corrected sizes within 15% of the standard; no frame or label moved); the comparison run again; e2e (a corrected symbol on a sketch).
+- **Owner task, after this stage:** check the 41 new drawings.
 
 ### 4.3 Placing and editing on the canvas
 - Extend selection to symbols: hit test, marquee, move, uniform resize, duplicate, delete, layers, mixed selections with drawings.
