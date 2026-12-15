@@ -1,0 +1,205 @@
+// A sketch's content as SVG in mm (plan 3, stage 3.1, choice 1): the one renderer used in the
+// full-size view, in frames on the sheet and for the whole-page sketch. Draw order, colours, dashes,
+// arrowheads and text layout come from render.ts. Symbols (Phase 4) and tactical graphics (Phase 5)
+// are not drawn yet.
+import { memo } from 'react';
+import type { Sketch, SketchObject } from '../model/schema';
+import { measureText, useFontsVersion } from './measure';
+import { arrowHead, drawOrder, layoutText, shaftPoints, splitColor, strokeAttrs } from './render';
+
+type Drawing = Extract<SketchObject, { kind: 'drawing' }>;
+type Point = { x: number; y: number };
+
+const pts = (points: readonly Point[]) => points.map((p) => `${p.x},${p.y}`).join(' ');
+
+function fillAttrs(fill: { color: string } | undefined) {
+  if (!fill) return { fill: 'none' };
+  const { color, opacity } = splitColor(fill.color);
+  return { fill: color, fillOpacity: opacity === 1 ? undefined : opacity };
+}
+
+function rotate(r: number, cx: number, cy: number) {
+  return r ? `rotate(${r} ${cx} ${cy})` : undefined;
+}
+
+/** A line or polyline with optional arrowheads (master prompt §6.1 "Arrows"). */
+function Line({ o }: { o: Extract<Drawing, { shape: 'line' | 'polyline' }> }) {
+  const w = o.stroke.widthMm;
+  const shaft = shaftPoints(o.points, o.startArrow, o.endArrow, w);
+  const n = o.points.length;
+  const heads: { kind: 'open' | 'filled'; tri: [Point, Point, Point] }[] = [];
+  const add = (kind: 'none' | 'open' | 'filled' | undefined, from?: Point, tip?: Point) => {
+    if (!kind || kind === 'none' || !from || !tip) return;
+    const tri = arrowHead(from, tip, w);
+    if (tri) heads.push({ kind, tri });
+  };
+  add(o.endArrow, o.points[n - 2], o.points[n - 1]);
+  add(o.startArrow, o.points[1], o.points[0]);
+  const stroke = strokeAttrs(o.stroke);
+  const { color, opacity } = splitColor(o.stroke.color);
+  return (
+    <g data-object-id={o.id} data-shape={o.shape}>
+      <polyline points={pts(shaft)} fill="none" {...stroke} />
+      {heads.map(({ kind, tri }, i) =>
+        kind === 'filled' ? (
+          <polygon
+            key={i}
+            points={pts(tri)}
+            fill={color}
+            fillOpacity={opacity === 1 ? undefined : opacity}
+            stroke="none"
+          />
+        ) : (
+          <polyline
+            key={i}
+            points={pts([tri[1], tri[0], tri[2]])}
+            fill="none"
+            {...stroke}
+            strokeDasharray={undefined}
+          />
+        ),
+      )}
+    </g>
+  );
+}
+
+function Text({ o }: { o: Extract<Drawing, { shape: 'text' }> }) {
+  const layout = layoutText(o.text, o.font, o.box?.w, measureText);
+  const { color, opacity } = splitColor(o.color);
+  return (
+    <g data-object-id={o.id} data-shape="text" transform={rotate(o.rotation, o.x, o.y)}>
+      {o.box && (o.box.fill || o.box.stroke) && (
+        <rect
+          x={o.x}
+          y={o.y}
+          width={layout.w}
+          height={layout.h}
+          {...fillAttrs(o.box.fill)}
+          {...(o.box.stroke ? strokeAttrs(o.box.stroke) : { stroke: 'none' })}
+        />
+      )}
+      <text
+        x={o.x + layout.anchorX}
+        y={o.y + layout.firstBaseline}
+        fontFamily={`"${o.font.family}", sans-serif`}
+        fontSize={layout.sizeMm}
+        fontWeight={o.font.bold ? 700 : 400}
+        fontStyle={o.font.italic ? 'italic' : undefined}
+        textDecoration={o.font.underline ? 'underline' : undefined}
+        textAnchor={layout.anchor}
+        fill={color}
+        fillOpacity={opacity === 1 ? undefined : opacity}
+        style={{ whiteSpace: 'pre' }}
+      >
+        {layout.lines.map((line, i) => (
+          <tspan key={i} x={o.x + layout.anchorX} dy={i === 0 ? 0 : layout.lineHeightMm}>
+            {line || ' '}
+          </tspan>
+        ))}
+      </text>
+    </g>
+  );
+}
+
+function DrawingShape({ o }: { o: Drawing }) {
+  switch (o.shape) {
+    case 'line':
+    case 'polyline':
+      return <Line o={o} />;
+    case 'freehand':
+      return (
+        <polyline
+          data-object-id={o.id}
+          data-shape="freehand"
+          points={pts(o.points)}
+          fill="none"
+          {...strokeAttrs({ ...o.stroke, cap: o.stroke.cap ?? 'round' })}
+        />
+      );
+    case 'polygon':
+      return (
+        <polygon
+          data-object-id={o.id}
+          data-shape="polygon"
+          points={pts(o.points)}
+          {...fillAttrs(o.fill)}
+          {...(o.stroke ? strokeAttrs(o.stroke) : { stroke: 'none' })}
+        />
+      );
+    case 'rect':
+      return (
+        <rect
+          data-object-id={o.id}
+          data-shape="rect"
+          x={o.x}
+          y={o.y}
+          width={o.w}
+          height={o.h}
+          rx={o.cornerMm}
+          transform={rotate(o.rotation, o.x + o.w / 2, o.y + o.h / 2)}
+          {...fillAttrs(o.fill)}
+          {...(o.stroke ? strokeAttrs(o.stroke) : { stroke: 'none' })}
+        />
+      );
+    case 'ellipse':
+      return (
+        <ellipse
+          data-object-id={o.id}
+          data-shape="ellipse"
+          cx={o.cx}
+          cy={o.cy}
+          rx={o.rx}
+          ry={o.ry}
+          transform={rotate(o.rotation, o.cx, o.cy)}
+          {...fillAttrs(o.fill)}
+          {...(o.stroke ? strokeAttrs(o.stroke) : { stroke: 'none' })}
+        />
+      );
+    case 'text':
+      return <Text o={o} />;
+  }
+}
+
+/** One object. Symbols and tactical graphics are drawn from Phase 4 and 5 on. */
+function SceneObject({ o }: { o: SketchObject }) {
+  return o.kind === 'drawing' ? <DrawingShape o={o} /> : null;
+}
+
+/**
+ * The sketch's objects, as SVG elements in the sketch's mm. Put it inside an `<svg>` whose viewBox
+ * is the sketch's page. Memoised: a sketch that did not change keeps its rendering (Immer keeps
+ * unchanged sketches identical).
+ */
+export const SketchScene = memo(function SketchScene({ sketch }: { sketch: Sketch }) {
+  useFontsVersion();
+  return (
+    <>
+      {drawOrder(sketch).map((group) => (
+        <g
+          key={group.key}
+          data-layer-id={group.key}
+          opacity={group.opacity === 1 ? undefined : group.opacity}
+        >
+          {group.objects.map((o) => (
+            <SceneObject key={o.id} o={o} />
+          ))}
+        </g>
+      ))}
+    </>
+  );
+});
+
+/** A sketch as a complete SVG: its page in mm, scaled to fill the element, content clipped. */
+export function SketchSvg({ sketch, className }: { sketch: Sketch; className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox={`0 0 ${sketch.widthMm} ${sketch.heightMm}`}
+      preserveAspectRatio="none"
+      overflow="hidden"
+      aria-hidden
+    >
+      <SketchScene sketch={sketch} />
+    </svg>
+  );
+}

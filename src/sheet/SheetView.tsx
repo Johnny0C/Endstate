@@ -5,7 +5,7 @@
 import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { t } from '../i18n/t';
 import { pageSizeMm } from '../model/paper';
-import type { Project, SketchFrame } from '../model/schema';
+import type { Project, Sketch, SketchFrame } from '../model/schema';
 import type { BlockNode } from '../model/template';
 import type { ProjectStore } from '../project/store';
 import { CommitField } from '../shell/CommitField';
@@ -19,6 +19,7 @@ import {
   type SheetLayout,
 } from './layout';
 import { HANDLES, isClipped, moveFrame, resizeFrame, type Handle, type Size } from './frames';
+import { SketchSvg } from '../canvas/SketchScene';
 import { fitVerticalLabel } from './labelFit';
 import { setBlockField, setBlockText, setFrameRect, setSplitSizes } from './ops';
 
@@ -48,7 +49,8 @@ export function SheetView({ project, store, scale, selection, onSelect, onOpen }
   const page = pageSizeMm(project.paper);
   const layout = layoutSheet(project.sheet.template, project.sheet.splitSizes, page);
   const pageSketch = project.sheet.pageSketch;
-  const pageSketchName = project.sketches.find((s) => s.id === pageSketch?.sketchId)?.name ?? '';
+  const pageSketchData = project.sketches.find((s) => s.id === pageSketch?.sketchId);
+  const pageSketchName = pageSketchData?.name ?? '';
   const overSketch = pageSketch !== undefined;
   const px = (mm: number) => mm * scale;
   const box = (r: Rect) => ({ left: px(r.x), top: px(r.y), width: px(r.w), height: px(r.h) });
@@ -95,7 +97,9 @@ export function SheetView({ project, store, scale, selection, onSelect, onOpen }
           onKeyDown={(e) => {
             if (e.key === 'Enter') onOpen(pageSketch.sketchId);
           }}
-        />
+        >
+          {pageSketchData && <SketchSvg sketch={pageSketchData} className="sheet-scene" />}
+        </div>
       )}
       {layout.blocks.length > 0 && <div className="sheet__inner" style={box(layout.inner)} />}
       {project.mode === 'blankCanvas' && (
@@ -296,7 +300,7 @@ function SketchArea({
         <Frame
           key={f.id}
           frame={f}
-          name={project.sketches.find((s) => s.id === f.sketchId)?.name ?? ''}
+          sketch={project.sketches.find((s) => s.id === f.sketchId)}
           area={area}
           store={store}
           scale={scale}
@@ -316,7 +320,7 @@ function SketchArea({
  */
 function Frame({
   frame: f,
-  name,
+  sketch,
   area,
   store,
   scale,
@@ -325,7 +329,7 @@ function Frame({
   onOpen,
 }: {
   frame: SketchFrame;
-  name: string;
+  sketch: Sketch | undefined;
   area: Size;
   store: ProjectStore;
   scale: number;
@@ -333,6 +337,7 @@ function Frame({
   onSelect: () => void;
   onOpen: () => void;
 }) {
+  const name = sketch?.name ?? '';
   const drag = useRef<{
     kind: 'move' | Handle;
     start: Rect;
@@ -429,6 +434,7 @@ function Frame({
       }}
       onKeyDown={onKeyDown}
     >
+      {sketch && <SketchSvg sketch={sketch} className="sheet-scene" />}
       {/* The name and the clipped mark sit where the frame is visible, even if its corner is cut off. */}
       <span
         className="sheet-frame__name"

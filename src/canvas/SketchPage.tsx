@@ -1,9 +1,10 @@
 // One sketch opened full-size (plan stage 2.5, wireframe screen 2): its white page at the sketch's
-// own size in mm, scaled to the screen with `scale` (CSS px per mm). The page holds an empty SVG
-// scene in mm; drawing on it comes in Phase 3.
+// own size in mm, scaled to the screen with `scale` (CSS px per mm). The page shows the sketch's
+// content through SketchScene (stage 3.1); drawing on it comes in stage 3.2.
 import type { CSSProperties } from 'react';
 import { t } from '../i18n/t';
 import type { Sketch } from '../model/schema';
+import { SketchSvg } from './SketchScene';
 
 interface Props {
   sketch: Sketch;
@@ -26,7 +27,7 @@ export function SketchPage({ sketch, scale, onSelect }: Props) {
       style={{ width: w * scale, height: h * scale, '--mm': `${scale}px` } as CSSProperties}
       onPointerDown={onSelect}
     >
-      <svg className="sketch-page__scene" viewBox={`0 0 ${w} ${h}`} aria-hidden />
+      <SketchSvg sketch={sketch} className="sketch-page__scene" />
     </div>
   );
 }

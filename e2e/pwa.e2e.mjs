@@ -443,6 +443,151 @@ async function suite(kind, port) {
         (await page.getByTestId('page-sketch').count()) === 0 &&
         (await page.locator('.sheet-block--over-sketch').count()) === 0,
     );
+    // ---- Stage 3.1: sketch content is drawn in frames and full-size; wheel zoom and pan. ----
+    // Drawing tools come in 3.2, so the objects are written straight into the browser's database.
+    await page.goto(created[0]);
+    await page.waitForSelector('.project-page', { timeout: 8000 });
+    await page.getByRole('button', { name: '+ New sketch' }).click();
+    const contentFrame = page.locator('[data-frame-id]').last();
+    const contentSketchId = await contentFrame.getAttribute('data-sketch-id');
+    await page.waitForTimeout(1500); // the debounced save
+    const wrote = await page.evaluate(async (sketchId) => {
+      const db = await new Promise((ok, fail) => {
+        const r = indexedDB.open('nato-sketch-tool');
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => fail(r.error);
+      });
+      const id = () => crypto.randomUUID();
+      const base = { hidden: false, locked: false, kind: 'drawing' };
+      const objects = [
+        {
+          id: id(),
+          ...base,
+          shape: 'rect',
+          x: 5,
+          y: 5,
+          w: 30,
+          h: 20,
+          rotation: 0,
+          stroke: { color: '#D00000', widthMm: 0.5, dash: 'dashed' },
+          fill: { color: '#0070C040' },
+        },
+        {
+          id: id(),
+          ...base,
+          shape: 'line',
+          points: [
+            { x: 40, y: 10 },
+            { x: 90, y: 10 },
+          ],
+          stroke: { color: '#000000', widthMm: 0.7, dash: 'solid' },
+          endArrow: 'filled',
+        },
+        {
+          id: id(),
+          ...base,
+          shape: 'text',
+          x: 5,
+          y: 40,
+          rotation: 0,
+          text: 'Doel',
+          color: '#000000',
+          font: { family: 'Arimo', sizePt: 14, bold: true, italic: false, underline: false, align: 'left' },
+        },
+      ];
+      return new Promise((ok, fail) => {
+        const tx = db.transaction('sketches', 'readwrite');
+        const store = tx.objectStore('sketches');
+        const get = store.get(sketchId);
+        get.onsuccess = () => {
+          if (!get.result) return ok(false);
+          store.put({ ...get.result, objects });
+        };
+        tx.oncomplete = () => ok(true);
+        tx.onerror = () => fail(tx.error);
+      });
+    }, contentSketchId);
+    await page.reload();
+    await page.waitForSelector(`[data-frame-id] [data-object-id]`, { timeout: 8000 });
+    const inFrame = page.locator(`[data-sketch-id="${contentSketchId}"][data-frame-id] [data-object-id]`);
+    check(
+      'a frame on the sheet shows its sketch’s drawing (rectangle, arrow, text)',
+      wrote &&
+        (await inFrame.count()) === 3 &&
+        (await page.locator(`[data-frame-id] [data-shape="line"] polygon`).count()) === 1 &&
+        ((await inFrame.locator('text').textContent()) ?? '').includes('Doel'),
+    );
+    await page.locator(`[data-sketch-id="${contentSketchId}"][data-frame-id]`).click();
+    await page.getByRole('button', { name: 'Open full-size' }).click();
+    await page.waitForSelector('[data-testid="paper"][data-sketch-id] [data-object-id]', { timeout: 5000 });
+    const fullPaper = page.locator('[data-testid="paper"]');
+    const rectMm = await fullPaper.evaluate((el) => {
+      const k = el.getBoundingClientRect().width / Number(el.dataset.widthMm);
+      return el.querySelector('[data-shape="rect"]').getBoundingClientRect().width / k;
+    });
+    check(
+      'the same sketch full-size shows the same drawing at its size in mm',
+      (await fullPaper.locator('[data-object-id]').count()) === 3 && Math.abs(rectMm - 30) < 0.6,
+      `rect ${rectMm.toFixed(2)} mm wide (30 mm stored)`,
+    );
+    // Wheel zoom at the pointer keeps the same page point under it (decision 26).
+    const canvas = page.getByTestId('canvas');
+    const pointAt = async (x, y) =>
+      fullPaper.evaluate(
+        (el, [px, py]) => {
+          const r = el.getBoundingClientRect();
+          const k = r.width / Number(el.dataset.widthMm);
+          return { mx: (px - r.left) / k, my: (py - r.top) / k };
+        },
+        [x, y],
+      );
+    const pb = await fullPaper.boundingBox();
+    const zx = pb.x + pb.width * 0.4;
+    const zy = pb.y + pb.height * 0.4;
+    const before = await pointAt(zx, zy);
+    const zoom0 = Number(await canvas.getAttribute('data-zoom'));
+    await page.mouse.move(zx, zy);
+    await page.mouse.wheel(0, -300);
+    await page.mouse.wheel(0, -300);
+    await page.waitForTimeout(500);
+    const zoom1 = Number(await canvas.getAttribute('data-zoom'));
+    const after = await pointAt(zx, zy);
+    const overflow = await canvas.evaluate((el) => ({
+      x: el.scrollWidth > el.clientWidth,
+      y: el.scrollHeight > el.clientHeight,
+    }));
+    check(
+      'the mouse wheel zooms in at the pointer and keeps that point of the page under it',
+      zoom1 > zoom0 * 2 &&
+        (overflow.x || overflow.y) &&
+        (!overflow.x || Math.abs(after.mx - before.mx) < 0.5) &&
+        (!overflow.y || Math.abs(after.my - before.my) < 0.5),
+      `zoom ${zoom0.toFixed(2)} → ${zoom1.toFixed(2)}; moved ${(after.mx - before.mx).toFixed(2)}, ${(after.my - before.my).toFixed(2)} mm`,
+    );
+    // Pan: Space + drag, then the middle button.
+    const scroll = () => canvas.evaluate((el) => ({ l: el.scrollLeft, t: el.scrollTop }));
+    const s0 = await scroll();
+    await page.keyboard.down('Space');
+    await page.mouse.move(zx, zy);
+    await page.mouse.down();
+    await page.mouse.move(zx - 60, zy - 40, { steps: 4 });
+    await page.mouse.up();
+    await page.keyboard.up('Space');
+    const s1 = await scroll();
+    await page.mouse.move(zx, zy);
+    await page.mouse.down({ button: 'middle' });
+    await page.mouse.move(zx + 60, zy + 40, { steps: 4 });
+    await page.mouse.up({ button: 'middle' });
+    const s2 = await scroll();
+    const panned = (a, b) => Math.abs(b.l - a.l) + Math.abs(b.t - a.t) > 30;
+    check(
+      'Space + drag and the middle mouse button pan the view',
+      panned(s0, s1) && panned(s1, s2),
+      `${JSON.stringify(s0)} → ${JSON.stringify(s1)} → ${JSON.stringify(s2)}`,
+    );
+    await page.getByTestId('back-to-sheet').click();
+    await page.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
+
     // A blank canvas opens on its sheet view: the page with its page sketch and no blocks.
     await page.goto(created[2].replace(/\/sketch\/.*$/, ''));
     await page.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });

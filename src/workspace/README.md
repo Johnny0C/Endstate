@@ -24,5 +24,9 @@ The project screen around the sheet (wireframe screen 1) or around one sketch op
   In a sketch view the left panel is Tools (Phase 3) and Symbol library (Phase 4).
 - `ProjectMenu.tsx`: Rename project (focuses the title; left out where there is no title field),
   Back to projects.
-- `zoom.ts`: Fit and presets 25–400%; 100% is real size at 96 dpi. Free pan and wheel zoom come in
-  Phase 3.
+- `zoom.ts`: Fit, presets 25–400%, and any level from 10% to 800% set with the wheel (decision 26);
+  100% is real size at 96 dpi.
+- `useViewport.ts`: the wheel zooms around the pointer; during a burst only a CSS (GPU) transform on
+  the stage changes, and the real zoom is set when the wheel stops, with the scroll corrected so the
+  same page point stays under the pointer (spike d). Space + drag or the middle button pans by
+  scrolling, captured before the sheet's own handlers so a pan never moves a frame.

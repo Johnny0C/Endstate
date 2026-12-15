@@ -555,3 +555,23 @@
   background: var(--mark-handle);
   outline: none;
 }
+
+/* A sketch's content inside a frame or the whole-page sketch on the sheet (stage 3.1). It fills
+   its box at 1:1 and takes no pointer events: the frame and the page sketch handle those. */
+.sheet-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Panning (decision 26): Space held shows the hand; dragging grabs it. */
+.ws-canvas--pan-ready,
+.ws-canvas--pan-ready * {
+  cursor: grab !important;
+}
+.ws-canvas--panning,
+.ws-canvas--panning * {
+  cursor: grabbing !important;
+}

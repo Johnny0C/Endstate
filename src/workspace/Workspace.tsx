@@ -20,6 +20,7 @@ import { getDb } from '../storage/db';
 import { saveProject } from '../storage/projects';
 import { LeftPanelBody, Panel, RightPanelBody, ToolsPanelBody, type PanelSide } from './Panels';
 import { ProjectMenu } from './ProjectMenu';
+import { useViewport } from './useViewport';
 import { parseZoom, PX_PER_MM, ZOOM_PRESETS, zoomFactor, type Zoom } from './zoom';
 
 export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: string | undefined }) {
@@ -47,7 +48,7 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
   const [panels, setPanels] = useState(loadPanels);
   const titleRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
   const slot = useTopBarSlot();
-  const { ref: viewRef, size: viewSize } = useViewSize();
+  const { ref: viewRef, el: viewEl, size: viewSize } = useViewSize();
 
   useEffect(() => {
     const saver = saveOnChange(store, (p) => saveProject(getDb(), p), setStatus);
@@ -77,6 +78,7 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
   const page = viewSketch ? { w: viewSketch.widthMm, h: viewSketch.heightMm } : pageSizeMm(project.paper);
   const factor = zoomFactor(zoom, page, viewSize);
   const scale = factor * PX_PER_MM;
+  const { panReady, panning } = useViewport(viewEl, factor, setZoom);
 
   const toolbar = (
     <div className="ws-toolbar">
@@ -136,6 +138,9 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
           onChange={(e) => setZoom(parseZoom(e.target.value))}
         >
           <option value="fit">{t('zoom.fit', { pct: Math.round(factor * 100) })}</option>
+          {typeof zoom === 'number' && !(ZOOM_PRESETS as readonly number[]).includes(zoom) && (
+            <option value={String(zoom)}>{Math.round(zoom * 100)}%</option>
+          )}
           {ZOOM_PRESETS.map((z) => (
             <option key={z} value={String(z)}>
               {Math.round(z * 100)}%
@@ -172,7 +177,11 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
         )}
       </Panel>
       <div
-        className="ws-canvas"
+        className={[
+          'ws-canvas',
+          panReady ? 'ws-canvas--pan-ready' : '',
+          panning ? 'ws-canvas--panning' : '',
+        ].join(' ')}
         ref={viewRef}
         data-testid="canvas"
         data-zoom={factor}
@@ -282,7 +291,7 @@ function useViewSize() {
     ro.observe(el);
     return () => ro.disconnect();
   }, [el]);
-  return { ref: setEl, size };
+  return { ref: setEl, el, size };
 }
 
 /** Ctrl+Z undo; Ctrl+Y and Ctrl+Shift+Z redo. Text fields keep their own native undo. */
