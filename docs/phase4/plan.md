@@ -42,6 +42,7 @@ Lines and areas of symbol set 25 (Phase 5), export (Phase 8), favourites export 
 - **Tests:** each rule with valid and invalid cases; byte-identical regeneration; all 1,145 usable codes round-trip.
 
 ### 4.2 Engine, rendering and the comparison page
+*Split on 2026-12-15 (owner): 4.2a, engine and drawing, is done. 4.2b, the comparison page and the "different" verdicts, is next.*
 - `SymbolEngine`, the milsymbol adapter and the placeholder; `SketchScene` draws symbols in mm, everywhere a sketch is shown.
 - `tools/app6_compare/`: extracts the standard's icons to a git-ignored folder, scores the difference per symbol, and writes a local page with both pictures, most different first. The owner clicks "same", "different" or "unsure" and saves a verdict file (`data/app6e-v1/drawing-review.json`: codes and verdicts only).
 - Codes judged "different" become placeholders on regeneration.

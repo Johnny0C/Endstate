@@ -36,6 +36,13 @@ export function AboutDialog({ open, onClose }: Props) {
         <p>{t('about.print.body')}</p>
         <h3>{t('about.storage.heading')}</h3>
         <p>{t('about.storage.body')}</p>
+        <h3>{t('about.symbols.heading')}</h3>
+        <p>
+          {t('about.symbols.body')}{' '}
+          <a href="licences/milsymbol.txt" target="_blank" rel="noreferrer">
+            {t('about.symbols.licence')}
+          </a>
+        </p>
         <h3>{t('about.fonts.heading')}</h3>
         <p>{t('about.fonts.body')}</p>
       </div>

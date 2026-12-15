@@ -557,6 +557,112 @@ async function suite(kind, port) {
       (await fullPaper.locator('[data-object-id]').count()) === 3 && Math.abs(rectMm - 30) < 0.6,
       `rect ${rectMm.toFixed(2)} mm wide (30 mm stored)`,
     );
+    // ---- Stage 4.2: symbols are drawn from their stored codes. There is no way to place them yet. ----
+    await page.waitForTimeout(1500);
+    await page.evaluate(async (sketchId) => {
+      const db = await new Promise((ok, fail) => {
+        const r = indexedDB.open('nato-sketch-tool');
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => fail(r.error);
+      });
+      const sidc = (symbolSet, entity, more = {}) => ({
+        version: '14',
+        context: '0',
+        standardIdentity: '3',
+        symbolSet,
+        status: '0',
+        hqTfDummy: '0',
+        amplifier: '00',
+        entity,
+        sector1: '00',
+        sector2: '00',
+        commonSector1: '0',
+        commonSector2: '0',
+        ...more,
+      });
+      const symbol = (x, y, code, modifiers = {}, sizeMm = 10) => ({
+        id: crypto.randomUUID(),
+        hidden: false,
+        locked: false,
+        kind: 'symbol',
+        sidc: code,
+        x,
+        y,
+        sizeMm,
+        modifiers,
+      });
+      const symbols = [
+        symbol(20, 60, sidc('10', '121100')),
+        symbol(50, 60, sidc('10', '121100', { amplifier: '16', standardIdentity: '6' }), { T: '<b>&1' }),
+        symbol(55, 30, sidc('10', '140701')), // no checked drawing: the placeholder
+        symbol(85, 30, sidc('10', '121100'), { AM: '100 M' }), // not allowed for a unit: marked
+      ];
+      await new Promise((ok, fail) => {
+        const tx = db.transaction('sketches', 'readwrite');
+        const store = tx.objectStore('sketches');
+        const get = store.get(sketchId);
+        get.onsuccess = () => store.put({ ...get.result, objects: [...get.result.objects, ...symbols] });
+        tx.oncomplete = () => ok();
+        tx.onerror = () => fail(tx.error);
+      });
+    }, contentSketchId);
+    await page.context().setOffline(true);
+    await page.reload();
+    await page.waitForSelector('[data-symbol-state="drawn"]', { timeout: 8000 });
+    const symbolInfo = await fullPaper.evaluate((el) => {
+      const paper = el.getBoundingClientRect();
+      const k = paper.width / Number(el.dataset.widthMm);
+      const all = [...el.querySelectorAll('[data-shape="symbol"]')];
+      const frame = all[0].querySelector('path').getBoundingClientRect();
+      return {
+        states: all.map((s) => s.dataset.symbolState).join(' '),
+        marks: all.map((s) => s.querySelectorAll('[data-testid="symbol-invalid"]').length).join(' '),
+        label: all[1].textContent,
+        markup: all[1].querySelectorAll('b').length,
+        placeholder: all[2].textContent,
+        wMm: frame.width / k,
+        hMm: frame.height / k,
+        xMm: (frame.x + frame.width / 2 - paper.x) / k,
+        yMm: (frame.y + frame.height / 2 - paper.y) / k,
+      };
+    });
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(repo, `out/symbols-${kind}.png`) });
+    check(
+      'offline, stored symbols are drawn at their size and point in mm (a unit frame is 1.5 × 1 of 10 mm)',
+      symbolInfo.states === 'drawn drawn placeholder drawn' &&
+        Math.abs(symbolInfo.wMm - 15) < 0.5 &&
+        Math.abs(symbolInfo.hMm - 10) < 0.5 &&
+        Math.abs(symbolInfo.xMm - 20) < 0.2 &&
+        Math.abs(symbolInfo.yMm - 60) < 0.2,
+      JSON.stringify(symbolInfo),
+    );
+    check(
+      'markup in a symbol label stays text; a missing drawing and an invalid symbol are marked',
+      symbolInfo.label.includes('<b>&1') &&
+        symbolInfo.markup === 0 &&
+        symbolInfo.placeholder.includes('10 140701') &&
+        symbolInfo.placeholder.includes('Symbol not available') &&
+        symbolInfo.marks === '0 0 0 1',
+    );
+    await page.context().setOffline(false);
+    // Put the sketch back, so the checks below find only the three drawings.
+    await page.evaluate(async (sketchId) => {
+      const db = await new Promise((ok) => {
+        const r = indexedDB.open('nato-sketch-tool');
+        r.onsuccess = () => ok(r.result);
+      });
+      await new Promise((ok, fail) => {
+        const tx = db.transaction('sketches', 'readwrite');
+        const store = tx.objectStore('sketches');
+        const get = store.get(sketchId);
+        get.onsuccess = () =>
+          store.put({ ...get.result, objects: get.result.objects.filter((o) => o.kind !== 'symbol') });
+        tx.oncomplete = () => ok();
+        tx.onerror = () => fail(tx.error);
+      });
+    }, contentSketchId);
+    await page.reload();
+    await page.waitForSelector('[data-testid="paper"][data-sketch-id] [data-object-id]', { timeout: 8000 });
     // Wheel zoom at the pointer keeps the same page point under it (decision 26).
     const canvas = page.getByTestId('canvas');
     const pointAt = async (x, y) =>

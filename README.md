@@ -2,7 +2,7 @@
 
 A browser app for drawing military operational sketches with NATO **APP-6(E)** symbols, and for building an operational planning sheet around them. It works fully offline and keeps all project data in your own browser.
 
-> **Status: in development (version 0.3.0).** You can make planning sheets and draw on them with general drawing tools. **APP-6 symbols, project files and export are not built yet** (see the [roadmap](#roadmap)). Until project files arrive in Phase 7, projects exist only in the browser you made them in, so do not rely on the app for real work yet.
+> **Status: in development (version 0.3.0).** You can make planning sheets and draw on them with general drawing tools. **Placing APP-6 symbols, project files and export are not built yet** (see the [roadmap](#roadmap)). Until project files arrive in Phase 7, projects exist only in the browser you made them in, so do not rely on the app for real work yet.
 
 ![A planning sheet with a sketch and its copy](docs/phase3/screenshots/03-duplicated-sketch.png)
 
@@ -38,7 +38,7 @@ The timeline, tasks and symbol panels are visible, and each says which phase wil
 
 Symbols follow **APP-6 Edition E Version 1** (STANAG 2019), and only land-domain symbol sets are in scope for now. Symbols are stored as codes, never as pictures.
 
-Two open-source libraries will draw the symbols (from Phase 4):
+Two open-source libraries draw the symbols (the second from Phase 5):
 - [milsymbol](https://github.com/spatialillusions/milsymbol) for single symbols
 - [mil-sym-ts](https://github.com/missioncommand/mil-sym-ts) for lines and areas
 

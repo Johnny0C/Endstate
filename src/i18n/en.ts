@@ -335,6 +335,14 @@ export const en = {
   'storage.sketchObjectsMissing': 'The stored objects of sketch "{id}" are missing.',
 
   // Symbol rules (APP-6(E) Ver 1)
+  'symbol.placeholder.label': 'Symbol not available',
+  'symbol.placeholder.noName': 'Code not in APP-6(E)',
+  'symbol.placeholder.loadFailed': 'The symbol drawings did not load. Reload the app.',
+  'symbol.placeholder.unknown': 'The code uses a value that does not exist in APP-6(E).',
+  'symbol.placeholder.notSymbol': 'This code is not a single symbol: it is a heading, a line or an area.',
+  'symbol.placeholder.entity': 'No checked drawing is available for this symbol yet.',
+  'symbol.placeholder.modifier': 'No checked drawing is available for one of its modifiers yet.',
+  'symbol.placeholder.failed': 'The drawing library could not draw this symbol.',
   'symbol.invalid.entity': 'The code {code} does not exist in symbol set {set} of APP-6(E).',
   'symbol.invalid.heading': '"{name}" is a heading in the standard, not a symbol to place.',
   'symbol.invalid.notPoint': '"{name}" is a line or an area, not a single symbol.',
@@ -395,6 +403,10 @@ export const en = {
   'about.storage.heading': 'Your data',
   'about.storage.body':
     'Projects are stored only in this browser, on this computer. Nothing is sent anywhere. Browser storage is not encrypted. The browser may clear it. Backup export is added in a later development phase (Phase 7).',
+  'about.symbols.heading': 'Symbol drawings',
+  'about.symbols.body':
+    'Single symbols are drawn with milsymbol, © Måns Beckman (spatialillusions.com), MIT License. The drawings are not yet checked one by one against the standard, so this app does not claim full APP-6(E) compliance.',
+  'about.symbols.licence': 'Licence text of milsymbol',
   'about.fonts.heading': 'Fonts',
   'about.fonts.body':
     'Roboto, Open Sans and Arimo (all SIL Open Font License 1.1), bundled with the app. Arimo is shown as Arial: it has the same letter widths.',

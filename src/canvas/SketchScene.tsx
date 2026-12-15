@@ -1,11 +1,12 @@
 // A sketch's content as SVG in mm (plan 3, stage 3.1, choice 1): the one renderer used in the
 // full-size view, in frames on the sheet and for the whole-page sketch. Draw order, colours, dashes,
-// arrowheads and text layout come from render.ts. Symbols (Phase 4) and tactical graphics (Phase 5)
-// are not drawn yet.
+// arrowheads and text layout come from render.ts. Symbols are in
+// SymbolShape.tsx. Tactical graphics (Phase 5) are not drawn yet.
 import { memo } from 'react';
 import type { Sketch, SketchObject } from '../model/schema';
 import { measureText, useFontsVersion } from './measure';
 import { arrowHead, drawOrder, layoutText, shaftPoints, splitColor, strokeAttrs } from './render';
+import { SymbolShape } from './SymbolShape';
 
 type Drawing = Extract<SketchObject, { kind: 'drawing' }>;
 type Point = { x: number; y: number };
@@ -161,11 +162,12 @@ export function DrawingShape({ o }: { o: Drawing }) {
 }
 
 /**
- * One object. Symbols and tactical graphics are drawn from Phase 4 and 5 on. Memoised by the
+ * One object. Tactical graphics are drawn from Phase 5 on. Memoised by the
  * object itself: Immer keeps unchanged objects identical, so a resize redraws only what changed.
  */
 const SceneObject = memo(function SceneObject({ o }: { o: SketchObject }) {
-  return o.kind === 'drawing' ? <DrawingShape o={o} /> : null;
+  if (o.kind === 'drawing') return <DrawingShape o={o} />;
+  return o.kind === 'symbol' ? <SymbolShape o={o} /> : null;
 });
 
 /**

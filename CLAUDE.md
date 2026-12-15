@@ -103,7 +103,15 @@ Read this file first in every session.
     - The React Compiler lint rule (`react-hooks/immutability`) forbids assigning to a hook argument's properties, e.g. `view.scrollLeft = …`; use `scrollBy`/`scrollTo`. Write refs in a layout effect, not during render.
     - npm audit: 0 issues in shipped dependencies; 4 moderate ones in dev tooling (glob, minimatch).
 - **Phase 4 is IN PROGRESS.** The owner approved the plan on 2026-12-15: `docs/phase4/plan.md`. Seven stages (4.1 to 4.7), one per session, each tested and committed. Decisions 28 to 30 come from the owner's answers.
-  - Stage progress: **4.1 DONE.** The oracle extractor reads the SIDC field tables, Table 1-5 and the rotation rules; `codelist.json` is format version 2 (`sidcFields`, `textFields`, `onlyWith`, `rotation`; the 1,250 entities are unchanged). `src/symbols`: `codelist.ts` (typed, loaded on demand), `sidc.ts` (fields to the 30 digits and back), `validate.ts` (allowed choices, `validateSymbol`, `fitToEntity`, `invalidSymbols`). Nothing is visible in the app yet. 323 unit tests, 13 code list tests and 148/148 e2e checks pass. **Next: 4.2 (engine, drawing, comparison page).**
+  - Stage progress: **4.1 DONE.** The oracle extractor reads the SIDC field tables, Table 1-5 and the rotation rules; `codelist.json` is format version 2 (`sidcFields`, `textFields`, `onlyWith`, `rotation`; the 1,250 entities are unchanged). `src/symbols`: `codelist.ts` (typed, loaded on demand), `sidc.ts` (fields to the 30 digits and back), `validate.ts` (allowed choices, `validateSymbol`, `fitToEntity`, `invalidSymbols`). Nothing is visible in the app yet. 323 unit tests, 13 code list tests and 148/148 e2e checks pass. 
+  - **4.2a DONE (stage 4.2 was split, owner, 2026-12-15).** `src/symbols`: `engine.ts` (drawing or placeholder, cached; `undrawn()`), `milsymbolRenderer.ts`, `svgParts.ts` (allow-list parser), `useSymbolEngine.ts` (loads on first use). `src/canvas/SymbolShape.tsx` draws symbols wherever a sketch is shown. milsymbol 3.0.6 is now an app dependency, with its licence in `public/licences/`. 346 unit tests and 152/152 e2e checks pass. **Next: 4.2b, the comparison page (`tools/app6_compare/`) and "different" verdicts becoming placeholders.** Then 4.3.
+  - Stage 4.2a notes:
+    - Symbols cannot be placed or selected yet (4.3); e2e writes them into IndexedDB.
+    - milsymbol runs with `standard: 'APP6'`; its default (2525) draws 38 of our symbols differently. The comparison page must use the app's renderer, not the library's defaults.
+    - 29 placeable point codes and the 12 sector 1 modifiers of set 25 give the placeholder.
+    - milsymbol silently leaves out some fields (context 3 to 8, T1, AM and others; list in `validation-rules.md`). `undrawn()` finds them; the builder (4.5) must show them.
+    - A symbol that breaks a rule gets an orange outline with "!". Decide in Phase 8 whether exports show it.
+    - Label widths in `bounds` are the library's estimate, not measured.
   - Stage 4.1 notes:
     - What is and is not enforced, with sources: `docs/phase4/validation-rules.md`. Keep it in step with `validate.ts`.
     - Rotation: the plan said "no rotation of point symbols". The standard makes four exceptions (25:130400 by any angle; 218600, 281300, 281301 in steps of 90°). 4.3 builds rotation for these only (decision 31).

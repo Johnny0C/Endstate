@@ -47,6 +47,19 @@ of 90°, p. 498), Chemical Event (281300) and Toxic Industrial Material (281301)
 - **Rules that are only in running text**, such as where amplifiers go, are left to the renderer and
   are checked when the drawings are compared (stage 4.2).
 
+## Allowed, but not drawn by the library
+
+Found by leaving each field out and comparing the drawings (`undrawn()` in `src/symbols/engine.ts`).
+milsymbol 3.0.6 does not show:
+
+- context 3 to 8 (restricted target, no strike entity); on control measures, no context at all, and no
+  "planned" status on the one tried (25:130100);
+- fields H1, T1, T2, W1, AM, AN, AP, AP1 and AT: it has no option for them;
+- AR (special designator) on the symbols tried so far;
+- on control measures, most other fields: it depends on the symbol.
+
+The builder (stage 4.5) must say so when such a field is used.
+
 ## Not supported
 
 - **Geographical entity** (SIDC digits 28-30, field AS): the standard does not give the list of codes.
@@ -58,5 +71,6 @@ of 90°, p. 498), Chemical Event (281300) and Toxic Industrial Material (281301)
 - The builder offers only allowed values (stage 4.5).
 - When another base symbol is picked, values that no longer apply are dropped and reported. A symbol
   set's own modifier is always dropped on a change of set, because its code means something else there.
-- A stored symbol that fails is kept unchanged and listed by `invalidSymbols()`. Showing the mark in the
-  interface comes with the drawing of symbols (stage 4.2).
+- A stored symbol that fails is kept unchanged and listed by `invalidSymbols()`. It is drawn with an
+  orange dashed outline and a "!" (stage 4.2). A value that does not exist at all gives the placeholder,
+  and a rotation that is not allowed is not applied.
