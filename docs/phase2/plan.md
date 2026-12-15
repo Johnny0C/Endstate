@@ -43,7 +43,7 @@ e2e/          Playwright tests
 1. **The sheet is drawn as SVG in mm units.** This follows the Phase 0 architecture, so the Phase 8 export can use the same scene. Text editing uses an HTML `<textarea>` overlay that is positioned over the clicked block with the same mm-to-px transform. The text on the sheet is wrapped by a small function that measures with the bundled font. Overflowing text is clipped on paper and marked in the editor.
 2. **The store is our own small module.** It is built on `useSyncExternalStore` plus Immer `produceWithPatches`. Each user action is one undo step, and a drag records one step on release (data model §11). Undo and Redo are live in the top bar from this phase on.
 3. **A tiny custom hash router** (`#/`, `#/project/:id`, `#/project/:id/sketch/:sketchId`) instead of react-router. It needs only three routes, and spike c proved that hash routes work offline.
-4. **Sheet font: Arimo** (metric-compatible with Arial). Labels are 9 pt bold, text is 10 pt, and vertical labels follow the template. The UI font is Roboto. All fonts come through `@fontsource` (offline).
+4. **Sheet font: Roboto** (decision 23; the plan first said Arimo). Labels are 9 pt bold, text is 10 pt, and vertical labels follow the template. The UI font is Roboto. All fonts come through `@fontsource` (offline).
 5. **Saving in Phase 2:** the project is written to IndexedDB after each committed change, with a short debounce. There is no journal or recovery yet. `schemaVersion` = 1, and development data may be discarded (data model §10.3).
 
 ## Stages (one per session, each tested, then committed)

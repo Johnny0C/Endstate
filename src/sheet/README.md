@@ -36,4 +36,4 @@ The planning sheet: where its blocks go, how they are edited, how they are drawn
 Not yet: frames and the page sketch show no content (drawing is Phase 3); the editor marks must be
 left out of exports (Phase 8). Sheet text in blocks is not yet flagged when it overflows; sheet text
 is not yet measured against the PDF output (Phase 8 check, plan risk 1). Font note: the sheet
-uses Roboto, while the plan named Arimo for the sheet; the export font must be decided with this.
+uses Roboto (decision 23, owner 2026-12-15), the same font the export will embed.

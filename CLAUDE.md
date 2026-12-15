@@ -113,6 +113,8 @@ Read this file first in every session.
 21. **Blank canvas sketches (owner, 2026-12-15):** a blank canvas can hold any number of additional sketches, placed as free frames over the page exactly like the planning sheet's frames (any size and position, each with its own layers, double-click opens it). The 10-layer limit stays per sketch, so it does not limit the project. The whole-page sketch stays underneath and cannot be deleted. The blank canvas opens on its sheet view (the page with its frames), not directly on the page sketch. Amends decision 4's "one page-sized sketch" for blank canvases.
 22. **Vertical block labels (owner, 2026-12-15):** a label in the left strip wraps onto several lines rather than being cut off. If it does not fit at 8.5 pt, it drops to 7 pt (minimum). Text that still does not fit is clipped and marked in the editor, as frames are. Readability has priority.
 
+23. **Sheet font (owner, 2026-12-15):** the planning sheet and its labels use Roboto (already bundled and used by the app), not Arimo as the Phase 2 plan said. Arimo remains the substitute for Arial only where a metric-compatible font is needed. Roboto is used for measurement in label fitting. The PDF export (Phase 8) embeds Roboto.
+
 ### Still open (ask the owner)
 
 - Nothing at the moment.

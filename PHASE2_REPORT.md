@@ -98,7 +98,7 @@ The owner accepted this report and asked for two changes. Both are built and tes
 Tests after these changes: lint and typecheck pass; unit and component tests **211 of 211** (new: label fitting, blank-canvas frames); e2e **74 of 74** (new: a blank canvas adds and opens a frame, and a long label wraps). The screenshots `03-planning-sheet.png` and `06-blank-canvas.png` were retaken from the production build.
 
 Still open or not checked:
-- **Font of the sheet.** The plan named Arimo for the sheet (metric-compatible with Arial). The code uses Roboto. The label measurement uses Roboto too. Please decide which font the sheet and the PDF use before Phase 8.
+- **Font of the sheet: decided.** The owner chose Roboto (decision 23), which the code already uses. The plan had named Arimo.
 - **Label measurement on first load.** The label fit measures with the browser's canvas. If the font is not loaded yet, the first fit may be slightly off until the next change. Not tested on a cold start.
 - **Sketch list.** In the sketches list the whole-page label is cut ("whole p…"). This was there before and is not part of these changes.
 - **Overflow of block text** is still not flagged (only vertical labels are).
