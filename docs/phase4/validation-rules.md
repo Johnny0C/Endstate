@@ -25,6 +25,7 @@ and areas follow in Phase 5. **Passing these rules is not a claim of full compli
 | A text field only for the symbol sets it belongs to, within its length | Table 1-5 |
 | Field T1 at most 7 characters on a point symbol | Table 1-5 (p. 32) |
 | Format of C, J, Q, W, W1, X, Z, AE, AM, AN, AP, AP1, AT | Table 1-5 |
+| Date-time groups (W, W1) with a year of four digits, as printed, or of two digits, e.g. `151700ADEC26` | Table 1-5; two digits: owner, decision 34 |
 | Fixed values of F, K, L, AD, AR, AX | Table 1-5 |
 | Reinforced/reduced (F) only at division level and below | 1.2.13 (p. 57) |
 | No rotation, except the four symbols below | p. 402 and the draw rules |

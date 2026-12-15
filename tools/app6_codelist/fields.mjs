@@ -62,7 +62,8 @@ const FOOTNOTES = {
 };
 
 const MONTHS = 'JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC';
-const DTG = `^((0[1-9]|[12]\\d|3[01])([01]\\d|2[0-3])[0-5]\\d([0-5]\\d)?[A-Z](${MONTHS})\\d{4}|O/O)$`;
+// The standard writes the year with four digits; two are accepted as well (CLAUDE.md decision 34).
+const DTG = `^((0[1-9]|[12]\\d|3[01])([01]\\d|2[0-3])[0-5]\\d([0-5]\\d)?[A-Z](${MONTHS})(\\d{2}|\\d{4})|O/O)$`;
 
 /**
  * How the formats of Table 1-5 are checked. `values`: a closed list in the table's remarks.

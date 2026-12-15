@@ -105,7 +105,7 @@ Read this file first in every session.
 - **Phase 4 is IN PROGRESS.** The owner approved the plan on 2026-12-15: `docs/phase4/plan.md`. Seven stages (4.1 to 4.7), one per session, each tested and committed. Decisions 28 to 30 come from the owner's answers.
   - Stage progress: **4.1 DONE.** The oracle extractor reads the SIDC field tables, Table 1-5 and the rotation rules; `codelist.json` is format version 2 (`sidcFields`, `textFields`, `onlyWith`, `rotation`; the 1,250 entities are unchanged). `src/symbols`: `codelist.ts` (typed, loaded on demand), `sidc.ts` (fields to the 30 digits and back), `validate.ts` (allowed choices, `validateSymbol`, `fitToEntity`, `invalidSymbols`). Nothing is visible in the app yet. 323 unit tests, 13 code list tests and 148/148 e2e checks pass. 
   - **4.2a DONE (stage 4.2 was split, owner, 2026-12-15).** `src/symbols`: `engine.ts` (drawing or placeholder, cached; `undrawn()`), `milsymbolRenderer.ts`, `svgParts.ts` (allow-list parser), `useSymbolEngine.ts` (loads on first use). `src/canvas/SymbolShape.tsx` draws symbols wherever a sketch is shown. milsymbol 3.0.6 is now an app dependency, with its licence in `public/licences/`. 346 unit tests and 152/152 e2e checks pass. 
-  - **4.2b DONE (2026-12-15).** `tools/app6_compare/`: `extract_icons.py` (the standard's pictures, git-ignored), `build.mjs` (scores our drawings against them in Edge), `serve.mjs` + `review.html` (`npm run compare`, http://127.0.0.1:8770; saves to `data/app6e-v1/drawing-review.json`). `npm run codelist` applies the verdicts: "different" gives the placeholder (`drawing-differs`), "same" sets `render.checked`. 15 code list tests. **Next: 4.3 (placing and editing on the canvas).**
+  - **4.2b DONE (2026-12-15).** `tools/app6_compare/`: `extract_icons.py` (the standard's pictures, git-ignored), `build.mjs` (scores our drawings against them in Edge), `serve.mjs` + `review.html` (`npm run compare`, http://127.0.0.1:8770; saves to `data/app6e-v1/drawing-review.json`). `npm run codelist` applies the verdicts: "different" gives the placeholder (`drawing-differs`), "same" sets `render.checked`. 15 code list tests. **Next: 4.3 (placing and editing on the canvas), then 4.3b (fields of the control points, decision 33).**
   - **Open owner task: review the 208 pairs under "To check" (168 flagged, 40 sample).** No verdicts yet, so every drawing counts as not yet checked. After the review: `npm run codelist`, run the tests, commit. Later stages do not wait for it.
   - Stage 4.2b notes:
     - The scores only sort. Real differences exist, e.g. 20:121004 (REL against church doors), 27:110212, 15:160400, and extra vertical lines at several air patrol points (25:1807xx, 25:181800).
@@ -198,10 +198,13 @@ Read this file first in every session.
 30. **Favourites (owner, 2026-12-15):** kept in this browser, for all projects. They are not stored in project files.
 31. **Rotation of single symbols (owner, 2026-12-15; amends plan 4, choice 4):** only the four point symbols the standard lets rotate may rotate: 25:130400 (any angle), 25:218600, 25:281300 and 25:281301 (steps of 90°). Direction of movement uses field Q.
 32. **The standard wins over the library (owner, 2026-12-15):** where a milsymbol drawing differs from the picture in APP-6(E) Ver 1, the standard is right; it matches the owner's own documentation. A library drawing that differs is never kept for convenience.
+33. **Fields of control points (owner, 2026-12-15):** the text fields in a point's own template in the standard decide its meaning, so the app offers and draws all of them (H1 in the Action Point, T1 in named points, W1, and N "ENY" automatically when hostile), also where milsymbol does not. New stage 4.3b in `docs/phase4/plan.md`, after the demo `spikes/e-point-fields/` (build with `node spikes/e-point-fields/build.mjs`). Outside texts follow the size in the standard's examples.
+34. **Date-time group (owner, 2026-12-15):** fields W and W1 also accept a year of two digits (`151700ADEC26`) besides the standard's four (`151700ADEC2026`). The text is stored and drawn as typed.
 
 ### Still open (ask the owner)
 
-- Nothing at the moment.
+- Correct the size of the 142 land icons that differ from the standard automatically, before 4.3?
+- Draw our own icons for symbols judged "different" in the review? (The approved Phase 4 plan leaves this out.)
 
 ## 4. Standard and symbol sources
 

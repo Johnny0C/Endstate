@@ -11,6 +11,7 @@ import {
   invalidSymbols,
   isPlaceable,
   modifierOf,
+  textProblem,
   validateSymbol,
   withModifier,
 } from './validate';
@@ -33,6 +34,26 @@ const fieldsOf = (sidc: Sidc, modifiers: Record<string, string> = {}, rotation?:
   validateSymbol(list, { sidc, modifiers, rotation }).map((i) => i.field);
 const messagesOf = (sidc: Sidc, modifiers: Record<string, string> = {}, rotation?: number) =>
   validateSymbol(list, { sidc, modifiers, rotation }).map((i) => i.message);
+
+describe('date-time groups (decision 34)', () => {
+  it.each([
+    ['151700ADEC2026', true],
+    ['151700ADEC26', true],
+    ['15170030ADEC26', true],
+    ['O/O', true],
+    ['151700ADEC6', false],
+    ['151700ADEC026', false],
+    ['321700ADEC26', false],
+    ['152500ADEC26', false],
+    ['151700DEC26', false],
+  ])('%s', (text, ok) => {
+    for (const id of ['W', 'W1']) {
+      const field = list.textField(id);
+      if (!field) throw new Error(id);
+      expect(textProblem(field, text) === undefined).toBe(ok);
+    }
+  });
+});
 
 describe('code list', () => {
   it('refuses a file of another format', () => {

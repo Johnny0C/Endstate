@@ -54,6 +54,15 @@ Lines and areas of symbol set 25 (Phase 5), export (Phase 8), favourites export 
 - Place by click (several in a row until Esc) or by dragging from the panel, full-size and on the sheet. New symbols go to the active layer.
 - **Tests:** unit (bounds, resize, mixed selections); e2e (place, move, resize, undo, reload, hidden and locked layers).
 
+### 4.3b Fields of the control points
+*Added on 2026-12-15 (owner, decision 33), after the demo in `spikes/e-point-fields/`.*
+- Fields per symbol: a data file says which text fields each point of set 25 has, read from its template in Chapter 8, with its page. `validate.ts` and the builder use it instead of the list for the whole symbol set.
+- The engine draws what milsymbol leaves out (H1, T1, W1 and others in the templates), placed as in the template, and N ("ENY") when the point is hostile. This is part of the engine, so it shows wherever a symbol is shown, and `undrawn()` no longer reports these fields.
+- The outside texts get the size of the standard's examples; milsymbol draws them much larger.
+- Order: Command and Control Points first, then the other points. Points whose template has fields we do not draw yet are listed, not hidden.
+- The review page shows these points with their fields filled in, next to the standard's example.
+- **Tests:** unit (fields per symbol, each field drawn, long texts fit the box, hostile text stays text); e2e (a checkpoint with every field, also after reload).
+
 ### 4.4 Library and search
 - Symbol library panel: category tree from the code list, search on name, code and category, identity switch (friend, hostile, and so on), preview tiles drawn only when in view.
 - Information card on hover and on keyboard focus.
@@ -61,7 +70,7 @@ Lines and areas of symbol set 25 (Phase 5), export (Phase 8), favourites export 
 
 ### 4.5 Builder and Symbol details
 - One form for a new symbol and for a placed one, with live preview. Basic: identity, status, echelon or mobility, HQ/task force/dummy, unique designation, higher formation. Advanced: sector and common modifiers, context, and the other text fields.
-- Only fields the standard allows for that symbol set are shown. Fields milsymbol cannot draw are left out and listed in the report.
+- Only fields the standard allows for that symbol set are shown. For control points, only the fields in the symbol's own template (4.3b). A field that still cannot be drawn is shown with a note that it is stored but not drawn.
 - Several symbols selected: shared fields can be changed together.
 - **Tests:** component (fields per symbol set, dropped attributes); e2e (edit a placed symbol, one undo step per change).
 
