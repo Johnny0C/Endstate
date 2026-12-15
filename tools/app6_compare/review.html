@@ -40,7 +40,7 @@
   <h1>Symbol drawing review</h1>
   <p>
     Left: the standard. Right: our drawing. The standard prints land icons in a blue octagon without a frame; ours has the
-    friendly frame. Judge the icon’s shape and parts; a difference in size only is still the same symbol. On control measures, ignore the standard’s letters and arrows.
+    friendly frame. “New drawings” are ours, after the standard’s picture: one is used in the app only after you mark it “same”. Judge the icon’s shape and parts. On control measures, ignore the standard’s letters and arrows.
     Keys for the outlined card: 1 same, 2 different, 3 unsure, arrows to move. Each choice is saved at once.
   </p>
   <nav id="filters"></nav>
@@ -53,14 +53,17 @@
   // Lower for control measures: one extra line moves their score very little.
   const FLAG = { octagon: 0.25, search: 0.1 };
   const VERDICTS = ['same', 'different', 'unsure'];
-  let items, verdicts, filter = 'check', type = '', shown = [], current = 0;
+  let items, verdicts, filter = 'own', type = '', shown = [], current = 0;
 
   // A fixed pseudo-random order, so the sample is the same on every visit.
   const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 
   const filters = {
-    check: ['To check', (i) => i.flagged || i.sample],
-    flagged: ['Flagged as different', (i) => i.flagged],
+    own: ['New drawings', (i) => i.own],
+    misshapen: ['Other proportions', (i) => i.misshapen],
+    fitted: ['Size corrected', (i) => i.fit],
+    check: ['To check', (i) => !i.own && (i.flagged || i.sample)],
+    flagged: ['Flagged as different', (i) => i.flagged && !i.own],
     sample: ['Sample of the rest', (i) => i.sample],
     none: ['No picture found', (i) => i.difference === null],
     unsure: ['Unsure', (i) => verdicts[i.key] === 'unsure'],
@@ -183,8 +186,10 @@
         (item.page ? `picture on p. ${item.page}` : `code on p. ${item.annexPage}`) +
         (item.difference === null ? '' : ` · difference ${Math.round(item.difference * 100)}`) +
         (item.size && Math.abs(item.size - 1) > 0.15 ? ` · our icon is ${Math.round(item.size * 100)}% of the standard’s size` : '') +
-        (item.shift > 0.1 ? ' · placed differently' : '') }),
-      el('div', { className: 'pair' }, ...standard, el('figure', {}, ours, el('figcaption', { textContent: 'Ours' }))),
+        (item.shift > 0.1 ? ' · placed differently' : '') +
+        (item.misshapen ? ' · other proportions' : '') +
+        (item.fit ? ` · size corrected (${Math.round(item.fit.scale * 100)}% of the library’s)` : '') }),
+      el('div', { className: 'pair' }, ...standard, el('figure', {}, ours, el('figcaption', { textContent: item.own ? 'Our new drawing' : 'Ours' }))),
       el('div', { className: 'verdict' }, ...buttons));
     paint(c, item);
     return c;
@@ -215,7 +220,7 @@
   (async () => {
     ({ items, verdicts } = await (await fetch('/data.json')).json());
     for (const i of items) i.flagged = i.difference !== null && i.difference >= FLAG[i.method];
-    const rest = items.filter((i) => !i.flagged && i.difference !== null).sort((a, b) => hash(a.key) - hash(b.key));
+    const rest = items.filter((i) => !i.own && !i.flagged && i.difference !== null).sort((a, b) => hash(a.key) - hash(b.key));
     for (const i of rest.slice(0, SAMPLE)) i.sample = true;
     // Within a type, the most different first.
     items.sort((a, b) => (b.difference ?? -1) - (a.difference ?? -1));

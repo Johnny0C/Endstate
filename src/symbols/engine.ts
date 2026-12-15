@@ -22,6 +22,8 @@ export interface Picture {
 export interface SymbolRenderer {
   readonly name: RenderInfo['engine'];
   readonly version: string;
+  /** The library that draws its sector modifiers. */
+  readonly modifiersFrom: RenderInfo['engine'];
   /** Throws when it cannot draw the symbol completely. */
   draw(config: SymbolConfig): Picture;
   /** A value that differs whenever the drawing differs. */
@@ -75,7 +77,8 @@ export function createSymbolEngine(list: CodeList, renderers: readonly SymbolRen
     for (const sector of SECTORS) {
       const used = modifierOf(list, sidc, sector);
       if (used === null) return 'symbol.placeholder.unknown';
-      if (used && used.modifier.render.engine !== renderer.name) return 'symbol.placeholder.modifier';
+      if (used && used.modifier.render.engine !== renderer.modifiersFrom)
+        return 'symbol.placeholder.modifier';
     }
     return renderer;
   };

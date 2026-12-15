@@ -596,6 +596,7 @@ async function suite(kind, port) {
         symbol(50, 60, sidc('10', '121100', { amplifier: '16', standardIdentity: '6' }), { T: '<b>&1' }),
         symbol(55, 30, sidc('10', '140701')), // no checked drawing: the placeholder
         symbol(85, 30, sidc('10', '121100'), { AM: '100 M' }), // not allowed for a unit: marked
+        symbol(85, 60, sidc('15', '110100')), // a rifle: the library's icon is twice the standard's size
       ];
       await new Promise((ok, fail) => {
         const tx = db.transaction('sketches', 'readwrite');
@@ -614,12 +615,14 @@ async function suite(kind, port) {
       const k = paper.width / Number(el.dataset.widthMm);
       const all = [...el.querySelectorAll('[data-shape="symbol"]')];
       const frame = all[0].querySelector('path').getBoundingClientRect();
+      const rifle = all[4].querySelector('g[transform^="scale"] path').getBoundingClientRect();
       return {
         states: all.map((s) => s.dataset.symbolState).join(' '),
         marks: all.map((s) => s.querySelectorAll('[data-testid="symbol-invalid"]').length).join(' '),
         label: all[1].textContent,
         markup: all[1].querySelectorAll('b').length,
         placeholder: all[2].textContent,
+        rifleMm: rifle.height / k,
         wMm: frame.width / k,
         hMm: frame.height / k,
         xMm: (frame.x + frame.width / 2 - paper.x) / k,
@@ -629,7 +632,7 @@ async function suite(kind, port) {
     if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(repo, `out/symbols-${kind}.png`) });
     check(
       'offline, stored symbols are drawn at their size and point in mm (a unit frame is 1.5 × 1 of 10 mm)',
-      symbolInfo.states === 'drawn drawn placeholder drawn' &&
+      symbolInfo.states === 'drawn drawn placeholder drawn drawn' &&
         Math.abs(symbolInfo.wMm - 15) < 0.5 &&
         Math.abs(symbolInfo.hMm - 10) < 0.5 &&
         Math.abs(symbolInfo.xMm - 20) < 0.2 &&
@@ -642,7 +645,12 @@ async function suite(kind, port) {
         symbolInfo.markup === 0 &&
         symbolInfo.placeholder.includes('10 140701') &&
         symbolInfo.placeholder.includes('Symbol not available') &&
-        symbolInfo.marks === '0 0 0 1',
+        symbolInfo.marks === '0 0 0 1 0',
+    );
+    check(
+      'a rifle has the size of the standard (its icon fills the main sector, 4 of 10 mm)',
+      Math.abs(symbolInfo.rifleMm - 4) < 0.4,
+      `${symbolInfo.rifleMm.toFixed(2)} mm`,
     );
     await page.context().setOffline(false);
     // Put the sketch back, so the checks below find only the three drawings.
@@ -820,7 +828,11 @@ async function suite(kind, port) {
     const nUndo = await objCount();
     await page.keyboard.press('Control+y');
     const nRedo = await objCount();
-    check('each drawn shape is one undo step (undo, redo)', nUndo === n1 - 1 && nRedo === n1, `${nUndo}, ${nRedo}`);
+    check(
+      'each drawn shape is one undo step (undo, redo)',
+      nUndo === n1 - 1 && nRedo === n1,
+      `${nUndo}, ${nRedo}`,
+    );
     await page.waitForFunction(
       () => document.querySelector('[data-testid="save-status"]')?.textContent === 'Saved in this browser',
       null,
@@ -855,9 +867,13 @@ async function suite(kind, port) {
         circle.rx === circle.ry &&
         ellipse.rx !== ellipse.ry &&
         free.points.length >= 2 &&
-        area.fill && !area.stroke && area.points.length >= 3 &&
+        area.fill &&
+        !area.stroke &&
+        area.points.length >= 3 &&
         poly.points.length === 4 &&
-        gon.points.length === 3 && gon.stroke && !gon.fill &&
+        gon.points.length === 3 &&
+        gon.stroke &&
+        !gon.fill &&
         text.text === 'Brug' &&
         drawn.every((o) => o.layerId === undefined) &&
         (await page.locator('.sketch-page__scene [data-object-id]').count()) === 13,
@@ -876,7 +892,9 @@ async function suite(kind, port) {
       const atMm = (x, y) => ({ x: g.x + x * k, y: g.y + y * k });
       const atF = (fx, fy) => ({ x: g.x + g.w * fx, y: g.y + g.h * fy });
       const sel = async () =>
-        ((await page.getByTestId('selection-editor').getAttribute('data-selected-ids')) || '').split(' ').filter(Boolean);
+        ((await page.getByTestId('selection-editor').getAttribute('data-selected-ids')) || '')
+          .split(' ')
+          .filter(Boolean);
       const num = (id, name) =>
         page.locator(`.sketch-page__scene [data-object-id="${id}"]`).getAttribute(name).then(Number);
       const dragPx = async (from, dx, dy, shift = false) => {
@@ -994,9 +1012,12 @@ async function suite(kind, port) {
         { timeout: 5000 },
       );
       await page.reload();
-      await page.waitForSelector('[data-testid="paper"][data-sketch-id] .sketch-page__scene [data-object-id]', {
-        timeout: 8000,
-      });
+      await page.waitForSelector(
+        '[data-testid="paper"][data-sketch-id] .sketch-page__scene [data-object-id]',
+        {
+          timeout: 8000,
+        },
+      );
       check('a moved object stays moved after a reload', (await num(rect.id, 'x')) === movedX);
 
       // Stage 3.4: styling in the Properties panel, and editing text in place.
@@ -1123,7 +1144,11 @@ async function suite(kind, port) {
       const d0 = atF(0.05, 0.05);
       await dragPx(d0, 40, 30);
       const newest = page.locator('.sketch-page__scene [data-layer-id="base"] > [data-object-id]').last();
-      const made = [await newest.getAttribute('data-shape'), await newest.getAttribute('fill'), await newest.getAttribute('stroke')];
+      const made = [
+        await newest.getAttribute('data-shape'),
+        await newest.getAttribute('fill'),
+        await newest.getAttribute('stroke'),
+      ];
       check('new objects get the style set for the tool', made.join() === 'rect,#008A3E,none', made.join());
       if (process.env.E2E_SHOTS && kind === 'vite') {
         fs.mkdirSync(path.join(repo, 'out'), { recursive: true });
@@ -1141,9 +1166,12 @@ async function suite(kind, port) {
         { timeout: 5000 },
       );
       await page.reload();
-      await page.waitForSelector('[data-testid="paper"][data-sketch-id] .sketch-page__scene [data-object-id]', {
-        timeout: 8000,
-      });
+      await page.waitForSelector(
+        '[data-testid="paper"][data-sketch-id] .sketch-page__scene [data-object-id]',
+        {
+          timeout: 8000,
+        },
+      );
       await page.waitForTimeout(200);
       const f2 = await fmt();
       check(
@@ -1163,7 +1191,9 @@ async function suite(kind, port) {
       const g = await fullPaper.boundingBox();
       const atF = (fx, fy) => ({ x: g.x + g.width * fx, y: g.y + g.height * fy });
       const sel = async () =>
-        ((await page.getByTestId('selection-editor').getAttribute('data-selected-ids')) || '').split(' ').filter(Boolean);
+        ((await page.getByTestId('selection-editor').getAttribute('data-selected-ids')) || '')
+          .split(' ')
+          .filter(Boolean);
       const drawRect = async (fx, fy) => {
         const a = atF(fx, fy);
         await page.mouse.move(a.x, a.y);
@@ -1173,7 +1203,8 @@ async function suite(kind, port) {
       };
       const saved = () =>
         page.waitForFunction(
-          () => document.querySelector('[data-testid="save-status"]')?.textContent === 'Saved in this browser',
+          () =>
+            document.querySelector('[data-testid="save-status"]')?.textContent === 'Saved in this browser',
           null,
           { timeout: 5000 },
         );
@@ -1185,7 +1216,11 @@ async function suite(kind, port) {
       const onLayer = page.locator(`.sketch-page__scene [data-layer-id="${layerId}"] > [data-object-id]`);
       const made = await onLayer.count();
       const objectId = made === 1 ? await onLayer.getAttribute('data-object-id') : '';
-      check('a new layer is the active one: a drawn shape lands on it', made === 1 && (await objCount()) === before + 1, `${made}`);
+      check(
+        'a new layer is the active one: a drawn shape lands on it',
+        made === 1 && (await objCount()) === before + 1,
+        `${made}`,
+      );
 
       await btn('Hide "Layer 1"').click();
       const hiddenCount = await objCount();
@@ -1195,7 +1230,10 @@ async function suite(kind, port) {
       await btn('Show "Layer 1"').click();
       check(
         'hiding the active layer takes its objects off the page and refuses drawing, with a message',
-        hiddenCount === before && refused === before && /active layer is hidden/.test(hint) && (await objCount()) === before + 1,
+        hiddenCount === before &&
+          refused === before &&
+          /active layer is hidden/.test(hint) &&
+          (await objCount()) === before + 1,
         `${before}, ${hiddenCount}, ${refused}; ${hint}`,
       );
 
@@ -1220,7 +1258,10 @@ async function suite(kind, port) {
       const movedOff = await onLayer.count();
       const stillSelected = (await sel()).join() === objectId;
       await page.getByRole('button', { name: 'Undo', exact: true }).click();
-      check('"Move to layer" moves the selected object; one undo puts it back', movedOff === 0 && stillSelected && (await onLayer.count()) === 1);
+      check(
+        '"Move to layer" moves the selected object; one undo puts it back',
+        movedOff === 0 && stillSelected && (await onLayer.count()) === 1,
+      );
 
       // The keyboard in the list works on the list, not on the selected object.
       const box0 = await onLayer.first().boundingBox();
@@ -1228,7 +1269,11 @@ async function suite(kind, port) {
       await page.keyboard.press('ArrowDown');
       const box1 = await onLayer.first().boundingBox();
       const onBase = await page.evaluate(() => document.activeElement?.getAttribute('data-row-name'));
-      check('arrow keys in the layer list move the focus, not the selected object', box0.y === box1.y && onBase === 'base', `${onBase}`);
+      check(
+        'arrow keys in the layer list move the focus, not the selected object',
+        box0.y === box1.y && onBase === 'base',
+        `${onBase}`,
+      );
 
       await btn('+ Folder').click();
       await btn('Rename').click();
@@ -1328,9 +1373,9 @@ async function suite(kind, port) {
         );
       };
       const frameBefore = await own.boundingBox();
-      const mmPx = await page.getByTestId('paper').evaluate(
-        (el) => el.getBoundingClientRect().width / Number(el.dataset.widthMm),
-      );
+      const mmPx = await page
+        .getByTestId('paper')
+        .evaluate((el) => el.getBoundingClientRect().width / Number(el.dataset.widthMm));
       const on = (x, y) => ({ x: frameBefore.x + x * mmPx, y: frameBefore.y + y * mmPx });
 
       // A drawing tool and one drag in a frame: starts editing that sketch and draws at once.
@@ -1399,7 +1444,10 @@ async function suite(kind, port) {
       // Without a whole-page sketch, a press outside the frames draws nothing and says why.
       const total = () => page.locator('[data-testid="paper"] [data-object-id]').count();
       const blockBox = await page.locator('[data-block-id="opdracht"]').boundingBox();
-      const onBlock = (fx, fy) => ({ x: blockBox.x + blockBox.width * fx, y: blockBox.y + blockBox.height * fy });
+      const onBlock = (fx, fy) => ({
+        x: blockBox.x + blockBox.width * fx,
+        y: blockBox.y + blockBox.height * fy,
+      });
       const n0 = await total();
       await page.keyboard.press('l');
       await press(onBlock(0.3, 0.4), onBlock(0.6, 0.4));
@@ -1554,8 +1602,7 @@ async function suite(kind, port) {
     await page.waitForSelector('[data-testid="paper"][data-sketch-id]', { timeout: 5000 });
     check(
       'a blank canvas is edited in place by a double-click; a frame on it opens full-size, with a way back',
-      blankInPlace &&
-        (await page.getByRole('navigation', { name: 'Breadcrumb' }).count()) === 1,
+      blankInPlace && (await page.getByRole('navigation', { name: 'Breadcrumb' }).count()) === 1,
     );
     await page.getByTestId('back-to-sheet').click();
     await page.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
@@ -1566,10 +1613,10 @@ async function suite(kind, port) {
     check(
       'start screen lists all projects, the last changed first, with paper and dd-mm-yyyy time',
       (await rows.count()) === 3 &&
-        ((await rows.first().textContent()) ?? '').includes('Oefening Noord') &&
+        ((await rows.first().textContent()) ?? '').includes('Groot') &&
         rowText.includes('A4 portrait') &&
         /\d{2}-\d{2}-\d{4} \d{4}/.test(rowText),
-      rowText,
+      (await rows.allTextContents()).join(' | '),
     );
     await row.first().getByRole('button', { name: 'Delete' }).click();
     await page.locator('dialog[open]').getByRole('button', { name: 'Cancel' }).click();

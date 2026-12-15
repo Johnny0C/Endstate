@@ -6,6 +6,7 @@ import { formatDateTime } from '../model/time';
 import { ConfirmDialog } from '../shell/ConfirmDialog';
 import { hrefFor } from '../shell/router';
 import { getDb } from '../storage/db';
+import { savesSettled } from './saveOnChange';
 import { deleteProject, listProjects, saveProject, type ProjectSummary } from '../storage/projects';
 import { createProject } from './factory';
 import { NewProjectDialog, type NewProjectRequest } from './NewProjectDialog';
@@ -26,7 +27,8 @@ export function StartScreen() {
 
   useEffect(() => {
     let live = true;
-    listProjects(getDb()).then(
+    const list = savesSettled().then(() => listProjects(getDb()));
+    list.then(
       (items) => live && setList({ kind: 'ready', items }),
       (e: unknown) => live && setList({ kind: 'error', error: message(e) }),
     );

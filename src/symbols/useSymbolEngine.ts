@@ -19,8 +19,8 @@ const setState = (next: EngineState) => {
 /** Starts loading, or does nothing when it is loaded or on its way. A failed load can be retried. */
 export function loadSymbolEngine(): Promise<void> {
   loading ??= Promise.all([loadCodeList(), import('./milsymbolRenderer')]).then(
-    ([list, { milsymbolRenderer }]) =>
-      setState({ status: 'ready', engine: createSymbolEngine(list, [milsymbolRenderer]) }),
+    ([list, { milsymbolRenderer, ownRenderer }]) =>
+      setState({ status: 'ready', engine: createSymbolEngine(list, [milsymbolRenderer, ownRenderer]) }),
     (e: unknown) => {
       console.error('The symbol engine did not load:', e);
       loading = undefined;

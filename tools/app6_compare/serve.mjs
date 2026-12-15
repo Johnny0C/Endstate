@@ -7,7 +7,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, out } from './build.mjs';
-import { saveVerdict, VERDICTS } from './review.mjs';
+import { saveVerdict, VERDICTS, verdictsFor } from './review.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
@@ -35,7 +35,7 @@ for (const i of items) {
   i.type = `${i.set}:${heading}`;
   i.typeName = sets.get(i.set).entities.find((e) => e.code === heading)?.name ?? heading;
 }
-const keys = new Set(items.map((i) => i.key));
+const byKey = new Map(items.map((i) => [i.key, i]));
 const readReview = () => JSON.parse(fs.readFileSync(reviewFile, 'utf8'));
 
 const server = http.createServer((req, res) => {
@@ -57,8 +57,8 @@ const server = http.createServer((req, res) => {
     req.on('end', () => {
       try {
         const { key, verdict } = JSON.parse(body);
-        if (!keys.has(key) || !(verdict === null || VERDICTS.includes(verdict))) throw new Error('unknown value');
-        saveVerdict(reviewFile, key, verdict);
+        if (!byKey.has(key) || !(verdict === null || VERDICTS.includes(verdict))) throw new Error('unknown value');
+        saveVerdict(reviewFile, key, verdict, byKey.get(key).own);
         send(200, 'application/json', '{}');
       } catch (e) {
         send(400, 'text/plain', String(e));
@@ -69,7 +69,7 @@ const server = http.createServer((req, res) => {
   const icon = /^\/icons\/(\d{2}-\d{6}-\d\.png)$/.exec(url);
   if (url === '/') return send(200, 'text/html; charset=utf-8', fs.readFileSync(path.join(here, 'review.html')));
   if (url === '/data.json') {
-    return send(200, 'application/json', JSON.stringify({ items, verdicts: readReview().codes }));
+    return send(200, 'application/json', JSON.stringify({ items, verdicts: verdictsFor(readReview(), items) }));
   }
   if (icon && fs.existsSync(path.join(out, 'icons', icon[1]))) {
     return send(200, 'image/png', fs.readFileSync(path.join(out, 'icons', icon[1])));

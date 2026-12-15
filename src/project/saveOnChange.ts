@@ -12,6 +12,16 @@ export interface SaveOnChange {
   dispose(): void;
 }
 
+const running = new Set<Promise<void>>();
+
+/**
+ * Resolves when all saves that have started are written. Leaving a project saves its last change; the
+ * start screen waits for that, or it would list the project as it was before.
+ */
+export async function savesSettled(): Promise<void> {
+  await Promise.all(running);
+}
+
 export function saveOnChange(
   store: ProjectStore,
   save: (project: Project) => Promise<void>,
@@ -20,14 +30,14 @@ export function saveOnChange(
 ): SaveOnChange {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let dirty = false;
-  let running: Promise<void> = Promise.resolve();
+  let last: Promise<void> = Promise.resolve();
 
   const run = (): Promise<void> => {
     if (timer !== undefined) clearTimeout(timer);
     timer = undefined;
-    if (!dirty) return running;
+    if (!dirty) return last;
     dirty = false;
-    running = running.then(async () => {
+    const saving = last.then(async () => {
       try {
         await save(store.getState());
         onStatus(dirty ? { state: 'pending' } : { state: 'saved' });
@@ -36,7 +46,10 @@ export function saveOnChange(
         onStatus({ state: 'error', error: e instanceof Error ? e.message : String(e) });
       }
     });
-    return running;
+    last = saving;
+    running.add(saving);
+    void saving.then(() => running.delete(saving));
+    return saving;
   };
 
   const unsubscribe = store.subscribe((kind) => {

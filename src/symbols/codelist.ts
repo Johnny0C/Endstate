@@ -5,9 +5,9 @@ import type { Sidc } from '../model/schema';
 
 export type SymbolSetCode = Sidc['symbolSet'];
 
-/** How a code is drawn. "placeholder": valid, but shown as "Symbol not available" (decision 12). */
+/** How a code is drawn. "own": by us, after the standard (decision 35). "placeholder": valid, but shown as "Symbol not available" (decision 12). */
 export interface RenderInfo {
-  engine: 'milsymbol' | 'mil-sym-ts' | 'placeholder' | 'none';
+  engine: 'milsymbol' | 'own' | 'mil-sym-ts' | 'placeholder' | 'none';
   reason?: string;
   libraryName?: string | null;
   /** A person compared the drawing with the standard's picture; missing = not yet checked. */

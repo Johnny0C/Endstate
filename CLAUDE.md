@@ -105,7 +105,17 @@ Read this file first in every session.
 - **Phase 4 is IN PROGRESS.** The owner approved the plan on 2026-12-15: `docs/phase4/plan.md`. Seven stages (4.1 to 4.7), one per session, each tested and committed. Decisions 28 to 30 come from the owner's answers.
   - Stage progress: **4.1 DONE.** The oracle extractor reads the SIDC field tables, Table 1-5 and the rotation rules; `codelist.json` is format version 2 (`sidcFields`, `textFields`, `onlyWith`, `rotation`; the 1,250 entities are unchanged). `src/symbols`: `codelist.ts` (typed, loaded on demand), `sidc.ts` (fields to the 30 digits and back), `validate.ts` (allowed choices, `validateSymbol`, `fitToEntity`, `invalidSymbols`). Nothing is visible in the app yet. 323 unit tests, 13 code list tests and 148/148 e2e checks pass. 
   - **4.2a DONE (stage 4.2 was split, owner, 2026-12-15).** `src/symbols`: `engine.ts` (drawing or placeholder, cached; `undrawn()`), `milsymbolRenderer.ts`, `svgParts.ts` (allow-list parser), `useSymbolEngine.ts` (loads on first use). `src/canvas/SymbolShape.tsx` draws symbols wherever a sketch is shown. milsymbol 3.0.6 is now an app dependency, with its licence in `public/licences/`. 346 unit tests and 152/152 e2e checks pass. 
-  - **4.2b DONE (2026-12-15).** `tools/app6_compare/`: `extract_icons.py` (the standard's pictures, git-ignored), `build.mjs` (scores our drawings against them in Edge), `serve.mjs` + `review.html` (`npm run compare`, http://127.0.0.1:8770; saves to `data/app6e-v1/drawing-review.json`). `npm run codelist` applies the verdicts: "different" gives the placeholder (`drawing-differs`), "same" sets `render.checked`. 15 code list tests. **Next: 4.2c (drawings corrected to the standard, decisions 35 and 36), then 4.3 (placing and editing on the canvas), then 4.3b (fields of the control points, decision 33).**
+  - **4.2b DONE (2026-12-15).** `tools/app6_compare/`: `extract_icons.py` (the standard's pictures, git-ignored), `build.mjs` (scores our drawings against them in Edge), `serve.mjs` + `review.html` (`npm run compare`, http://127.0.0.1:8770; saves to `data/app6e-v1/drawing-review.json`). `npm run codelist` applies the verdicts: "different" gives the placeholder (`drawing-differs`), "same" sets `render.checked`. 15 code list tests. 
+  - **4.2c DONE (2026-12-15).** `src/symbols/corrections.ts` + `data/app6e-v1/icon-fit.json` (164 land icons at the standard's size, measured by `npm run compare -- --build`) and `own-drawings.json` (41 new drawings). 363 unit tests, 18 code list tests, 154/154 e2e checks. **Owner task: judge the 41 under "New drawings" (`npm run compare`), then `npm run codelist`;** until then they stay placeholders (`own-drawing-waiting`).
+  - Stage 4.2c notes:
+    - We replace milsymbol's third symbol part (the icon) through its public `setSymbolParts`; frame, modifiers and labels stay the library's. The correction is passed per draw, never global.
+    - A verdict on an own drawing is stored with a hash of that drawing (`drawing-review.json`, `own`): changing the drawing makes it wait for approval again.
+    - Weapons and equipment were drawn at twice the standard's size. Corrected ones no longer shrink next to modifiers, because they fit the main sector.
+    - Not corrected: 6 icons with lines that follow the frame (11:110500, 11:110600, 27:110213, 27:110214, 27:110215, 40:110108), and those of the 109 with other proportions (page list "Other proportions") that should grow but cannot without sticking out, e.g. 15:130300, 15:180000.
+    - 25:180900 printed "AS"; the standard has "ASW". Corrected in the new drawing.
+    - Start screen: it now waits for the save of the project being left (`savesSettled`); it could list the old order before.
+    - In Git Bash, `python` hangs on this computer; use `tools/app6_oracle/.venv/Scripts/python` or node.
+  - **Next: 4.3 (placing and editing on the canvas), then 4.3b (fields of the control points, decision 33).**
   - **Owner's review DONE (2026-12-15) and applied as given:** 208 pairs judged: 201 same, 6 different (now placeholders: 15:210200, 15:210500, 25:281902, 25:281903, 27:110212, 27:110312), 1 unsure (25:131500). 602 drawings are still not checked.
   - **35 more drawings were marked "different" with the owner's approval (2026-12-15)** (29 had been judged same, 6 not judged), so 41 are placeholders now, to be corrected in 4.2c. What differs:
     - other symbol: 20:121004 (REL against church doors), 15:160400 (CIV against a truck), 25:213400 (plus against a cross; ours looks like a Waypoint); not changed: 25:212902, where the standard prints Y for "Q" (perhaps its own error, ask the owner);
@@ -211,6 +221,7 @@ Read this file first in every session.
 
 ### Still open (ask the owner)
 
+- The six icons with lines that follow the frame (stage 4.2c notes): the standard prints those lines inside the octagon's main sector, the library lets them touch the frame. Redraw them, or keep them?
 - 25:212902 "Q": the standard prints a Y. An error in the standard, or is Y right?
 
 ## 4. Standard and symbol sources

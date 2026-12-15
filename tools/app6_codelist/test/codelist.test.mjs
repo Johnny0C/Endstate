@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { checkReview, withVerdict } from '../drawing.mjs';
+import { checkOwn, checkReview, withVerdict } from '../drawing.mjs';
+import { drawingId, verdictsFor } from '../../app6_compare/review.mjs';
 
 const read = (rel) => fs.readFileSync(new URL('../../../' + rel, import.meta.url), 'utf8');
 const oracle = JSON.parse(read('tools/app6_oracle/out/oracle.json'));
@@ -98,12 +99,50 @@ test('verdicts on drawings: different gives the placeholder, same marks it as ch
   assert.throws(() => checkReview(file({ '10:121100': 'ok' }), 'm 1', known), /Unknown verdict/);
 });
 
-test('the committed code list follows the committed verdicts', () => {
+test('our own drawing is used only when that very drawing was approved', () => {
+  const drawn = { engine: 'milsymbol' };
+  const drawing = { parts: [{ d: 'M0,0 H1', stroke: 3 }] };
+  const given = (verdict, d = drawing) => withVerdict(drawn, 'different', { drawing: d, review: { verdict, drawing: drawingId(drawing) } });
+  assert.deepEqual(given('same'), { engine: 'own', checked: true });
+  assert.equal(given('different').reason, 'drawing-differs');
+  assert.equal(given('unsure').reason, 'own-drawing-waiting');
+  assert.equal(withVerdict(drawn, 'different', { drawing }).reason, 'own-drawing-waiting');
+  // Changed after it was approved: it waits again, and the review page shows it as not judged.
+  const changed = { parts: [{ d: 'M0,0 H2', stroke: 3 }] };
+  assert.equal(given('same', changed).reason, 'own-drawing-waiting');
+  const review = { codes: { a: 'different' }, own: { a: { verdict: 'same', drawing: drawingId(drawing) } } };
+  assert.deepEqual(verdictsFor(review, [{ key: 'a', own: drawingId(drawing) }]), { a: 'same' });
+  assert.deepEqual(verdictsFor(review, [{ key: 'a', own: drawingId(changed) }]), {});
+
+  assert.throws(() => checkOwn({ library: 'm 0', drawings: {} }, 'm 1', review), /made for m 0/);
+  assert.throws(() => checkOwn({ library: 'm 1', drawings: { b: drawing } }, 'm 1', review), /not judged different/);
+});
+
+test('every symbol judged different has a drawing of our own', () => {
   const { codes } = JSON.parse(read('data/app6e-v1/drawing-review.json'));
+  const own = JSON.parse(read('data/app6e-v1/own-drawings.json')).drawings;
+  assert.deepEqual(Object.keys(own), Object.keys(codes).filter((k) => codes[k] === 'different'));
+});
+
+test('size corrections are only for land symbols that the library draws', () => {
+  const { library, fits } = JSON.parse(read('data/app6e-v1/icon-fit.json'));
+  assert.equal(library, 'milsymbol 3.0.6');
+  for (const [key, fit] of Object.entries(fits)) {
+    const e = entities.find((x) => `${x.ss}:${x.code}` === key);
+    assert.ok(e && e.ss !== '25' && e.render.engine === 'milsymbol', key);
+    assert.ok(fit.scale > 0.4 && fit.scale < 2 && Math.abs(fit.dx) < 20 && Math.abs(fit.dy) < 20, key);
+  }
+});
+
+test('the committed code list follows the committed verdicts', () => {
+  const { codes, own = {} } = JSON.parse(read('data/app6e-v1/drawing-review.json'));
   for (const e of entities) {
     const verdict = codes[`${e.ss}:${e.code}`];
-    assert.equal(e.render.reason === 'drawing-differs', verdict === 'different', `${e.ss}:${e.code}`);
-    assert.equal(e.render.checked === true, verdict === 'same' && e.render.engine === 'milsymbol', `${e.ss}:${e.code}`);
+    const replaced = ['drawing-differs', 'own-drawing-waiting'].includes(e.render.reason) || e.render.engine === 'own';
+    assert.equal(replaced, verdict === 'different', `${e.ss}:${e.code}`);
+    if (e.render.engine === 'own') assert.equal(own[`${e.ss}:${e.code}`].verdict, 'same');
+    const checked = (verdict === 'same' && e.render.engine === 'milsymbol') || e.render.engine === 'own';
+    assert.equal(e.render.checked === true, checked, `${e.ss}:${e.code}`);
   }
 });
 

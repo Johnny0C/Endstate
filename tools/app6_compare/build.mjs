@@ -1,5 +1,7 @@
 // Compares the app's own symbol drawings with the standard's pictures (decision 28) and writes
-// out/data.json for the review page. Run by serve.mjs; needs out/icons.json from extract_icons.py.
+// out/data.json for the review page. It also measures where the standard prints each land icon, and
+// writes data/app6e-v1/icon-fit.json, with which the app corrects size and place (decision 36).
+// Run by serve.mjs; needs out/icons.json from extract_icons.py.
 //
 // The score only sorts the pairs, worst first. It judges nothing: that is for a person.
 // - Land symbols: the standard prints the icon in a blue octagon. The icons are scaled
@@ -14,6 +16,8 @@ import { chromium } from 'playwright-core';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
+import { fitOf, frameDependent, otherProportions, serialiseFits, shapeOf } from './fit.mjs';
+import { drawingId } from './review.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
@@ -112,7 +116,20 @@ function scorer() {
       1 - Math.min(covered(na, distances(nb, M, M), tol), covered(nb, distances(na, M, M), tol));
     const size = Math.max(bb.w, bb.h) / Math.max(ba.w, ba.h);
     const shift = Math.hypot(bb.x + bb.w / 2 - ba.x - ba.w / 2, bb.y + bb.h / 2 - ba.y - ba.h / 2) / (W / 2);
-    return { difference, size, shift };
+    // The boxes around both icons, in drawing units (two pixels each).
+    const units = (b) => ({ x: b.x / 2, y: b.y / 2, w: b.w / 2, h: b.h / 2 });
+    return { difference, size, shift, standard: units(ba), ours: units(bb), outside: outside(b, W) };
+  };
+  /** Share of our ink outside the octagon (with 1.5 units to spare), so possibly over a frame. */
+  const outside = (ink, W) => {
+    let [n, out] = [0, 0];
+    for (let i = 0; i < ink.length; i++)
+      if (ink[i]) {
+        const [x, y] = [Math.abs((i % W) / 2 - 100), Math.abs(Math.floor(i / W) / 2 - 100)];
+        n++;
+        if (Math.max(x, y) + Math.min(x, y) * 0.4142 > 51.5) out++;
+      }
+    return n ? out / n : 0;
   };
   const inkBox = (ink, W) => {
     let [x0, y0, x1, y1] = [W, W, -1, -1];
@@ -186,13 +203,14 @@ function scorer() {
     return best;
   };
 
-  window.score = async ({ bare, box, pictures }) => {
+  window.score = async ({ bare, box, pictures, land, octagonOnly }) => {
     const svg = (viewBox, w, h) =>
       `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
         `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${w}" height="${h}" preserveAspectRatio="none">${bare}</svg>`,
       )}`;
-    const first = await octagon(svg, pictures[0]);
+    const first = land ? await octagon(svg, pictures[0]) : undefined;
     if (first !== undefined) return { method: 'octagon', ...first };
+    if (octagonOnly) return {};
     let difference = 1;
     for (const p of pictures) difference = Math.min(difference, await search(svg, box, p));
     return { method: 'search', difference };
@@ -203,6 +221,9 @@ export async function build() {
   const read = (p) => JSON.parse(fs.readFileSync(path.join(root, p), 'utf8'));
   const icons = read('tools/app6_compare/out/icons.json');
   const codeList = read('data/app6e-v1/codelist.json');
+  const own = read('data/app6e-v1/own-drawings.json').drawings;
+  const verdicts = read('data/app6e-v1/drawing-review.json').codes;
+  const fitFile = path.join(root, 'data/app6e-v1/icon-fit.json');
 
   // The app's own engine and component, so that what is reviewed is what users see.
   const vite = await createServer({
@@ -211,73 +232,108 @@ export async function build() {
     appType: 'custom',
     server: { middlewareMode: true, hmr: false, watch: null },
   });
-  const items = [];
-  try {
-    const load = (p) => vite.ssrLoadModule(p);
-    const { indexCodeList } = await load('/src/symbols/codelist.ts');
-    const { plainSidc } = await load('/src/symbols/sidc.ts');
-    const { isPlaceable } = await load('/src/symbols/validate.ts');
-    const { milsymbolRenderer } = await load('/src/symbols/milsymbolRenderer.ts');
-    const { SymbolGraphic } = await load('/src/canvas/SymbolShape.tsx');
-    const list = indexCodeList(codeList);
-    const picture = (set, code) => milsymbolRenderer.draw({ sidc: plainSidc(set, code), modifiers: {} });
-    const markup = (p) =>
-      renderToStaticMarkup(createElement(SymbolGraphic, { drawing: { state: 'drawn', issues: [], ...p } }));
-    for (const { code: set, entities } of list.data.symbolSets) {
-      // The frame: what an "Unspecified" symbol of the set consists of. Control measures have none.
-      const frame = set === '25' ? [] : picture(set, '000000').parts.map((p) => JSON.stringify(p));
-      for (const e of entities) {
-        // Codes judged "different" stay on the page, so that the verdict can be changed.
-        if (!isPlaceable(e) || e.code === '000000') continue;
-        if (e.render.engine !== 'milsymbol' && e.render.reason !== 'drawing-differs') continue;
-        const full = picture(set, e.code);
-        const bare = { ...full, parts: full.parts.filter((p) => !frame.includes(JSON.stringify(p))) };
-        const b = full.bounds;
-        items.push({
-          key: `${set}:${e.code}`,
-          set,
-          setName: list.data.symbolSets.find((s) => s.code === set).name,
-          code: e.code,
-          name: e.name,
-          page: icons[`${set}:${e.code}`]?.page ?? null,
-          annexPage: e.page,
-          files: icons[`${set}:${e.code}`]?.files ?? [],
-          viewBox: `${b.x - full.anchor.x} ${b.y - full.anchor.y} ${b.w} ${b.h}`,
-          svg: markup(full),
-          // For the score only: undo the shift to the symbol's point, and use a font that a picture can use.
-          bare: markup({ ...bare, anchor: { x: 0, y: 0 } }).replaceAll('&quot;Arimo&quot;, sans-serif', 'Arial'),
-          box: b,
-        });
-      }
-    }
-  } finally {
-    await vite.close();
-  }
-
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
   try {
     const page = await browser.newPage();
     await page.evaluate(scorer);
     const encoded = (f) => `data:image/png;base64,${fs.readFileSync(path.join(out, 'icons', f)).toString('base64')}`;
+    const score = ({ set, bare, box, files }, octagonOnly = false) =>
+      page.evaluate((x) => window.score(x), { bare, box, pictures: files.map(encoded), land: set !== '25', octagonOnly });
+
+    /** All symbols that have a drawing, made by the renderer that `rendererFor` gives. */
+    const collect = async (rendererFor) => {
+      const load = (p) => vite.ssrLoadModule(p);
+      const { indexCodeList } = await load('/src/symbols/codelist.ts');
+      const { plainSidc } = await load('/src/symbols/sidc.ts');
+      const { isPlaceable } = await load('/src/symbols/validate.ts');
+      const renderers = await load('/src/symbols/milsymbolRenderer.ts');
+      const { SymbolGraphic } = await load('/src/canvas/SymbolShape.tsx');
+      const list = indexCodeList(codeList);
+      const picture = (renderer, set, code, standardIdentity = '3') =>
+        renderer.draw({ sidc: { ...plainSidc(set, code), standardIdentity }, modifiers: {} });
+      const markup = (p) =>
+        renderToStaticMarkup(createElement(SymbolGraphic, { drawing: { state: 'drawn', issues: [], ...p } }));
+      const items = [];
+      for (const { code: set, name: setName, entities } of list.data.symbolSets) {
+        // The frame: what an "Unspecified" symbol of the set consists of. Control measures have none.
+        const frame =
+          set === '25' ? [] : picture(renderers.uncorrectedRenderer, set, '000000').parts.map(shapeOf);
+        for (const e of entities) {
+          const key = `${set}:${e.code}`;
+          // Codes judged "different" stay on the page, so that the verdict can be changed.
+          if (!isPlaceable(e) || e.code === '000000') continue;
+          if (!own[key] && e.render.engine !== 'milsymbol' && e.render.reason !== 'drawing-differs') continue;
+          const full = picture(rendererFor(renderers, key), set, e.code);
+          const bare = { ...full, parts: full.parts.filter((p) => !frame.includes(shapeOf(p))) };
+          const b = full.bounds;
+          items.push({
+            key,
+            set,
+            setName,
+            code: e.code,
+            name: e.name,
+            page: icons[key]?.page ?? null,
+            annexPage: e.page,
+            files: icons[key]?.files ?? [],
+            ...(own[key] ? { own: drawingId(own[key]) } : {}),
+            viewBox: `${b.x - full.anchor.x} ${b.y - full.anchor.y} ${b.w} ${b.h}`,
+            svg: markup(full),
+            // For the score only: undo the shift to the symbol's point, and use a font that a picture can use.
+            bare: markup({ ...bare, anchor: { x: 0, y: 0 } }).replaceAll('&quot;Arimo&quot;, sans-serif', 'Arial'),
+            box: b,
+          });
+        }
+      }
+      return { items, picture, uncorrected: renderers.uncorrectedRenderer };
+    };
+
+    // 1. The library's drawings as they are: where does the standard print the icon?
+    const raw = await collect((r) => r.uncorrectedRenderer);
+    const fits = {};
+    const skipped = [];
+    const misshapen = [];
+    for (const item of raw.items) {
+      if (item.set === '25' || item.own || !item.files.length) continue;
+      const result = await score(item, true);
+      const fit = fitOf(result, verdicts[item.key]);
+      if (result.size && !item.own && otherProportions(result)) misshapen.push(item.key);
+      if (!fit) continue;
+      if (frameDependent((si, empty) => raw.picture(raw.uncorrected, item.set, empty ? '000000' : item.code, si))) skipped.push(item.key);
+      else fits[item.key] = fit;
+    }
+    fs.writeFileSync(fitFile, serialiseFits(read('data/app6e-v1/icon-fit.json').library, fits));
+    console.log(`icons corrected in size or place: ${Object.keys(fits).length}; not corrected, as they follow the frame: ${skipped.join(' ')}`);
+
+    console.log(`other proportions than the standard (on the page in a list of their own): ${misshapen.length}`);
+
+    // 2. What the app draws with those corrections, for the review page.
+    vite.moduleGraph.invalidateAll();
+    const { items } = await collect((r, key) => (own[key] ? r.ownRenderer : r.milsymbolRenderer));
     for (const item of items) {
-      const { bare, box, files } = item;
-      delete item.bare;
-      delete item.box;
-      if (files.length) {
-        const r = await page.evaluate((x) => window.score(x), { bare, box, pictures: files.map(encoded) });
+      if (item.files.length) {
+        const r = await score(item);
         item.method = r.method;
         item.difference = Math.round(r.difference * 1000) / 1000;
         if (r.size) item.size = Math.round(r.size * 100) / 100;
         if (r.shift) item.shift = Math.round(r.shift * 100) / 100;
+        // Only worth a word where we changed the icon: many of the library's reach the frame on purpose.
+        if (r.outside > 0.002 && (fits[item.key] || item.own)) item.outside = Math.round(r.outside * 1000) / 1000;
       } else {
         item.difference = null;
       }
+      if (misshapen.includes(item.key)) item.misshapen = true;
+      if (fits[item.key]) item.fit = fits[item.key];
+      delete item.bare;
+      delete item.box;
     }
+    const over = items.filter((i) => i.outside).map((i) => `${i.key} ${i.outside}`);
+    console.log(`corrected icons that leave the octagon: ${over.length ? over.join(', ') : 'none'}`);
+    fs.writeFileSync(path.join(out, 'data.json'), JSON.stringify(items));
+    return items;
   } finally {
     await browser.close();
+    await vite.close();
   }
-  fs.writeFileSync(path.join(out, 'data.json'), JSON.stringify(items));
-  return items;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

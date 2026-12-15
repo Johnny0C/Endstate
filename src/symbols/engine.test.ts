@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Sidc } from '../model/schema';
 import { loadCodeList, type CodeList, type Entity } from './codelist';
 import { createSymbolEngine, type SymbolDrawing, type SymbolEngine, type SymbolRenderer } from './engine';
-import { milsymbolRenderer } from './milsymbolRenderer';
+import { milsymbolRenderer, ownRenderer } from './milsymbolRenderer';
 import { plainSidc } from './sidc';
 import { parseSvg, type SvgPart } from './svgParts';
 import { isPlaceable, withModifier } from './validate';
@@ -13,7 +13,7 @@ let list: CodeList;
 let engine: SymbolEngine;
 beforeAll(async () => {
   list = await loadCodeList();
-  engine = createSymbolEngine(list, [milsymbolRenderer]);
+  engine = createSymbolEngine(list, [milsymbolRenderer, ownRenderer]);
 });
 
 const draw = (sidc: Sidc, modifiers: Record<string, string> = {}) => engine.drawing({ sidc, modifiers });
@@ -31,7 +31,7 @@ describe('every code', () => {
   it('draws each usable point code, or gives the placeholder the code list asks for', () => {
     const wrong = placeable().filter(({ set, e }) => {
       const d = draw(plainSidc(set, e.code));
-      const expected = e.render.engine === 'milsymbol' ? 'drawn' : 'placeholder';
+      const expected = ['milsymbol', 'own'].includes(e.render.engine) ? 'drawn' : 'placeholder';
       return d.state !== expected || d.issues.length > 0 || (d.state === 'drawn' && d.parts.length === 0);
     });
     expect(wrong.map(({ set, e }) => `${set}:${e.code}`)).toEqual([]);

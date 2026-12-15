@@ -8,7 +8,12 @@ never committed or shipped.
    `tools/app6_oracle/.venv/Scripts/python tools/app6_compare/extract_icons.py reference/APP-06_EdE_V1.pdf`
 2. `npm run compare`, then open http://127.0.0.1:8770. The first time it compares all drawings (about
    two minutes); `npm run compare -- --build` does that again, e.g. after a library update.
-3. Judge the pairs under "To check": same, different or unsure. They are sorted by type (the headings of
+   `--build` also measures at which size and place the standard prints each land icon, and writes the
+   factors to `data/app6e-v1/icon-fit.json` (decision 36). The app uses them; commit the file.
+3. **New drawings** comes first: our own drawings (`data/app6e-v1/own-drawings.json`, decision 35) for the
+   symbols judged different. Each one is used in the app only after it is marked "same". The verdict
+   belongs to that very drawing: when the drawing changes, it must be judged again.
+   Judge the other pairs under "To check": same, different or unsure. They are sorted by type (the headings of
    the standard), the most different first; the Type menu shows one type at a time. When only equal
    pairs are left in a type, "Mark the other … as same" finishes it. Each choice is saved at once in
    `data/app6e-v1/drawing-review.json`. You can stop and go on later.
@@ -23,3 +28,8 @@ ones; if several of those are wrong, the limits are too high.
 
 Not compared: sector modifiers, frames, echelons and other amplifiers, text fields, and symbols that are
 already placeholders.
+
+Size corrections (`fit.mjs`): only icons with the right shape (judged same, or scored under 25) that are more
+than 15% off in size or 10% in place. Not corrected, and listed by `--build`: icons with lines that follow
+the frame, as one factor cannot fix those. "Other proportions" lists icons that are much taller or wider
+than the standard's; these are scaled down to size, but only enlarged until they fill the standard's box.

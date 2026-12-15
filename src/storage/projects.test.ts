@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { uuidv7 } from '../model/ids';
 import { createProject } from '../project/factory';
-import { saveOnChange, type SaveStatus } from '../project/saveOnChange';
+import { savesSettled, saveOnChange, type SaveStatus } from '../project/saveOnChange';
 import { createProjectStore } from '../project/store';
 import { richProject } from '../test/fixtures';
 import { SketchDb } from './db';
@@ -192,6 +192,20 @@ describe('saving after each change (Phase 2)', () => {
     await saver.flush();
     const loaded = await loadProject(db, p.id);
     expect(loaded.ok && loaded.project.title).toBe('Gewijzigd');
+  });
+
+  it('lets the start screen wait for the last change of a project that is being left', async () => {
+    const store = createProjectStore(richProject());
+    let saved = false;
+    const slow = async () => {
+      await new Promise((ok) => setTimeout(ok, 20));
+      saved = true;
+    };
+    const saver = saveOnChange(store, slow, () => {}, 10_000);
+    store.commit((d) => void (d.title = 'Laatste'));
+    saver.dispose();
+    await savesSettled();
+    expect(saved).toBe(true);
   });
 
   it('reports a failed save and retries on flush', async () => {

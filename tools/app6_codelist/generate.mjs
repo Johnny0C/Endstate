@@ -3,6 +3,7 @@
 // Input:  tools/app6_oracle/out/oracle.json  (our own reading of Annex A; never the PDF itself)
 //         data/app6e-v1/name-review.json     (hand review of codes whose library name differs)
 //         data/app6e-v1/drawing-review.json  (verdicts on the drawings, from tools/app6_compare)
+//         data/app6e-v1/own-drawings.json    (our own drawings, used once they are approved)
 // Output: data/app6e-v1/codelist.json        (committed; the app's allow-list with official names)
 //         docs/phase1/coverage.md, docs/phase1/placeholders.md
 //         tools/app6_codelist/out/review-candidates.json (git-ignored; what still needs review)
@@ -17,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import ms from 'milsymbol';
 import * as R from '@armyc2.c5isr.renderer/mil-sym-ts';
 import { onlyWithFor, sidcFields, textFields } from './fields.mjs';
-import { checkReview, withVerdict } from './drawing.mjs';
+import { checkOwn, checkReview, withVerdict } from './drawing.mjs';
 
 const GENERATOR_VERSION = '2.0.0';
 const LIBS = { milsymbol: '3.0.6', 'mil-sym-ts': '2.11.1' };
@@ -43,6 +44,7 @@ if (!expectedSha || oracle.source.sha256.toUpperCase() !== expectedSha) {
 }
 const reviewPath = p('data/app6e-v1/name-review.json');
 const drawingReview = JSON.parse(fs.readFileSync(p('data/app6e-v1/drawing-review.json'), 'utf8'));
+const ownDrawings = JSON.parse(fs.readFileSync(p('data/app6e-v1/own-drawings.json'), 'utf8'));
 const review = fs.existsSync(reviewPath) ? JSON.parse(fs.readFileSync(reviewPath, 'utf8')).codes : {};
 
 // ---------- library queries (same method as spikes/a-symbols/compare.mjs) ----------
@@ -78,6 +80,7 @@ const REASONS = {
   'not-in-mil-sym-ts': 'Not in mil-sym-ts 2.11.1: the libraries follow later revisions and may not mean the Ver 1 symbol',
   'name-differs': 'The library name for this code differs from Ver 1, so it may draw a different symbol',
   'drawing-differs': 'Compared with the picture in the standard: the library draws a different symbol',
+  'own-drawing-waiting': 'The library draws a different symbol. Our own drawing is ready, but not yet approved',
   'geometry-unknown': 'No library gives the geometry (point, line or area) for this code',
   'no-line-renderer': 'mil-sym-ts 2.11.1 does not draw this line or area',
 };
@@ -135,7 +138,10 @@ function entityRow(ss, r) {
   if (geometry) out.geometry = geometry;
   const turn = ss === '25' && oracle.rotatable.find((x) => x.code === r.code);
   if (turn) out.rotation = { stepDegrees: turn.stepDegrees, page: turn.page };
-  out.render = withVerdict(reason ? { engine, reason } : { engine }, drawingReview.codes[key]);
+  out.render = withVerdict(reason ? { engine, reason } : { engine }, drawingReview.codes[key], {
+    drawing: ownDrawings.drawings[key],
+    review: drawingReview.own?.[key],
+  });
   if (reason && (reason === 'name-differs' || reason === 'not-in-mil-sym-ts')) out.render.libraryName = mstName ?? null;
   return out;
 }
@@ -179,6 +185,7 @@ const symbolSets = IN_SCOPE.map((ss) => {
   };
 });
 checkReview(drawingReview, `milsymbol ${LIBS.milsymbol}`, new Set(symbolSets.flatMap((s) => s.entities.map((e) => `${s.code}:${e.code}`))));
+checkOwn(ownDrawings, `milsymbol ${LIBS.milsymbol}`, drawingReview);
 const commonMods = {
   sector1: { table: 'A-50', modifiers: modifierRows(oracle.tables['A-50'], 1) },
   sector2: { table: 'A-51', modifiers: modifierRows(oracle.tables['A-51'], 2) },
@@ -196,6 +203,7 @@ const codelist = {
   notes: [
     'geometry comes from mil-sym-ts and is not yet verified against APP-6(E) Chapter 8.',
     'render.engine "placeholder" means the code is valid and selectable but is drawn as the neutral placeholder (decision 12).',
+    'render.engine "own" means drawn by us after the picture in the standard, and approved (decision 35).',
     'render.checked means that a person compared the drawing with the picture in the standard; without it, it is not yet checked (decision 28).',
     'sidcFields and textFields say for which symbol sets a value or field applies (Tables 1-5 and A-1 to A-8).',
     'onlyWith lists the entities a modifier may be used with, read from its remark in Annex A.',
@@ -244,12 +252,12 @@ const rows = symbolSets.map((s) => {
   const e = s.entities, use = e.filter((x) => !x.trainingOnly);
   const geo = (k) => count(use, (x) => x.geometry?.kind === k);
   return `| ${s.code} ${s.name} | ${e.length} | ${count(e, (x) => x.trainingOnly)} | ${geo('point')} | ${geo('line') + geo('area')} | ` +
-    `${count(use, (x) => x.render.engine === 'milsymbol')} | ${count(use, (x) => x.render.engine === 'mil-sym-ts')} | ` +
+    `${count(use, (x) => x.render.engine === 'milsymbol')} | ${count(use, (x) => x.render.engine === 'own')} | ${count(use, (x) => x.render.engine === 'mil-sym-ts')} | ` +
     `${count(use, (x) => x.render.engine === 'placeholder')} |`;
 });
 const use = ents.filter((x) => !x.trainingOnly);
 const total = `| **Total** | ${ents.length} | ${count(ents, (x) => x.trainingOnly)} | ${count(use, (x) => x.geometry?.kind === 'point')} | ` +
-  `${count(use, (x) => x.geometry && x.geometry.kind !== 'point')} | ${count(use, (x) => x.render.engine === 'milsymbol')} | ` +
+  `${count(use, (x) => x.geometry && x.geometry.kind !== 'point')} | ${count(use, (x) => x.render.engine === 'milsymbol')} | ${count(use, (x) => x.render.engine === 'own')} | ` +
   `${count(use, (x) => x.render.engine === 'mil-sym-ts')} | ${count(use, (x) => x.render.engine === 'placeholder')} |`;
 const allMods = [...symbolSets.flatMap((s) => [s.sector1, s.sector2].filter(Boolean).map((m) => ({ ss: s.code, ...m }))),
   { ss: 'common', ...commonMods.sector1 }, { ss: 'common', ...commonMods.sector2 }];
@@ -270,8 +278,8 @@ Source: ${oracle.source.edition} (SHA-256 \`${oracle.source.sha256}\`). Librarie
 
 "Usable" leaves out the rows the standard marks "for training or hierarchical purposes only". Those rows are still in the code list, marked \`trainingOnly\`.
 
-| Symbol set | Codes | Training only | Usable: point | Usable: line/area | Drawn by milsymbol | Drawn by mil-sym-ts | Placeholder |
-|---|---|---|---|---|---|---|---|
+| Symbol set | Codes | Training only | Usable: point | Usable: line/area | Drawn by milsymbol | Own drawing | Drawn by mil-sym-ts | Placeholder |
+|---|---|---|---|---|---|---|---|---|
 ${rows.join('\n')}
 ${total}
 
