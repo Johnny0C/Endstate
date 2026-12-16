@@ -1,8 +1,8 @@
 # Phase 4 report: APP-6(E) symbols
 
-Endstate · version 0.4.0 · 2026-12-16 · Status: **waiting for the owner's approval**
+Endstate · version 0.4.0 · 2026-12-16 · Status: **approved by the owner, 2026-12-16**
 
-Written for: the owner, who will decide whether Phase 5 (tactical graphics) can start.
+Written for: the owner, who decided on 2026-12-16 that Phase 5 (tactical graphics) can start.
 
 ## 1. Summary
 
@@ -119,4 +119,4 @@ Not tested: browsers other than Edge, touch or pen input, and a real install by 
 
 1. **Look at the text fields of the control points** (120 points): run `npm run compare`, open http://127.0.0.1:8770 and choose "Text fields". This was already open from stage 4.3b, and nothing waits for it.
 2. **Optional:** judge more of the 594 unchecked drawings on that page, starting with the symbols you use most.
-3. **Your approval of this report.** Phase 5 then starts with a plan for you to approve.
+3. ~~Your approval of this report.~~ Given on 2026-12-16. Phase 5 starts with a plan for you to approve.
