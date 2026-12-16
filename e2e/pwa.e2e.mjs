@@ -1749,8 +1749,9 @@ async function suite(kind, port) {
       );
 
       // Rotation only where the standard allows it.
-      await library.getByLabel('Symbol set').selectOption('25');
-      await library.getByLabel('Symbol', { exact: true }).selectOption('281300');
+      const search = library.getByRole('searchbox');
+      await search.fill('281300');
+      await library.getByRole('button', { name: /\(281300\)$/ }).click();
       await library.getByRole('button', { name: 'Place on sketch' }).click();
       await page.mouse.click(at(30, 45).x, at(30, 45).y);
       await page.keyboard.press('Escape');
@@ -1768,6 +1769,87 @@ async function suite(kind, port) {
         event.rotation === 90 && turnedInSvg === 1 && unitRotates === 0,
         JSON.stringify({ rotation: event?.rotation, turnedInSvg, unitRotates }),
       );
+
+      // Stage 4.4: search, the information card, the keyboard and the tree, still offline.
+      const tiles = library.getByTestId('library-tile');
+      const card = page.getByTestId('symbol-card');
+      const listBox = library.getByTestId('library-list');
+      await search.fill('infantry');
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="library-tile"]')?.dataset.nav === '10:121100',
+      );
+      await tiles.first().hover();
+      await card.waitFor({ timeout: 3000 });
+      const cardText = await card.textContent();
+      const cardBox = await card.boundingBox();
+      const tileBox = await tiles.first().boundingBox();
+      await shot('library-search');
+      await page.mouse.move(at(50, 30).x, at(50, 30).y);
+      await card.waitFor({ state: 'detached', timeout: 3000 });
+      check(
+        'offline, a search lists the exact name first; hovering shows a card beside the tile with code and category',
+        cardText.includes('Symbol set 10, code 121100') &&
+          cardText.includes('Movement and Manoeuvre') &&
+          cardBox.x >= tileBox.x + tileBox.width &&
+          cardBox.y >= 0 &&
+          cardBox.y + cardBox.height <= page.viewportSize().height,
+        JSON.stringify({ cardText, cardBox }),
+      );
+
+      const friendBefore = await stored(symSketch, friendId);
+      await search.press('Tab');
+      await page.keyboard.press('ArrowDown');
+      const focusedTile = () => page.evaluate(() => document.activeElement?.dataset?.nav);
+      const second = await tiles.nth(1).getAttribute('data-nav');
+      const onSecond = await focusedTile();
+      await card.waitFor({ timeout: 3000 });
+      await page.keyboard.press('Enter');
+      const pickedSecond = await tiles.nth(1).getAttribute('aria-pressed');
+      const friendAfter = await stored(symSketch, friendId);
+      check(
+        'the keyboard goes through the results, shows the card and picks; the selected symbol does not move',
+        onSecond === second && pickedSecond === 'true' && friendAfter.y === friendBefore.y,
+        JSON.stringify({ second, onSecond, pickedSecond }),
+      );
+
+      await search.fill('');
+      const setRow = listBox.getByRole('button', { name: /^CONTROL MEASURES/ });
+      await setRow.click();
+      await listBox.getByRole('button', { name: /^Maritime Control Points/ }).click();
+      const many = await tiles.count();
+      await page.waitForTimeout(200);
+      const drawnTiles = await listBox.locator('[data-symbol-state]').count();
+      await tiles.last().scrollIntoViewIfNeeded();
+      await tiles.last().locator('[data-symbol-state]').waitFor({ timeout: 3000 });
+      await shot('library-tree');
+      check(
+        'a category opens as tiles that are drawn only when they come into view',
+        many > 60 && drawnTiles < many / 2,
+        JSON.stringify({ many, drawnTiles }),
+      );
+
+      // A tile dragged straight from the results places that symbol; the search stays in the sheet view.
+      await search.fill('121100');
+      const before44 = await placed();
+      const dragged = await library.getByRole('button', { name: 'Infantry (121100)' }).boundingBox();
+      await page.mouse.move(dragged.x + 30, dragged.y + 15);
+      await page.mouse.down();
+      await page.mouse.move(dragged.x + 50, dragged.y + 15, { steps: 3 });
+      await page.waitForTimeout(100);
+      await page.mouse.move(at(70, 30).x - 5, at(70, 30).y, { steps: 5 });
+      await page.mouse.move(at(70, 30).x, at(70, 30).y);
+      await page.mouse.up();
+      const tileId = (await placed()).find((id) => !before44.includes(id));
+      const fromTile = tileId && (await stored(symSketch, tileId));
+      check(
+        'a tile dragged from the search results places that symbol, with the chosen identity',
+        fromTile?.sidc.entity === '121100' &&
+          fromTile.sidc.standardIdentity === '6' &&
+          near(fromTile.x, 70, 0.5) &&
+          near(fromTile.y, 30, 0.5),
+        JSON.stringify(fromTile),
+      );
+      await page.keyboard.press('Delete');
 
       // Layers: new symbols go to the active one; a locked or hidden one refuses them.
       await page.getByRole('button', { name: '+ Layer' }).click();
@@ -1842,6 +1924,10 @@ async function suite(kind, port) {
 
       await page.getByTestId('back-to-sheet').click();
       await page.waitForSelector('[data-block-id="operatieschets"]', { timeout: 5000 });
+      check(
+        'the search text is kept when going from a sketch to the sheet',
+        (await library.getByRole('searchbox').inputValue()) === '121100',
+      );
       const fb = await symFrame.boundingBox();
       const inFrameIds = () =>
         symFrame

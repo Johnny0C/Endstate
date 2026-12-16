@@ -135,7 +135,16 @@ Read this file first in every session.
     - The brand files in `public/` and the licence texts are copies; `src/shell/brand.test.ts` fails when they drift, when a dependency has no licence entry, or when an interface colour falls below 4.5:1.
     - Do not run Prettier over the whole of `src`: many committed files are not formatted with it, so it changes files you did not touch.
     - The old database stays in the browser as a backup. Remove it in a later version only when the owner agrees.
-  - **Next: 4.4 (library and search).**
+  - **4.4 DONE (2026-12-16).** `src/symbols/search.ts` (category tree and ranked search, pure), `src/library`: `LibraryBrowser` (tree, results, keyboard, card), `SymbolTile` (drawn when in view), `SymbolInfo` (card and "About this symbol"). 443 unit tests and 192/192 e2e checks pass.
+  - Stage 4.4 notes:
+    - Every word of a search must fit: in the name, the code (also with the symbol set, "10 121100") or the category. Order: exact, name starts with it, word starts, inside a word, category only; then the shortest name.
+    - A symbol with subtypes is a tile among its neighbours; its subtypes are in a category of the same name below them.
+    - Lines and areas are not listed, but a search says how many match and that they come in Phase 5.
+    - Picking another symbol keeps only the identity. The builder (4.5) must use `fitToEntity` there instead, and say what was dropped.
+    - The card shows the first 6 modifiers and fields and "and n more"; the builder lists all. It does not appear by touch; "About this symbol" does.
+    - Only one item of the list is in the Tab order. `data-nav` holds its key; categories have the prefix "group ".
+    - Search knows only the official names: no abbreviations or synonyms (e.g. "recce").
+  - **Next: 4.5 (builder and Symbol details).**
   - **Owner's review DONE (2026-12-15) and applied as given:** 208 pairs judged: 201 same, 6 different (now placeholders: 15:210200, 15:210500, 25:281902, 25:281903, 27:110212, 27:110312), 1 unsure (25:131500). 602 drawings are still not checked.
   - **35 more drawings were marked "different" with the owner's approval (2026-12-15)** (29 had been judged same, 6 not judged), so 41 are placeholders now, to be corrected in 4.2c. What differs:
     - other symbol: 20:121004 (REL against church doors), 15:160400 (CIV against a truck), 25:213400 (plus against a cross; ours looks like a Waypoint); not changed: 25:212902, where the standard prints Y for "Q" (perhaps its own error, ask the owner);

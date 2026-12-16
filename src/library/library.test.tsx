@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Component tests for the symbol library and the Symbol details panel (plan 4, stage 4.3).
+// Component tests for the symbol library and the Symbol details panel (plan 4, stages 4.3 and 4.4).
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,7 +12,7 @@ import { plainSidc } from '../symbols/sidc';
 import { loadSymbolEngine } from '../symbols/useSymbolEngine';
 import { richProject } from '../test/fixtures';
 import { SymbolDetails } from './SymbolDetails';
-import { DEFAULT_SYMBOL, SymbolPicker } from './SymbolPicker';
+import { DEFAULT_SYMBOL, INITIAL_LIBRARY_VIEW, SymbolPicker } from './SymbolPicker';
 
 beforeAll(() => loadSymbolEngine());
 afterEach(cleanup);
@@ -31,6 +31,7 @@ describe('symbol library', () => {
   const onPlacing = vi.fn();
   function Harness() {
     const [s, set] = useState(DEFAULT_SYMBOL);
+    const [view, onView] = useState(INITIAL_LIBRARY_VIEW);
     return (
       <SymbolPicker
         symbol={s}
@@ -38,6 +39,8 @@ describe('symbol library', () => {
           symbol = next;
           set(next);
         }}
+        view={view}
+        onView={onView}
         placing={false}
         onPlacing={onPlacing}
         onDragStart={vi.fn()}
@@ -46,14 +49,20 @@ describe('symbol library', () => {
     );
   }
 
-  it('picks a set, a symbol, an identity and a size; the identity is kept', () => {
+  const search = (text: string) =>
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: text } });
+  const tile = (name: string) => screen.getByRole('button', { name });
+  const category = (name: RegExp) => screen.getByRole('button', { name });
+
+  it('picks a symbol from the tree; the identity is kept; sets the size', () => {
     render(<Harness />);
     choose('Identity', '6');
-    choose('Symbol set', '15');
-    expect(symbol.config.sidc).toMatchObject({ symbolSet: '15', standardIdentity: '6' });
-    expect(symbol.config.sidc.entity).not.toBe('000000');
-    choose('Symbol', '110100');
-    expect(symbol.config.sidc.entity).toBe('110100');
+    fireEvent.click(category(/^LAND EQUIPMENT/));
+    fireEvent.click(category(/^Weapons\/Weapon System/));
+    fireEvent.click(tile('Rifle (110100)'));
+    expect(symbol.config.sidc).toMatchObject({ symbolSet: '15', entity: '110100', standardIdentity: '6' });
+    expect(screen.getByTestId('picked-name').textContent).toBe('Rifle');
+    expect(tile('Rifle (110100)').getAttribute('aria-pressed')).toBe('true');
     type('Size (mm)', '12,5');
     expect(symbol.sizeMm).toBe(12.5);
     type('Size (mm)', '1');
@@ -63,21 +72,105 @@ describe('symbol library', () => {
     expect(onPlacing).toHaveBeenCalledWith(true);
   });
 
-  it('a symbol without a checked drawing can be picked, and says so', () => {
+  it('a category opens and closes, also with the arrow keys', () => {
     render(<Harness />);
-    choose('Symbol', '140701');
-    expect(screen.getByTestId('symbol-tile').textContent).toContain('Symbol not available');
-    expect(screen.getByText(/No checked drawing/)).toBeTruthy();
+    const row = category(/^Movement and Manoeuvre/);
+    expect(screen.queryByRole('button', { name: 'Infantry (121100)' })).toBeNull();
+    fireEvent.keyDown(row, { key: 'ArrowRight' });
+    expect(row.getAttribute('aria-expanded')).toBe('true');
+    expect(tile('Infantry (121100)')).toBeTruthy();
+    fireEvent.keyDown(row, { key: 'ArrowLeft' });
+    expect(screen.queryByRole('button', { name: 'Infantry (121100)' })).toBeNull();
   });
 
-  it('lists no lines, areas or headings', () => {
+  it('only one item of the list is in the Tab order; the arrows move it', () => {
     render(<Harness />);
-    choose('Symbol set', '25');
-    const codes = [...screen.getByLabelText<HTMLSelectElement>('Symbol').options].map((o) => o.value);
-    expect(codes).toContain('281300');
-    expect(codes).toContain('130400');
-    expect(codes).not.toContain('110100'); // Boundary, a heading
-    expect(codes).not.toContain('110200'); // Light Line, a line
+    search('infantry');
+    const tiles = screen.getAllByTestId('library-tile');
+    const inTabOrder = () => tiles.filter((el) => el.tabIndex === 0);
+    expect(inTabOrder()).toEqual([tiles[0]]);
+    act(() => tiles[0]!.focus());
+    fireEvent.keyDown(tiles[0]!, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(tiles[1]);
+    expect(inTabOrder()).toEqual([tiles[1]]);
+  });
+
+  it('searches by name and code, with the category; clearing brings the tree back', () => {
+    render(<Harness />);
+    search('281300');
+    expect(screen.getByTestId('library-count').textContent).toBe('1 symbol found.');
+    const found = screen.getByTestId('library-tile');
+    expect(found.textContent).toContain('281300 · CONTROL MEASURES › Protection Points');
+    fireEvent.doubleClick(found);
+    expect(onPlacing).toHaveBeenCalledWith(true);
+    search('');
+    expect(screen.getByRole('group', { name: 'Symbol categories' })).toBeTruthy();
+  });
+
+  it('shows many results in steps', () => {
+    render(<Harness />);
+    search('10');
+    expect(screen.getAllByTestId('library-tile')).toHaveLength(40);
+    fireEvent.click(screen.getByRole('button', { name: /^Show \d+ more$/ }));
+    expect(screen.getAllByTestId('library-tile')).toHaveLength(80);
+  });
+
+  it('lists no lines, areas or headings, and says that lines and areas come later', () => {
+    render(<Harness />);
+    search('light line');
+    expect(screen.queryByRole('button', { name: 'Light Line (110200)' })).toBeNull();
+    expect(screen.getByTestId('library-count').textContent).toContain('Phase 5');
+  });
+
+  it('a symbol without a checked drawing can be picked, and says so', () => {
+    render(<Harness />);
+    search('140701');
+    fireEvent.click(screen.getAllByTestId('library-tile')[0]!);
+    expect(screen.getByTestId('symbol-tile').textContent).toContain('Symbol not available');
+    expect(screen.getAllByText(/No checked drawing/).length).toBeGreaterThan(0);
+  });
+
+  it('draws a tile only once it is in view', () => {
+    const observed: { show: () => void }[] = [];
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(report: (changes: { isIntersecting: boolean }[]) => void) {
+          observed.push({ show: () => report([{ isIntersecting: true }]) });
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    render(<Harness />);
+    observed.length = 0; // Those of the tree.
+    search('infantry');
+    const drawn = () => screen.getByTestId('library-list').querySelectorAll('[data-symbol-state]').length;
+    expect(drawn()).toBe(0);
+    act(() => observed[0]!.show());
+    expect(drawn()).toBe(1);
+    vi.unstubAllGlobals();
+  });
+
+  it('the card and "About this symbol" give name, code, category, modifiers and the state of the drawing', () => {
+    vi.useFakeTimers();
+    render(<Harness />);
+    search('281300');
+    fireEvent.pointerEnter(screen.getByTestId('library-tile'));
+    expect(screen.queryByTestId('symbol-card')).toBeNull();
+    act(() => void vi.advanceTimersByTime(400));
+    const card = screen.getByRole('tooltip');
+    expect(card.textContent).toContain('Symbol set 25, code 281300');
+    expect(card.textContent).toContain('CONTROL MEASURES › Protection Points');
+    expect(card.textContent).toContain('no separate meaning');
+    expect(screen.getByTestId('library-tile').getAttribute('aria-describedby')).toBe(card.id);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('symbol-card')).toBeNull();
+    vi.useRealTimers();
+    const about = screen.getByTestId('symbol-about').textContent;
+    expect(about).toContain('Symbol set 10, code 121100');
+    expect(about).toContain('Sector 1 modifiers');
+    expect(about).toMatch(/Text fields.* and \d+ more/);
   });
 });
 

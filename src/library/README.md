@@ -2,10 +2,15 @@
 
 Finding, placing and inspecting symbols (Phase 4).
 
-- `SymbolPicker.tsx`: the Symbol library section (stage 4.3): symbol set, symbol, identity, size and a
-  preview tile. "Place on sketch" switches the `symbol` tool on; the tile can also be dragged onto a
-  sketch. The picked symbol is view state in the workspace. Stage 4.4 replaces the list with the
-  category tree, search and tiles.
+- `SymbolPicker.tsx`: the Symbol library section: identity, the browser below, the picked symbol and its
+  size. "Place on sketch" (or a double-click on a tile) switches the `symbol` tool on; every tile can also
+  be dragged onto a sketch. The picked symbol, the search text and the open categories are view state in
+  the workspace.
+- `LibraryBrowser.tsx`: the category tree, the search results, the keyboard and the information card. The
+  tree and the search themselves are in `src/symbols/search.ts`.
+- `SymbolTile.tsx`: one symbol in the tree or the results, drawn once it comes into view.
+- `SymbolInfo.tsx`: official name, code, category, remark, modifiers, fields, page, and whether the drawing
+  was checked. Used in the card (hover or keyboard focus) and in "About this symbol".
 - `SymbolDetails.tsx`: the Symbol details section for the selected symbols: name, code, size, the rules
   a symbol breaks, and rotation for the four codes that may rotate (decision 31).
 - `SymbolPreview.tsx`: one symbol, fitted in a tile.

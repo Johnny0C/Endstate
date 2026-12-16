@@ -14,7 +14,7 @@ import { SketchPage } from '../canvas/SketchPage';
 import { finishSketchTyping } from '../canvas/TextEditBox';
 import { toolForKey, type ToolId } from '../canvas/tools';
 import { DEFAULT_STYLE } from '../drawing/presets';
-import { DEFAULT_SYMBOL, SymbolPicker } from '../library/SymbolPicker';
+import { DEFAULT_SYMBOL, INITIAL_LIBRARY_VIEW, SymbolPicker } from '../library/SymbolPicker';
 import { uuidv7 } from '../model/ids';
 import { describePaper, pageSizeMm } from '../model/paper';
 import type { Project, Sketch } from '../model/schema';
@@ -52,6 +52,7 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
   const [style, setStyle] = useState(DEFAULT_STYLE);
   // The symbol picked in the library, and the tool to go back to when a drag from there ends nowhere.
   const [symbol, setSymbol] = useState(DEFAULT_SYMBOL);
+  const [libraryView, setLibraryView] = useState(INITIAL_LIBRARY_VIEW);
   const toolBeforeDrag = useRef<ToolId | null>(null);
   // The active layer of each sketch (stage 3.5), by sketch id. Kept when its layer is deleted, so an
   // undo makes it active again; until then new objects go to the base level.
@@ -176,6 +177,8 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
     <SymbolPicker
       symbol={symbol}
       onSymbol={setSymbol}
+      view={libraryView}
+      onView={setLibraryView}
       placing={tool === 'symbol'}
       onPlacing={(on) => pickTool(on ? 'symbol' : 'select')}
       onDragStart={() => {
