@@ -2,8 +2,8 @@
 
 Finding, placing and inspecting symbols (Phase 4).
 
-- `SymbolPicker.tsx`: the Symbol library section: identity, the browser below, the picked symbol and its
-  size. "Place on sketch" (or a double-click on a tile) switches the `symbol` tool on; every tile can also
+- `SymbolPicker.tsx`: the Symbol library section: identity, the browser below, the picked symbol, its
+  size and its fields. "Place on sketch" (or a double-click on a tile) switches the `symbol` tool on; every tile can also
   be dragged onto a sketch. The picked symbol, the search text and the open categories are view state in
   the workspace.
 - `LibraryBrowser.tsx`: the category tree, the search results, the keyboard and the information card. The
@@ -11,8 +11,12 @@ Finding, placing and inspecting symbols (Phase 4).
 - `SymbolTile.tsx`: one symbol in the tree or the results, drawn once it comes into view.
 - `SymbolInfo.tsx`: official name, code, category, remark, modifiers, fields, page, and whether the drawing
   was checked. Used in the card (hover or keyboard focus) and in "About this symbol".
-- `SymbolDetails.tsx`: the Symbol details section for the selected symbols: name, code, size, the rules
-  a symbol breaks, and rotation for the four codes that may rotate (decision 31).
+- `SymbolForm.tsx` (stage 4.5): the builder, for the new symbol and for selected ones. It offers only what
+  the standard allows, marks fields that are kept but not drawn, and does not apply a wrong text.
+  `shared.ts`: what several symbols have in common, pure.
+- `SymbolDetails.tsx`: the Symbol details section for the selected symbols: name, code, preview, size, the
+  rules a symbol breaks, the form, and changing them to the symbol picked in the library.
+- `useSymbolCard.tsx`: the card over a placed symbol (decision 41), used by `canvas/SketchCanvas.tsx`.
 - `SymbolPreview.tsx`: one symbol, fitted in a tile.
 
 Placing itself is in `src/canvas/SymbolPlacer.tsx`. Drag and drop does not work by touch; "Place on

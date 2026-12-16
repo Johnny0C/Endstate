@@ -6,8 +6,10 @@
 // - With a symbol picked in the library, SymbolPlacer places it, also by drag and drop.
 // - With the Select tool, SelectionEditor selects and edits, but only in the sketch being edited
 //   (`active`). Otherwise it is a static picture and the parent handles the pointer.
+// - With the Select tool, resting on a symbol shows its card, in a static picture too (stage 4.5).
 import { useEffect, useRef, useState } from 'react';
 import type { DrawStyle } from '../drawing/presets';
+import { useSymbolCard } from '../library/useSymbolCard';
 import type { Sketch } from '../model/schema';
 import type { ProjectStore } from '../project/store';
 import { preloadTextFonts } from './measure';
@@ -71,6 +73,8 @@ export function SketchCanvas({ sketch, store, scale, editor, active, sceneClass 
     if (interactive) preloadTextFonts();
   }, [interactive]);
 
+  const symbolCard = useSymbolCard(sketch, scale, tool === 'select' && !lifted);
+
   /**
    * A press here first finishes what is being typed elsewhere (a Properties field, a block's text,
    * an existing text), because the editors prevent the browser's own focus change. SketchEditor
@@ -84,10 +88,15 @@ export function SketchCanvas({ sketch, store, scale, editor, active, sceneClass 
     <div
       ref={ref}
       className="sketch-canvas"
+      // Empty: keeps the frame's "double-click to edit" tooltip away from the card.
+      title={symbolCard.overSymbol ? '' : undefined}
+      {...symbolCard.handlers}
       onPointerDownCapture={(e) => {
+        symbolCard.onPress();
         if (interactive && !(e.target instanceof HTMLTextAreaElement)) finishTyping();
       }}
     >
+      {symbolCard.card}
       <SketchSvg sketch={sketch} className={sceneClass} lifted={lifted} omit={editing?.id} />
       {tool === 'symbol' ? (
         <SymbolPlacer

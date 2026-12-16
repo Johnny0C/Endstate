@@ -7,7 +7,7 @@
 
 *Operational sketching with APP-6(E) symbology.* A browser app for drawing military operational sketches with NATO **APP-6(E)** symbols, and for building an operational planning sheet around them. It works fully offline and keeps all project data in your own browser.
 
-> **Status: in development (version 0.3.0).** You can make planning sheets, draw on them, and find and place single APP-6(E) symbols. **Filling in a symbol's details (echelon, designation and so on), tactical graphics, project files and export are not built yet** (see the [roadmap](#roadmap)). Until project files arrive in Phase 7, projects exist only in the browser you made them in, so do not rely on the app for real work yet.
+> **Status: in development (version 0.3.0).** You can make planning sheets, draw on them, and find, fill in and place single APP-6(E) symbols. **Favourites, tactical graphics, project files and export are not built yet** (see the [roadmap](#roadmap)). Until project files arrive in Phase 7, projects exist only in the browser you made them in, so do not rely on the app for real work yet.
 
 Endstate is an independent tool. It is not affiliated with, or endorsed by, NATO.
 
@@ -20,6 +20,7 @@ Endstate is an independent tool. It is not affiliated with, or endorsed by, NATO
 - **Sketches:** any number per project, in frames you can move and resize, or across the whole page. Draw on them directly on the sheet or opened full-size, and duplicate them.
 - **Drawing:** freehand, lines, arrows, polylines, rectangles, circles, ellipses, polygons, filled areas and text, with colours, line styles and transparency. Select, move, resize, duplicate and delete one or many objects.
 - **APP-6(E) symbols:** place land units, equipment, installations, individuals, activities and single control points by clicking or dragging. Move, resize and duplicate them; rotate only the few that the standard lets rotate.
+- **Symbol builder:** set identity, status, echelon or mobility, headquarters, modifiers and text fields, with a live preview. Only what the standard allows for that symbol is offered. Placed symbols are edited in the same way, also several at once. Rest the pointer on a symbol to read its details.
 - **Symbol library:** browse the standard's own categories, or search by name, code or NATO abbreviation ("APC", "CIMIC", "MSR"). A card shows each symbol's official name, code, category and possible modifiers, and whether its drawing has been checked.
 - **Layers and folders:** up to 10 layers per sketch; show, hide, lock, reorder, set transparency and tag with a colour.
 - **Undo and redo** for every change.

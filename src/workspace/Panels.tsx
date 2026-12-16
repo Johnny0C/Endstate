@@ -21,6 +21,7 @@ import {
 } from '../sheet/ops';
 import type { Selection } from '../sheet/SheetView';
 import { ObjectStyle, type DrawingPanel } from '../drawing/ObjectStyle';
+import type { NewSymbol } from '../canvas/objectOps';
 import { TOOLS, type ToolId } from '../canvas/tools';
 import { LayersPanel } from '../layers/LayersPanel';
 import { SymbolDetails } from '../library/SymbolDetails';
@@ -361,6 +362,7 @@ export function RightPanelBody({
   onEdit,
   onDuplicate,
   drawing,
+  picked,
   activeLayerOf,
   onActiveLayer,
 }: {
@@ -369,6 +371,8 @@ export function RightPanelBody({
   selection: Selection;
   /** While a sketch is edited, or a drawing tool is picked: the style of the selected objects, or of new ones. */
   drawing?: DrawingPanel | undefined;
+  /** The symbol picked in the library. */
+  picked?: NewSymbol | undefined;
   /** Opens a sketch full-size; left out when a sketch is already open. */
   onOpen?: ((sketchId: string) => void) | undefined;
   /** Edits a sketch in place on the sheet; left out where that is not possible. */
@@ -422,6 +426,7 @@ export function RightPanelBody({
           store={store}
           sketch={drawing?.sketch}
           selectedIds={drawing?.tool === 'select' ? drawing.selectedIds : []}
+          picked={picked}
         />
       </Section>
     </>

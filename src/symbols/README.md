@@ -8,6 +8,7 @@ APP-6(E) Ver 1 symbols: codes, rules and drawings (Phase 4).
   that the app cannot store are refused, not dropped.
 - `validate.ts`: pure rules. `allowed*()` gives the choices to offer, `validateSymbol()` lists every
   problem, `fitToEntity()` moves a configuration to another base symbol and reports what was dropped,
+  `changeConfig()` does that after one field was changed, `normalizeText()` adds missing capitals,
   `invalidSymbols()` finds the invalid symbols in a project without changing it.
 
 - `engine.ts`: `createSymbolEngine()` turns a configuration into a drawing or the "Symbol not
@@ -25,6 +26,7 @@ APP-6(E) Ver 1 symbols: codes, rules and drawings (Phase 4).
   `own-drawings.json` (decision 35). Only the main icon changes, never the frame, modifiers or labels.
 - `search.ts` (stage 4.4): the category tree and the search over the code list, pure. It also
   understands the NATO abbreviations in `data/aap15/search.json` (made by `tools/aap15/`).
+- `describe.ts` (stage 4.5): a symbol's own values in words, for the card over a placed symbol.
 - `svgParts.ts`: the library's SVG as plain data, through an allow-list. Anything unknown throws, and
   the symbol becomes a placeholder.
 - `useSymbolEngine.ts`: loads the code list and the library once, when the first symbol is shown.

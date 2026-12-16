@@ -208,7 +208,7 @@ describe('symbol details', () => {
     render(<Details ids={[unit.id]} />);
     expect(screen.getByTestId('symbol-name').textContent).toBe('Infantry');
     expect(screen.getByText('Symbol set 10, code 121100')).toBeTruthy();
-    expect(screen.queryByLabelText('Rotation (degrees)')).toBeNull();
+    expect(screen.queryByLabelText('Rotation (degrees) of the selected symbols')).toBeNull();
     type('Size of the selected symbols (mm)', '15');
     expect(stored(unit).sizeMm).toBe(15);
     act(() => void store.undo());
@@ -217,11 +217,11 @@ describe('symbol details', () => {
 
   it('rotates a chemical event in steps of 90°; upright is stored without rotation', () => {
     render(<Details ids={[event.id]} />);
-    const field = screen.getByLabelText<HTMLSelectElement>('Rotation (degrees)');
+    const field = screen.getByLabelText<HTMLSelectElement>('Rotation (degrees) of the selected symbols');
     expect([...field.options].map((o) => o.value)).toEqual(['0', '90', '180', '270']);
-    choose('Rotation (degrees)', '90');
+    choose('Rotation (degrees) of the selected symbols', '90');
     expect(stored(event).rotation).toBe(90);
-    choose('Rotation (degrees)', '0');
+    choose('Rotation (degrees) of the selected symbols', '0');
     expect('rotation' in stored(event)).toBe(false);
   });
 

@@ -409,6 +409,7 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
           onOpen={viewId === undefined ? openSketch : undefined}
           onEdit={viewId === undefined && inPlaceId === undefined ? editInPlace : undefined}
           onDuplicate={viewId === undefined && hasArea ? duplicate : undefined}
+          picked={symbol}
           activeLayerOf={activeLayerOf}
           onActiveLayer={(id, layerId) => setActiveLayers((a) => ({ ...a, [id]: layerId }))}
           drawing={

@@ -81,6 +81,7 @@ Lines and areas of symbol set 25 (Phase 5), export (Phase 8), favourites export 
 - **Tests:** unit (search ranking); component; e2e (find, read the card, place, all offline).
 
 ### 4.5 Builder and Symbol details
+*Done on 2026-12-16.*
 - One form for a new symbol and for a placed one, with live preview. Basic: identity, status, echelon or mobility, HQ/task force/dummy, unique designation, higher formation. Advanced: sector and common modifiers, context, and the other text fields.
 - Only fields the standard allows for that symbol set are shown. For control points, only the fields in the symbol's own template (4.3b). A field that still cannot be drawn is shown with a note that it is stored but not drawn.
 - Several symbols selected: shared fields can be changed together.

@@ -3,6 +3,7 @@
 // - `validateSymbol`: every problem of a given configuration, for anything that comes from outside the
 //   builder (a stored project, a favourite).
 // - `fitToEntity`: after another base symbol is picked, drops what no longer applies, and says what.
+// - `changeConfig`: the same after one field was changed, e.g. another echelon drops field F.
 // The rules, their sources and what is NOT checked: docs/phase4/validation-rules.md.
 import type { StringKey } from '../i18n/en';
 import type { Project, Sidc } from '../model/schema';
@@ -130,6 +131,16 @@ export function textProblem(f: TextField, text: string): SymbolIssue | undefined
   return undefined;
 }
 
+/**
+ * The text as the field wants it, when only capitals or leading zeros are missing ("151700adec26",
+ * a direction of "45"). Any other text is returned as typed.
+ */
+export function normalizeText(f: TextField, text: string): string {
+  if (!textProblem(f, text)) return text;
+  const tries = [text.toUpperCase(), ...(f.id === 'Q' && /^\d+$/.test(text) ? [text.padStart(3, '0')] : [])];
+  return tries.find((s) => !textProblem(f, s)) ?? text;
+}
+
 /** Every problem of a single-point symbol; an empty list means it is valid as far as we check. */
 export function validateSymbol(list: CodeList, config: SymbolConfig): SymbolIssue[] {
   const { sidc, modifiers, rotation } = config;
@@ -231,12 +242,37 @@ export function fitToEntity(
       },
     ];
   });
+  const { modifiers, rotation } = config;
+  const settled = settle(list, { sidc, modifiers, rotation }, new Set());
+  return { config: settled.config, dropped: [...lostOwn, ...settled.dropped] };
+}
+
+/**
+ * A configuration after one change by the user: what is no longer allowed because of it is dropped and
+ * reported. A problem that was already there stays, because a stored symbol is never repaired silently.
+ */
+export function changeConfig(
+  list: CodeList,
+  before: SymbolConfig,
+  after: SymbolConfig,
+): { config: SymbolConfig; dropped: SymbolIssue[] } {
+  return settle(list, after, new Set(validateSymbol(list, before).map((i) => i.field)));
+}
+
+/** Puts every invalid field back to its neutral value, except the `kept` ones and the entity. */
+function settle(
+  list: CodeList,
+  config: SymbolConfig,
+  kept: ReadonlySet<SymbolIssue['field']>,
+): { config: SymbolConfig; dropped: SymbolIssue[] } {
+  let { sidc, rotation } = config;
   let modifiers: Record<string, string> = { ...config.modifiers };
-  let rotation = config.rotation;
-  const dropped: SymbolIssue[] = [...lostOwn];
+  const dropped: SymbolIssue[] = [];
   // Two rounds are enough, but the loop is bounded anyway: dropping an echelon can drop field F.
   for (let round = 0; round < 3; round++) {
-    const issues = validateSymbol(list, { sidc, modifiers, rotation }).filter((i) => i.field !== 'entity');
+    const issues = validateSymbol(list, { sidc, modifiers, rotation }).filter(
+      (i) => i.field !== 'entity' && !kept.has(i.field),
+    );
     if (issues.length === 0) break;
     for (const issue of issues) {
       dropped.push(issue);

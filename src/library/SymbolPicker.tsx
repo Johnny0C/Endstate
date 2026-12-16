@@ -1,7 +1,7 @@
-// The symbol library (plan 4, stages 4.3 and 4.4): find a symbol in the tree or by searching, set its
-// identity and size, then place it with "Place on sketch" (click, several in a row) or by dragging its
-// tile onto a sketch.
-import type { DragEvent } from 'react';
+// The symbol library (plan 4, stages 4.3 to 4.5): find a symbol in the tree or by searching, fill in its
+// fields (SymbolForm) with a live preview, then place it with "Place on sketch" (click, several in a row)
+// or by dragging its tile onto a sketch. Picking another symbol keeps the fields that still apply.
+import { useState, type DragEvent } from 'react';
 import type { NewSymbol } from '../canvas/objectOps';
 import { MAX_SYMBOL_MM, MIN_SYMBOL_MM } from '../canvas/selection';
 import { SYMBOL_DRAG_TYPE } from '../canvas/SymbolPlacer';
@@ -10,10 +10,17 @@ import { t } from '../i18n/t';
 import type { CodeList } from '../symbols/codelist';
 import type { SymbolEngine } from '../symbols/engine';
 import { entryKey, type Abbreviation, type LibraryEntry } from '../symbols/search';
-import { plainSidc } from '../symbols/sidc';
+import { plainSidc, sidcToString } from '../symbols/sidc';
 import { useSymbolEngine } from '../symbols/useSymbolEngine';
-import { allowedValues } from '../symbols/validate';
+import {
+  allowedValues,
+  changeConfig,
+  fitToEntity,
+  type SymbolConfig,
+  type SymbolIssue,
+} from '../symbols/validate';
 import { LibraryBrowser, type LibraryView } from './LibraryBrowser';
+import { DroppedNote, SymbolForm, type ConfigChange } from './SymbolForm';
 import { SymbolInfo } from './SymbolInfo';
 import { SymbolPreview } from './SymbolPreview';
 
@@ -69,10 +76,22 @@ function Picker({
   const entity = list.entity(sidc.symbolSet, sidc.entity);
   const drawing = engine.drawing(symbol.config);
   const pickedKey = entryKey(sidc.symbolSet, sidc.entity);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [typing, setTyping] = useState<{ change: ConfigChange } | null>(null);
+  // What the last change left out, until the symbol changes again.
+  const [lost, setLost] = useState<{ from: SymbolConfig; issues: SymbolIssue[] } | null>(null);
+  const setConfig = ({ config, dropped }: { config: SymbolConfig; dropped: SymbolIssue[] }) => {
+    setLost({ from: config, issues: dropped });
+    onSymbol({ ...symbol, config });
+  };
+  const cleared = { ...plainSidc(sidc.symbolSet, sidc.entity), standardIdentity: sidc.standardIdentity };
+  const isClear =
+    sidcToString(cleared) === sidcToString(sidc) &&
+    Object.keys(symbol.config.modifiers).length === 0 &&
+    !symbol.config.rotation;
   const pick = ({ key, set, entity: { code } }: LibraryEntry) => {
     if (key === pickedKey) return;
-    const next = { ...plainSidc(set, code), standardIdentity: sidc.standardIdentity };
-    onSymbol({ ...symbol, config: { sidc: next, modifiers: {} } });
+    setConfig(fitToEntity(list, symbol.config, set, code));
   };
   const startDrag = (e: DragEvent, entry?: LibraryEntry) => {
     e.dataTransfer.setData(SYMBOL_DRAG_TYPE, entry?.key ?? pickedKey);
@@ -128,13 +147,23 @@ function Picker({
         onDragStart={(e) => startDrag(e)}
         onDragEnd={onDragEnd}
       >
-        <SymbolPreview drawing={drawing} />
+        <SymbolPreview drawing={typing ? engine.drawing(typing.change(symbol.config)) : drawing} />
       </div>
       {drawing.state === 'placeholder' ? (
         <p className="panel-note panel-note--warn">{t(drawing.reason)}</p>
       ) : (
         !entity?.render.checked && <p className="panel-note">{t('library.unchecked')}</p>
       )}
+      <button
+        type="button"
+        className={`btn ${placing ? 'tool-bar__tool--active' : ''}`}
+        aria-pressed={placing}
+        onClick={() => onPlacing(!placing)}
+      >
+        {t('library.place')}
+      </button>
+      <p className="panel-note">{t('library.hint')}</p>
+      {lost?.from === symbol.config && <DroppedNote dropped={lost.issues} />}
       {entity && (
         <details className="symbol-about" data-testid="symbol-about">
           <summary>{t('library.about')}</summary>
@@ -148,15 +177,25 @@ function Picker({
         max={MAX_SYMBOL_MM}
         onCommit={(sizeMm) => onSymbol({ ...symbol, sizeMm })}
       />
+      <SymbolForm
+        key={pickedKey}
+        list={list}
+        configs={[symbol.config]}
+        undrawn={engine.undrawn(symbol.config)}
+        placed={false}
+        onChange={(f) => setConfig(changeConfig(list, symbol.config, f(symbol.config)))}
+        onType={(f) => setTyping(f ? { change: f } : null)}
+        moreOpen={moreOpen}
+        onMoreOpen={setMoreOpen}
+      />
       <button
         type="button"
-        className={`btn ${placing ? 'tool-bar__tool--active' : ''}`}
-        aria-pressed={placing}
-        onClick={() => onPlacing(!placing)}
+        className="btn btn--small"
+        disabled={isClear}
+        onClick={() => onSymbol({ ...symbol, config: { sidc: cleared, modifiers: {} } })}
       >
-        {t('library.place')}
+        {t('builder.clear')}
       </button>
-      <p className="panel-note">{t('library.hint')}</p>
     </div>
   );
 }

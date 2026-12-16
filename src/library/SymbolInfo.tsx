@@ -1,14 +1,16 @@
 // What the standard says about a symbol (plan 4, choice 8): official name, code, category, remark, the
 // modifiers and fields it can have, and whether its drawing was checked. Shown in the card next to a
 // library tile, and under the picked symbol, where it can also be read without hover or a keyboard.
+// `PlacedSymbolInfo` is the card of a placed symbol (decision 41): the same head, then its own values.
 import { t } from '../i18n/t';
 import type { CodeList, Entity, Sector, SymbolSetCode } from '../symbols/codelist';
-import type { SymbolDrawing } from '../symbols/engine';
+import { describeSymbol } from '../symbols/describe';
+import type { SymbolDrawing, SymbolEngine } from '../symbols/engine';
 import { categoryPath } from '../symbols/search';
 import { plainSidc } from '../symbols/sidc';
-import { allowedModifiers, allowedTextFields } from '../symbols/validate';
+import { allowedModifiers, allowedTextFields, type SymbolConfig } from '../symbols/validate';
 
-/** Names shown before "and n more"; the builder (stage 4.5) lists them all. */
+/** Names shown before "and n more"; the builder lists them all. */
 const MAX_NAMES = 6;
 
 const names = (all: readonly string[]) => {
@@ -16,6 +18,45 @@ const names = (all: readonly string[]) => {
   const shown = all.slice(0, MAX_NAMES).join(', ');
   return all.length > MAX_NAMES ? t('info.more', { names: shown, n: all.length - MAX_NAMES }) : shown;
 };
+
+type Row = readonly [label: string, value: string];
+
+function InfoCard({
+  name,
+  checked,
+  drawing,
+  rows,
+  note,
+}: {
+  name: string;
+  checked: boolean;
+  drawing: SymbolDrawing;
+  rows: readonly Row[];
+  note?: string;
+}) {
+  const missing = drawing.state === 'placeholder';
+  const state = missing ? t(drawing.reason) : t(checked ? 'info.checked' : 'library.unchecked');
+  return (
+    <div className="symbol-info">
+      <p className="symbol-info__name">{name}</p>
+      <p className={`symbol-info__state ${missing ? 'symbol-info__state--warn' : ''}`}>{state}</p>
+      {drawing.issues.map((i) => (
+        <p key={i.field} className="symbol-info__state symbol-info__state--warn">
+          {t(i.message, i.params)}
+        </p>
+      ))}
+      <dl className="symbol-info__list">
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {note && <p className="symbol-info__note">{note}</p>}
+    </div>
+  );
+}
 
 export function SymbolInfo({
   list,
@@ -31,30 +72,52 @@ export function SymbolInfo({
   const modifiers = (sector: Sector) =>
     names(allowedModifiers(list, sector, set, entity.code).map((c) => c.modifier.name));
   const fields = allowedTextFields(list, plainSidc(set, entity.code)).map((f) => `${f.id} ${f.name}`);
-  const missing = drawing.state === 'placeholder';
-  const state = missing ? t(drawing.reason) : t(entity.render.checked ? 'info.checked' : 'library.unchecked');
-  const rows: [string, string][] = [
-    [t('info.code'), t('details.code', { set, code: entity.code })],
-    [t('info.category'), categoryPath(list, set, entity.code).join(' › ')],
-    ...(entity.remarks ? [[t('info.remark'), entity.remarks] as [string, string]] : []),
-    [t('info.sector1'), modifiers('sector1')],
-    [t('info.sector2'), modifiers('sector2')],
-    [t('info.fields'), names(fields)],
-    [t('info.source'), t('info.page', { page: entity.page })],
-  ];
   return (
-    <div className="symbol-info">
-      <p className="symbol-info__name">{entity.name}</p>
-      <p className={`symbol-info__state ${missing ? 'symbol-info__state--warn' : ''}`}>{state}</p>
-      <dl className="symbol-info__list">
-        {rows.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="symbol-info__note">{t('info.noMeaning')}</p>
-    </div>
+    <InfoCard
+      name={entity.name}
+      checked={!!entity.render.checked}
+      drawing={drawing}
+      rows={[
+        [t('info.code'), t('details.code', { set, code: entity.code })],
+        [t('info.category'), categoryPath(list, set, entity.code).join(' › ')],
+        ...(entity.remarks ? [[t('info.remark'), entity.remarks] as const] : []),
+        [t('info.sector1'), modifiers('sector1')],
+        [t('info.sector2'), modifiers('sector2')],
+        [t('info.fields'), names(fields)],
+        [t('info.source'), t('info.page', { page: entity.page })],
+      ]}
+      note={t('info.noMeaning')}
+    />
+  );
+}
+
+export function PlacedSymbolInfo({
+  list,
+  engine,
+  config,
+}: {
+  list: CodeList;
+  engine: SymbolEngine;
+  config: SymbolConfig;
+}) {
+  const { symbolSet: set, entity: code } = config.sidc;
+  const entity = list.entity(set, code);
+  const undrawn: readonly string[] = engine.undrawn(config);
+  return (
+    <InfoCard
+      name={entity?.name ?? t('symbol.placeholder.noName')}
+      checked={!!entity?.render.checked}
+      drawing={engine.drawing(config)}
+      rows={[
+        [t('info.code'), t('details.code', { set, code })],
+        [t('info.category'), categoryPath(list, set, code).join(' › ')],
+        ...describeSymbol(list, config).map(
+          ({ field, label, value }): Row => [
+            label,
+            undrawn.includes(field) ? t('card.notDrawn', { value }) : value,
+          ],
+        ),
+      ]}
+    />
   );
 }

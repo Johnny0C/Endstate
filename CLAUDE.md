@@ -148,7 +148,16 @@ Read this file first in every session.
     - After new verdicts (`npm run abbreviations`) run `node tools/aap15/select.mjs`. Abbreviations that are not in AAP-15 (e.g. BTG) need a list of the owner's own.
     - The search covers symbols only. The builder (4.5) can use the same list for modifiers.
   - README screenshots are in `docs/phase4/screenshots/`. **The GitHub repository is public.**
-  - **Next: 4.5 (builder, Symbol details, and the hover card for placed symbols, decision 41).**
+  - **4.5 DONE (2026-12-16).** `src/library`: `SymbolForm` (the builder, one form for a new and for placed symbols), `shared.ts` (what several symbols have in common), `useSymbolCard` (decision 41); `src/symbols`: `describe.ts` (values in words), `changeConfig` and `normalizeText` in `validate.ts`. 469 unit tests and 202/202 e2e checks pass.
+  - Stage 4.5 notes:
+    - Picking another symbol in the library keeps the fields that still apply and says what was left out; "Clear all fields" starts afresh. "Change to ..." in Symbol details gives placed symbols the base symbol picked in the library.
+    - A problem that a stored symbol already had is never repaired by another change.
+    - Texts preview while typing in the small picture; the sketch follows on Enter or on leaving the field (one undo step).
+    - Missing capitals and leading zeros are added (`151700adec26`, direction `45`). Otherwise texts are stored as typed (decision 34).
+    - The card: 0.5 s rest, mouse only, also in sketches that are not being edited and for locked symbols. After a press it stays away until the pointer has left the symbol.
+    - "Not drawn" notes are not worked out for more than 20 selected symbols.
+    - `PERF_SYMBOLS=1 npm run perf` gave better numbers than in 4.3 (2,000 symbols: zoom 60, drag one 60, drag all 56, resize all 25 fps), with no work done on speed: the computer's load matters. Measure again in 4.7.
+  - **Next: 4.6 (favourites).**
   - **Owner's review DONE (2026-12-15) and applied as given:** 208 pairs judged: 201 same, 6 different (now placeholders: 15:210200, 15:210500, 25:281902, 25:281903, 27:110212, 27:110312), 1 unsure (25:131500). 602 drawings are still not checked.
   - **35 more drawings were marked "different" with the owner's approval (2026-12-15)** (29 had been judged same, 6 not judged), so 41 are placeholders now, to be corrected in 4.2c. What differs:
     - other symbol: 20:121004 (REL against church doors), 15:160400 (CIV against a truck), 25:213400 (plus against a cross; ours looks like a Waypoint); not changed: 25:212902, where the standard prints Y for "Q" (perhaps its own error, ask the owner);

@@ -1934,8 +1934,91 @@ async function suite(kind, port) {
         JSON.stringify({ ghostFull, x: dropped?.x, y: dropped?.y, droppedSelected, toolKept }),
       );
 
+      // Stage 4.5: the builder and the card over a placed symbol, still offline.
+      const placedCard = page.getByTestId('placed-card');
+      const textIn = (id) => page.locator(`[data-object-id="${id}"]`).textContent();
+      const designation = library.getByLabel('Unique Designation (T)');
+      await library.getByRole('button', { name: 'Place on sketch' }).click();
+      await designation.fill('A/11');
+      const previewed = await library.getByTestId('symbol-tile').textContent();
+      // Straight from typing to the sketch: the text belongs to the symbol that is placed.
+      await page.mouse.click(at(95, 25).x, at(95, 25).y);
+      const builtId = (await placed()).at(-1);
+      const built = await stored(symSketch, builtId);
+      await page.keyboard.press('Escape');
+      check(
+        'offline, a text typed in the builder shows in the preview at once and is on the symbol placed next',
+        previewed.includes('A/11') && built.modifiers.T === 'A/11' && (await textIn(builtId)).includes('A/11'),
+        JSON.stringify({ previewed, modifiers: built?.modifiers }),
+      );
+
+      await page.mouse.click(at(95, 25).x, at(95, 25).y);
+      const detail = (name) => details.getByLabel(`${name} of the selected symbols`);
+      await detail('Echelon or mobility').selectOption('16');
+      await detail('Higher Formation (M)').fill('43 Mechbrig');
+      await shot('symbol-details');
+      await page.keyboard.press('Enter');
+      const edited = await stored(symSketch, builtId);
+      const drawnText = await textIn(builtId);
+      await page.keyboard.press('Control+z');
+      const undone1 = await stored(symSketch, builtId);
+      await page.keyboard.press('Control+z');
+      const undone2 = await stored(symSketch, builtId);
+      await page.keyboard.press('Control+y');
+      await page.keyboard.press('Control+y');
+      check(
+        'a placed symbol is edited in Symbol details and redrawn; each change is one undo step',
+        edited.sidc.amplifier === '16' &&
+          edited.modifiers.M === '43 Mechbrig' &&
+          drawnText.includes('43 Mechbrig') &&
+          undone1.modifiers.M === undefined &&
+          undone1.sidc.amplifier === '16' &&
+          undone2.sidc.amplifier === '00',
+        JSON.stringify({ edited: edited?.modifiers, drawnText, undone1: undone1?.modifiers }),
+      );
+
+      await page.mouse.move(at(110, 60).x, at(110, 60).y);
+      await page.mouse.move(at(95, 25).x, at(95, 25).y);
+      const atOnce = await placedCard.count();
+      await placedCard.waitFor({ timeout: 3000 });
+      const placedText = await placedCard.textContent();
+      await shot('symbol-card');
+      await page.mouse.down();
+      await page.mouse.move(at(97, 25).x, at(97, 25).y, { steps: 3 });
+      await page.waitForTimeout(800);
+      const whileDragging = await placedCard.count();
+      await page.mouse.up();
+      await page.keyboard.press('Control+z');
+      await page.keyboard.press('r');
+      await page.mouse.move(at(110, 60).x, at(110, 60).y);
+      await page.mouse.move(at(95, 25).x, at(95, 25).y);
+      await page.waitForTimeout(800);
+      const whileDrawing = await placedCard.count();
+      await page.keyboard.press('v');
+      check(
+        'resting on a placed symbol shows its name and values in words; not at once, while dragging or while drawing',
+        atOnce === 0 &&
+          ['Infantry', 'Symbol set 10, code 121100', 'BATTALION/SQUADRON', 'A/11', '43 Mechbrig'].every((s) =>
+            placedText.includes(s),
+          ) &&
+          whileDragging === 0 &&
+          whileDrawing === 0,
+        JSON.stringify({ atOnce, placedText, whileDragging, whileDrawing }),
+      );
+
       await page.getByTestId('back-to-sheet').click();
       await page.waitForSelector('[data-block-id="operatieschets"]', { timeout: 5000 });
+      const builtBox = await page.locator(`[data-object-id="${builtId}"]`).boundingBox();
+      const notEditing = (await symFrame.getAttribute('data-editing')) === null;
+      await page.mouse.move(builtBox.x + builtBox.width * 0.2 - 2, builtBox.y + builtBox.height / 2);
+      await page.mouse.move(builtBox.x + builtBox.width * 0.2, builtBox.y + builtBox.height / 2);
+      await placedCard.waitFor({ timeout: 3000 });
+      await shot('symbol-card-sheet');
+      check(
+        'the card also shows on the sheet, in a sketch that is not being edited',
+        notEditing && (await placedCard.textContent()).includes('43 Mechbrig'),
+      );
+      await page.mouse.move(5, 5);
       check(
         'the search text is kept when going from a sketch to the sheet',
         (await library.getByRole('searchbox').inputValue()) === '121100',

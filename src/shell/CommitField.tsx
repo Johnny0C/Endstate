@@ -18,6 +18,10 @@ interface Props {
   /** Shown while the field is empty. */
   placeholder?: string | undefined;
   autoFocus?: boolean;
+  /** The text while it is being typed; undefined when the field is left. */
+  onType?: (text: string | undefined) => void;
+  /** Escape was pressed: the old text is back. */
+  onCancel?: () => void;
   /** Called after the field is left, whether or not the text changed. */
   onDone?: () => void;
 }
@@ -34,6 +38,8 @@ export const CommitField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Pr
     testId,
     placeholder,
     autoFocus,
+    onType,
+    onCancel,
     onDone,
   },
   ref,
@@ -44,8 +50,10 @@ export const CommitField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Pr
   const finish = () => {
     const raw = draft ?? value;
     setDraft(null);
+    onType?.(undefined);
     if (cancelled.current) {
       cancelled.current = false;
+      onCancel?.();
     } else {
       const text = multiline ? raw : raw.trim();
       if ((allowEmpty || text.trim()) && text !== value) onCommit(text);
@@ -68,7 +76,10 @@ export const CommitField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Pr
     autoFocus,
     value: draft ?? value,
     onFocus: () => setDraft(value),
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft(e.target.value),
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setDraft(e.target.value);
+      onType?.(e.target.value);
+    },
     onBlur: finish,
     onKeyDown,
   };

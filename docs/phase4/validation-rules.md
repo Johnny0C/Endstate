@@ -65,7 +65,8 @@ milsymbol 3.0.6 does not show:
 - AR (special designator) on the symbols tried so far;
 - on single control measures every field of the template is drawn since stage 4.3b, by the app itself.
 
-The builder (stage 4.5) must say so when such a field is used.
+The builder and the card over a placed symbol say so when such a field is used (stage 4.5; with more than 20
+symbols selected, the builder does not).
 
 ## Not supported
 
@@ -75,7 +76,10 @@ The builder (stage 4.5) must say so when such a field is used.
 
 ## What happens to an invalid symbol
 
-- The builder offers only allowed values (stage 4.5).
+- The builder offers only allowed values (stage 4.5). A text that breaks a rule is not applied; the field
+  keeps it and says why. Missing capitals ("151700adec26") and zeros (a direction of "45") are added.
+- When a change makes another value invalid (e.g. another echelon and field F), that value is dropped and
+  reported. Problems that were there before are left as they are.
 - When another base symbol is picked, values that no longer apply are dropped and reported. A symbol
   set's own modifier is always dropped on a change of set, because its code means something else there.
 - A stored symbol that fails is kept unchanged and listed by `invalidSymbols()`. It is drawn with an
