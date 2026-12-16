@@ -303,7 +303,7 @@ export const en = {
   'graphics.reverseHint': 'Turns the order of the points around: marks on one side of the line move to the other.',
   'tool.button': '{name} ({key})',
   'tool.hint.select':
-    'Click an object to select it; Shift-click adds; drag on empty paper to select an area; Ctrl+A selects all. Drag to move, or use the arrow keys (Shift: 10 mm). Handles resize (Shift keeps proportions). Double-click a text to edit it. Ctrl+D duplicates, Delete deletes.',
+    'Click an object to select it; Shift-click adds; drag on empty paper to select an area; Ctrl+A selects all. Drag to move, or use the arrow keys (Shift: 10 mm). Handles resize (Shift keeps proportions); the round handle on a line or arrow bends it. Double-click a text to edit it. Ctrl+D duplicates, Delete deletes.',
   'tool.hint.sheet': 'Double-click a sketch to edit its objects here, or pick a tool and draw in a sketch.',
   'tool.editing': 'Editing "{name}" on the sheet.',
   'tool.editingDone': 'Done',
@@ -352,6 +352,7 @@ export const en = {
   'style.dash.solid': 'Solid',
   'style.dash.dashed': 'Dashed',
   'style.dash.dotted': 'Dotted',
+  'style.bend': 'Bend (degrees)',
   'style.arrowStart': 'Start',
   'style.arrowEnd': 'End',
   'style.arrow.none': 'None',

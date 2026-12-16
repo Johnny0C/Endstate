@@ -4,9 +4,10 @@
 // SymbolShape.tsx, lines and areas of the standard in GraphicShape.tsx.
 import { memo } from 'react';
 import type { Sketch, SketchObject } from '../model/schema';
+import { arcDirection, arcOf, arcPath, arcPoint } from './arc';
 import { GraphicShape } from './GraphicShape';
 import { measureText, useFontsVersion } from './measure';
-import { arrowHead, drawOrder, layoutText, shaftPoints, splitColor, strokeAttrs } from './render';
+import { arrowHead, arrowLength, drawOrder, layoutText, shaftPoints, splitColor, strokeAttrs } from './render';
 import { SymbolShape } from './SymbolShape';
 
 type Drawing = Extract<SketchObject, { kind: 'drawing' }>;
@@ -27,7 +28,8 @@ function rotate(r: number, cx: number, cy: number) {
 /** A line or polyline with optional arrowheads (master prompt §6.1 "Arrows"). */
 function Line({ o }: { o: Extract<Drawing, { shape: 'line' | 'polyline' }> }) {
   const w = o.stroke.widthMm;
-  const shaft = shaftPoints(o.points, o.startArrow, o.endArrow, w);
+  const arc = o.shape === 'line' ? arcOf(o.points[0], o.points[1], o.bend) : undefined;
+  const shaft = arc ? [] : shaftPoints(o.points, o.startArrow, o.endArrow, w);
   const n = o.points.length;
   const heads: { kind: 'open' | 'filled'; tri: [Point, Point, Point] }[] = [];
   const add = (kind: 'none' | 'open' | 'filled' | undefined, from?: Point, tip?: Point) => {
@@ -35,13 +37,34 @@ function Line({ o }: { o: Extract<Drawing, { shape: 'line' | 'polyline' }> }) {
     const tri = arrowHead(from, tip, w);
     if (tri) heads.push({ kind, tri });
   };
-  add(o.endArrow, o.points[n - 2], o.points[n - 1]);
-  add(o.startArrow, o.points[1], o.points[0]);
+  if (arc) {
+    // A head points along the arc at its end: seen from a step back along the tangent there.
+    const back = (at: number, sign: 1 | -1): Point => {
+      const [p, d] = [arcPoint(arc, at), arcDirection(arc, at)];
+      return { x: p.x - d.x * sign, y: p.y - d.y * sign };
+    };
+    add(o.endArrow, back(1, 1), o.points[1]);
+    add(o.startArrow, back(0, -1), o.points[0]);
+  } else {
+    add(o.endArrow, o.points[n - 2], o.points[n - 1]);
+    add(o.startArrow, o.points[1], o.points[0]);
+  }
+  // The line stops short of a filled head, so its end never shows past the point.
+  let bent = '';
+  if (arc) {
+    const pull = (arrowLength(w) * 0.6) / (arc.r * Math.abs(arc.sweep));
+    const [from, to] = [o.startArrow === 'filled' ? pull : 0, o.endArrow === 'filled' ? 1 - pull : 1];
+    bent = arcPath(arc, ...(from < to ? [from, to] : [0, 1]));
+  }
   const stroke = strokeAttrs(o.stroke);
   const { color, opacity } = splitColor(o.stroke.color);
   return (
     <g data-object-id={o.id} data-shape={o.shape}>
-      <polyline points={pts(shaft)} fill="none" {...stroke} />
+      {arc ? (
+        <path d={bent} fill="none" {...stroke} />
+      ) : (
+        <polyline points={pts(shaft)} fill="none" {...stroke} />
+      )}
       {heads.map(({ kind, tri }, i) =>
         kind === 'filled' ? (
           <polygon

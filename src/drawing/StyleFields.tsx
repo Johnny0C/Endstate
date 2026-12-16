@@ -13,6 +13,7 @@ import type {
   StylePatch,
   StyleSummary,
 } from '../canvas/styling';
+import { MAX_BEND } from '../canvas/arc';
 import { t } from '../i18n/t';
 import { CUSTOM_MAX_MM } from '../model/paper';
 import { CommitField } from '../shell/CommitField';
@@ -38,7 +39,7 @@ interface Props {
 }
 
 export function StyleFields({ summary, onPatch, onEnd, showBoxWidth }: Props) {
-  const { stroke, fill, arrows, text } = summary;
+  const { stroke, fill, arrows, bend, text } = summary;
   const strokeName = t(summary.strokeIsBorder ? 'style.border' : 'style.line');
   const set = (patch: StylePatch) => onPatch(patch, false);
   return (
@@ -71,6 +72,15 @@ export function StyleFields({ summary, onPatch, onEnd, showBoxWidth }: Props) {
             />
           </div>
         </Group>
+      )}
+      {bend !== undefined && (
+        <NumberInput
+          name={t('style.bend')}
+          value={bend}
+          min={-MAX_BEND}
+          max={MAX_BEND}
+          onCommit={(v) => set({ bend: Math.round(v) })}
+        />
       )}
       {fill && (
         <Group title={t('style.fill')}>

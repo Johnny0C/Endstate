@@ -2299,6 +2299,43 @@ async function suite(kind, port) {
         JSON.stringify({ area: line_areaMade?.points?.length, line_lockedHint, line_lockedPoints }),
       );
 
+      // Decision 50: a bend for the Line and Arrow tools, and a handle that changes it.
+      await page.keyboard.press('a');
+      await page.getByLabel('Bend (degrees)').fill('90');
+      await page.getByLabel('Bend (degrees)').press('Enter');
+      await press(lp(55, 25), lp(85, 25));
+      const arrowId = await page
+        .locator('[data-testid="paper"] [data-layer-id] [data-shape="line"]')
+        .first()
+        .getAttribute('data-object-id');
+      const curved = await stored(lineSketch, arrowId);
+      const curvedPath = await page
+        .locator(`[data-testid="paper"] [data-object-id="${arrowId}"] path`)
+        .getAttribute('d');
+      await page.keyboard.press('v');
+      // The middle of a quarter circle over 30 mm lies 30 / 2 * tan(22.5°) = 6.2 mm from the straight line.
+      await page.mouse.click(lp(70, 18.8).x, lp(70, 18.8).y);
+      const handle = await page.getByTestId('bend-handle').boundingBox();
+      const onHandle = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 };
+      await press(onHandle, lp(70, 25));
+      const straight = await stored(lineSketch, arrowId);
+      await press(lp(70, 25), lp(70, 40));
+      const other = await stored(lineSketch, arrowId);
+      await page.keyboard.press('Control+z');
+      await page.keyboard.press('Control+z');
+      const back = await stored(lineSketch, arrowId);
+      await shot('line-bent');
+      check(
+        'an arrow is drawn with a bend; its middle handle straightens it and bends it the other way, one undo step each',
+        curved.bend === 90 &&
+          curvedPath.includes('A') &&
+          near(onHandle.y, lp(70, 18.8).y, 3) &&
+          straight.bend === undefined &&
+          other.bend < -90 &&
+          back.bend === 90,
+        JSON.stringify({ curved: curved.bend, straight: straight.bend, other: other.bend, back: back.bend }),
+      );
+
       // On the sheet: the tool draws straight into a frame.
       await page.getByTestId('back-to-sheet').click();
       const onSheetFrame = page.locator(`[data-sketch-id="${lineSketch}"][data-frame-id]`);

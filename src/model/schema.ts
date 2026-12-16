@@ -200,6 +200,8 @@ export const DrawingObjectSchema = z.discriminatedUnion('shape', [
     ...drawing,
     shape: z.literal('line'),
     points: z.tuple([Point, Point]),
+    /** Degrees the line turns through as a circular arc (decision 50); missing = straight. */
+    bend: z.number().min(-270).max(270).optional(),
     stroke: StrokeSchema,
     startArrow: Arrow.optional(),
     endArrow: Arrow.optional(),

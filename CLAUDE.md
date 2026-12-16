@@ -217,12 +217,13 @@ Read this file first in every session.
     - `labelMm?` is in the schema. `smooth?` (decision 48) is not: it comes in 5.4, with the switch.
     - `graphicSamples.ts` has example points for each rule, for the tiles in 5.4 and the comparison in 5.5.
     - Look at all of them with `node tools/app6_compare/graphics.mjs` (`--enemy`, `--planned`, `--empty`, or codes).
-  - **5.3 DONE (2026-12-16).** Lines and areas are placed and edited. `src/canvas/GraphicPlacer.tsx` (the `graphic` tool), `graphicEdit.ts` (add, delete, reverse), point handles in `SelectionEditor.tsx`, `graphicBox.ts`, `HitParts.tsx`; `src/graphics`: a simple picker ("Tactical graphics", until 5.4) and the details. 527 unit tests, 24 code list tests and 228/228 e2e checks pass. **Next: the bend for lines and arrows (decision 50), then 5.4.**
+  - **5.3 DONE (2026-12-16).** Lines and areas are placed and edited. `src/canvas/GraphicPlacer.tsx` (the `graphic` tool), `graphicEdit.ts` (add, delete, reverse), point handles in `SelectionEditor.tsx`, `graphicBox.ts`, `HitParts.tsx`; `src/graphics`: a simple picker ("Tactical graphics", until 5.4) and the details. 527 unit tests, 24 code list tests and 228/228 e2e checks pass. 
   - Stage 5.3 notes:
     - A graphic is picked by its lines and texts only. Resizing moves the points; texts keep their size.
     - With a point picked, Delete removes that point or does nothing; it never deletes the whole graphic.
     - In e2e, a press on the middle of a part of a selected line hits the "+" there, not the line.
     - Run `npm test` and `npm run e2e` from PowerShell.
+  - **Bend for lines and arrows DONE (decision 50).** `src/canvas/arc.ts`; optional `bend` (degrees, -270 to 270) on the `line` shape; drawn and picked as an arc; "Bend (degrees)" in Properties for the Line and Arrow tools and selected lines; a round handle in the middle that snaps to straight. A bent line only resizes in proportion. 533 unit tests and 230/230 e2e checks pass. **Next: 5.4 (Tactical graphics panel and details).**
   - **Footer DONE (2026-12-16, owner's request):** version, "Made in NL", Dutch and Ukrainian flag (`src/shell/Footer.tsx`).
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.

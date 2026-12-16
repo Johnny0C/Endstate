@@ -7,6 +7,7 @@
 // engines know how large a drawing is. Moving and resizing a line or area changes its points.
 import type { Sketch, SketchObject } from '../model/schema';
 import { uuidv7 } from '../model/ids';
+import { arcBox, arcOf } from './arc';
 import { round2, type Box, type Point } from './geometry';
 import { layerState } from './objectOps';
 import { drawOrder, layoutText, type TextMeasure } from './render';
@@ -72,7 +73,10 @@ export function objectBounds(
   if (o.kind === 'symbol') return symbolBox(o);
   if (o.kind === 'tacticalGraphic') return graphicBox(o);
   switch (o.shape) {
-    case 'line':
+    case 'line': {
+      const arc = arcOf(o.points[0], o.points[1], o.bend);
+      return arc ? arcBox(arc) : boxOfPoints(o.points);
+    }
     case 'polyline':
     case 'freehand':
     case 'polygon':
@@ -237,9 +241,15 @@ export function scaleObject<O extends Selectable>(o: O, from: Box, to: Box): O {
   }
 }
 
-/** Text and symbols cannot be stretched: a selection of only those always keeps its proportions. */
+/**
+ * Text, symbols and bent lines cannot be stretched: a selection of only those always keeps its
+ * proportions. (A stretched arc would no longer be part of a circle.)
+ */
 export const keepsProportions = (objects: readonly Selectable[]) =>
-  objects.length > 0 && objects.every((o) => o.kind === 'symbol' || (o.kind === 'drawing' && o.shape === 'text'));
+  objects.length > 0 &&
+  objects.every(
+    (o) => o.kind === 'symbol' || (o.kind === 'drawing' && (o.shape === 'text' || (o.shape === 'line' && !!o.bend))),
+  );
 
 // ---- Duplicating ----
 

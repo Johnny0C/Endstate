@@ -9,6 +9,8 @@
 // - Ctrl+D duplicates (+5 mm), Delete or Backspace deletes.
 // - Symbols (stage 4.3) are picked anywhere in the box around them, labels included, and only resized
 //   evenly.
+// - One line or arrow selected has a handle in the middle that bends it (decision 50); back near the
+//   straight line it snaps straight.
 // - Double-click on a text, or Enter with one text selected, edits it in place (TextEditBox.tsx).
 // - Lines and areas (stage 5.3) are picked by their lines and texts. With one selected, its control
 //   points show: drag one, drag a + to add one, click one and press Delete to remove it, arrows move it.
@@ -16,12 +18,13 @@
 // same order, so the topmost one wins (master prompt §8.5); thin lines get a few pixels of slack.
 // Locked and hidden objects, and objects on locked or hidden layers, are not in that copy.
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import type { Sketch } from '../model/schema';
+import type { Sketch, SketchObject } from '../model/schema';
 import type { ProjectStore } from '../project/store';
 import type { GraphicEngine } from '../symbols/graphicEngine';
 import { mmPerUnit } from '../symbols/graphicUnits';
 import { useGraphicEngine } from '../symbols/useGraphicEngine';
 import { useSymbolEngine } from '../symbols/useSymbolEngine';
+import { arcOf, arcPath, bendHandle, bendThrough } from './arc';
 import { screenToSketch, type Box, type Point } from './geometry';
 import { graphicBoxFor } from './graphicBox';
 import { addPlaces, canDeletePoint, deletePoint, insertPoint, movePointTo } from './graphicEdit';
@@ -52,6 +55,8 @@ import {
   type SymbolBox,
 } from './selection';
 
+type Line = Extract<SketchObject, { shape: 'line' }>;
+
 type Gesture =
   | {
       kind: 'move';
@@ -67,6 +72,7 @@ type Gesture =
   | { kind: 'resize'; handle: Handle; from: Box; originals: Selectable[]; keepRatio: boolean }
   /** A control point of a line or area, moved or just added. */
   | { kind: 'point'; index: number; original: GraphicObject; startPx: Point; moved: boolean; added: boolean }
+  | { kind: 'bend'; original: Line; startPx: Point; moved: boolean }
   | { kind: 'marquee'; a: Point; startPx: Point; shift: boolean; base: string[]; active: boolean };
 
 /** A pointer movement shorter than this many screen pixels is a click, not a drag. */
@@ -75,6 +81,8 @@ const CLICK_PX = 3;
 const HIT_PX = 8;
 /** Handle size in screen pixels. */
 const HANDLE_PX = 9;
+/** The bend handle snaps to a straight line within this many screen pixels of it. */
+const SNAP_PX = 6;
 /** Arrow keys move the selection by this much; with Shift by the larger step. */
 const NUDGE_MM = 1;
 const NUDGE_SHIFT_MM = 10;
@@ -133,6 +141,7 @@ export function SelectionEditor(props: Props) {
   const proportional = keepsProportions(selObjects);
   const only = selObjects.length === 1 ? selObjects[0] : undefined;
   const graphic = only && isGraphicObject(only) ? only : undefined;
+  const line = only?.kind === 'drawing' && only.shape === 'line' ? only : undefined;
   // Forgotten when another object is selected or the point is gone.
   const active =
     activeRaw && graphic && activeRaw.id === graphic.id && activeRaw.index < graphic.points.length
@@ -172,7 +181,7 @@ export function SelectionEditor(props: Props) {
     if (g.kind === 'move' && g.moved) {
       setLift(null);
       onLift(undefined);
-    } else if (g.kind === 'resize' || g.kind === 'point') {
+    } else if (g.kind === 'resize' || g.kind === 'point' || g.kind === 'bend') {
       store.cancelGesture();
       setHitsDuringResize(null);
     } else if (g.kind === 'marquee') {
@@ -259,6 +268,12 @@ export function SelectionEditor(props: Props) {
       return;
     }
     setActive(null);
+    if (line && el.getAttribute('data-bend') !== null) {
+      pressedRef.current = undefined;
+      gestureRef.current = { kind: 'bend', original: line, startPx: px, moved: false };
+      setHitsDuringResize(selectable);
+      return;
+    }
     const handle = el.getAttribute('data-handle') as Handle | null;
     if (handle && box) {
       // The handles of a small text cover it: a double-click on them still means that text.
@@ -310,6 +325,14 @@ export function SelectionEditor(props: Props) {
       if (!g.moved && !far(g.startPx)) return;
       g.moved = true;
       store.preview(replaceObjects(sketch.id, [movePointTo(g.original, g.index, p)]));
+    } else if (g.kind === 'bend') {
+      if (!g.moved && !far(g.startPx)) return;
+      g.moved = true;
+      const [a, b] = g.original.points;
+      const bend = bendThrough(a, b, p, SNAP_PX / scale);
+      const next: Line = { ...g.original, bend };
+      if (!bend) delete next.bend;
+      store.preview(replaceObjects(sketch.id, [next]));
     } else if (g.kind === 'resize') {
       const to = resizeBox(g.from, g.handle, p, g.keepRatio || e.shiftKey);
       const scaled = g.originals.map((o) => keepSnug(o, scaleObject(o, g.from, to), measureText));
@@ -336,7 +359,7 @@ export function SelectionEditor(props: Props) {
       } else if (g.onClick === 'only') {
         onSelected([g.clicked]);
       }
-    } else if (g.kind === 'resize' || g.kind === 'point') {
+    } else if (g.kind === 'resize' || g.kind === 'point' || g.kind === 'bend') {
       // A point that was added stays, also when it was not dragged.
       store.endGesture();
       setHitsDuringResize(null);
@@ -421,6 +444,17 @@ export function SelectionEditor(props: Props) {
                 />
               );
             })}
+          {!lifted && line && (
+            <circle
+              className="sketch-sel__point"
+              data-bend=""
+              data-testid="bend-handle"
+              cx={bendHandle(...line.points, line.bend).x}
+              cy={bendHandle(...line.points, line.bend).y}
+              r={hs / 1.8}
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
           {!lifted && graphic && (
             <g data-testid="point-handles">
               {addPlaces(graphic).map(({ index, at }) => (
@@ -528,7 +562,11 @@ function HitShape({
     pointerEvents: filled ? 'all' : 'stroke',
   };
   switch (o.shape) {
-    case 'line':
+    case 'line': {
+      const arc = arcOf(o.points[0], o.points[1], o.bend);
+      if (arc) return <path d={arcPath(arc)} {...common} fill="none" />;
+      return <polyline points={pts(o.points)} {...common} fill="none" />;
+    }
     case 'polyline':
     case 'freehand':
       return <polyline points={pts(o.points)} {...common} fill="none" />;

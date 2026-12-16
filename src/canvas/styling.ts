@@ -32,6 +32,8 @@ export interface StylePatch {
   stroke?: StrokePatch;
   fill?: PaintPatch;
   arrows?: { start?: ArrowKind; end?: ArrowKind };
+  /** Degrees; only lines and arrows bend, not polylines. */
+  bend?: number;
   font?: Partial<Font>;
   textColor?: PaintPatch;
   boxFill?: PaintPatch;
@@ -104,6 +106,10 @@ function restyle(o: Drawing, patch: StylePatch, measure: TextMeasure, fresh: Lin
       if (patch.arrows?.end) next.endArrow = patch.arrows.end;
       if (next.startArrow === 'none') delete next.startArrow;
       if (next.endArrow === 'none') delete next.endArrow;
+      if (patch.bend !== undefined && next.shape === 'line') {
+        if (patch.bend) next.bend = patch.bend;
+        else delete next.bend;
+      }
       return next;
     }
     case 'freehand':
@@ -170,6 +176,8 @@ export interface StyleSummary {
   strokeIsBorder: boolean;
   fill?: PaintSummary;
   arrows?: { start: Common<ArrowKind>; end: Common<ArrowKind> };
+  /** Of the lines and arrows; undefined when there are none. */
+  bend?: Common<number>;
   text?: {
     family: Common<FontFamily>;
     sizePt: Common<number>;
@@ -213,6 +221,7 @@ export function summarize(objects: readonly Drawing[], measure: TextMeasure): St
   const closed = objects.filter((o) => o.shape === 'polygon' || o.shape === 'rect' || o.shape === 'ellipse');
   const lines = objects.filter((o) => o.shape === 'line' || o.shape === 'polyline');
   const texts = objects.filter((o) => o.shape === 'text');
+  const straight = objects.filter((o) => o.shape === 'line');
   const all = <T,>(values: readonly T[]) => common(values) as Common<T>;
   return {
     strokeIsBorder: stroked.length === closed.length,
@@ -235,6 +244,7 @@ export function summarize(objects: readonly Drawing[], measure: TextMeasure): St
           },
         }
       : {}),
+    ...(straight.length ? { bend: all(straight.map((o) => o.bend ?? 0)) } : {}),
     ...(texts.length
       ? {
           text: {
@@ -285,6 +295,9 @@ export function patchDrawStyle(tool: ToolId, style: DrawStyle, patch: StylePatch
       return {
         ...style,
         stroke: line(next.stroke),
+        ...(next.shape === 'line'
+          ? { bend: { ...style.bend, [tool === 'arrow' ? 'arrow' : 'line']: next.bend ?? 0 } }
+          : {}),
         arrows: {
           ...style.arrows,
           [tool === 'arrow' ? 'arrow' : 'line']: { start: next.startArrow ?? 'none', end: next.endArrow ?? 'none' },

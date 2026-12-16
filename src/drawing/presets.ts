@@ -41,6 +41,8 @@ export interface DrawStyle {
   areaBorder: boolean;
   /** Arrowheads: `line` for the line and polyline tools, `arrow` for the arrow tool. */
   arrows: { line: Arrows; arrow: Arrows };
+  /** Degrees of bend for the line and the arrow tool (decision 50); 0 = straight. */
+  bend: { line: number; arrow: number };
   font: {
     family: FontFamily;
     sizePt: number;
@@ -61,6 +63,7 @@ export const DEFAULT_STYLE: DrawStyle = {
   fill: { color: '#0070C066' },
   areaBorder: false,
   arrows: { line: { start: 'none', end: 'none' }, arrow: { start: 'none', end: 'filled' } },
+  bend: { line: 0, arrow: 0 },
   font: { family: 'Roboto', sizePt: 12, bold: false, italic: false, underline: false, align: 'left' },
   textColor: '#000000',
   textBox: {},

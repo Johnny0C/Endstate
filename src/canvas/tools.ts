@@ -98,9 +98,11 @@ export function dragShape(
     const p0 = roundPoint(a);
     const p1 = roundPoint(dragEnd(tool, a, b, shift));
     if (dist(p0, p1) < minMm) return null;
+    const bend = style.bend[tool];
     return {
       shape: 'line',
       points: [p0, p1],
+      ...(bend ? { bend } : {}),
       stroke: stroke(style),
       ...arrowsOf(tool, style),
     };

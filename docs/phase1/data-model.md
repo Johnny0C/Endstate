@@ -236,7 +236,7 @@ interface Stroke { color: string; widthMm: number; dash: "solid" | "dashed" | "d
 interface Fill   { color: string; }        // alpha in the colour; omit for no fill
 
 type DrawingObject = ObjectBase & { kind: "drawing" } & (
-  | { shape: "line";     points: [P, P];  stroke: Stroke; startArrow?: Arrow; endArrow?: Arrow }
+  | { shape: "line";     points: [P, P];  bend?: number; stroke: Stroke; startArrow?: Arrow; endArrow?: Arrow }  // bend: degrees of arc, decision 50
   | { shape: "polyline"; points: P[];     stroke: Stroke; startArrow?: Arrow; endArrow?: Arrow }
   | { shape: "freehand"; points: P[];     stroke: Stroke }
   | { shape: "polygon";  points: P[];     stroke?: Stroke; fill?: Fill }
