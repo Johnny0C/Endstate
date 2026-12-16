@@ -52,7 +52,7 @@ const LIMITS = [
   },
 ] as const;
 
-/** About screen: purpose, what the app does and does not check, NATO acknowledgement (decision 9), printing (8) and storage (15) notes,
+/** About screen: purpose, what the app does and does not check, sources with the NATO acknowledgement (decision 9), printing (8) and storage (15) notes,
     and the licences of everything bundled. */
 export function AboutDialog({ open, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -118,7 +118,6 @@ function About() {
         <strong>{t('app.name')}</strong> · {t('app.version', { version: __APP_VERSION__ })}
       </p>
       <p>{t('about.purpose')}</p>
-      <p>{t('about.independent')}</p>
       <h3>{t('about.symbols.heading')}</h3>
       <p>{t('about.symbols.body')}</p>
       {counts && <p data-testid="drawing-counts">{t('about.symbols.counts', { ...counts })}</p>}

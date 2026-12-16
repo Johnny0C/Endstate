@@ -168,7 +168,7 @@ Read this file first in every session.
   - **Start screen: creation time DONE (2026-12-16, owner's request).** Column "Created (DTG)" from the stored `createdAt`, e.g. `161705ADEC2026`: Dutch time, zone letter A in winter and B in summer (`formatDtg` in `src/model/time.ts`).
   - **4.7 DONE (2026-12-16).** Six icons redrawn (decision 37), dragging made faster, version 0.4.0, `PHASE4_REPORT.md`. 485 unit tests, 20 code list tests and 212/212 e2e checks pass; the zip was walked through offline on 8765. The owner approved the six drawings and they are applied. **Phase 5 follows below.**
   - Stage 4.7 notes:
-    - **Owner task open:** the text fields of 120 control points (review page, "Text fields").
+    - The owner checked the text fields of 120 control points (2026-12-16): all 120 judged the same.
     - The six are marked `refines` in `own-drawings.json`: when such a drawing changes, the library's drawing comes back until the new one is approved, instead of a placeholder.
     - The standard prints real full-frame icons (as infantry, 10:121100) with a grey frame. An icon without that frame stays in the main sector.
     - Never set CSS variables on the canvas element during a gesture: every part of every symbol inherits them, and the browser restyles them all in each frame. `setLift` sets a transform on the two moving elements.
@@ -327,6 +327,10 @@ Read this file first in every session.
 53. **Names and the tactical assembly area (owner, 2026-12-16):** a selected line or area whose template has field T gets a "Name" field. An assembly area (25:150200) has a switch "Tactical assembly area (TAA)" that writes "TAA" instead of "AA". APP-6(E) Ver 1 has no TAA symbol: the code stays 150200, the template's text differs by the owner's choice (stored as `tactical`, off by default). Name it in the Phase 5 report and keep it in the rules document.
 54. **Brand v2 (owner, 2026-12-16; amends decision 38):** new logo, cool blue-gray colours, tagline and footer line, from `docs/Endstate brief for Claude Code v2.md`. Differences from the brief, keeping earlier decisions: dark only; About keeps its fuller texts; icon links stay relative. The editor's selection marks on the paper are blue (`#1f7a96`) instead of green. Section 8 has the rules. Older reports and screenshots show the v1 look.
 
+### Noted for later (owner)
+
+- 2026-12-16: the name of an assembly area (field T, decision 53) should stand BELOW the "AA" / "TAA" text. Shelved by the owner; not built yet.
+
 ### Still open (ask the owner)
 
 - 25:212902 "Q": the standard prints a Y. The owner thinks it is an error in the standard; left as it is (Q) for now (2026-12-16).
@@ -390,6 +394,6 @@ See master prompt section 17. Nothing is complete until it has been tested, incl
 - Colours: cool blue-gray interface (`brand/css/brand.css`; derived shades in `src/shell/tokens.css`). Signal orange `#E2572B` is `--objective`, for graphics only, never text. Brand colours apply to the app interface only; APP-6(E) symbols and tactical graphics keep the standard's colours.
 - The app stays dark only (decision 16), so the install splash is dark (`#1B2329`), not the package's paper colour. The package's light theme is not used and not reviewed.
 - Fonts (Space Grotesk, Inter) are bundled from `brand/fonts/`. Nothing loads from Google Fonts or any CDN.
-- About screen text: the opening lines follow `brand/snippets/about-text.md` (proposed wording, the owner confirms); the fuller NATO acknowledgement and the note that the drawings are not all checked stay (owner, 2026-12-16).
+- About screen text (owner, 2026-12-16): no "independent tool, not affiliated with NATO" line. NATO is named only where sources are credited (About "Sources", the README's sources paragraph); not elsewhere in the app or README. The acknowledgement (decision 9) and the note that the drawings are not all checked stay.
 - Open item: no trademark, domain or app-store search for "Endstate" has been done. Remind the owner before any public release.
 - Project files will be `.endstate` (decision 39).

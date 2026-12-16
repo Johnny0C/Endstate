@@ -578,10 +578,9 @@ export const en = {
   'about.close': 'Close',
   'about.purpose':
     'Draw operational sketches and planning sheets with APP-6(E) symbols. Everything runs in your browser and works offline.',
-  'about.nato.heading': 'NATO acknowledgement',
+  'about.nato.heading': 'Sources',
   'about.nato.body':
     'Symbol codes, names and short meanings are derived from NATO APP-6(E) Version 1, NATO Joint Military Symbology (October 2023), STANAG 2019, published by the NATO Standardization Office. The abbreviations understood by the symbol search are derived from AAP-15(2013), NATO Glossary of Abbreviations. Reproduced with acknowledgement to NATO.',
-  'about.independent': `${APP_NAME} is an independent tool. It is not affiliated with, or endorsed by, NATO.`,
   'about.print.heading': 'Printing',
   'about.print.body':
     'For exact paper size and scale, export to PDF and print the PDF, once export is built (Phase 8). Printing from the browser cannot guarantee paper size or scale.',
