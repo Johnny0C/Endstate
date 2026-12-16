@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import { measureText, useFontsVersion } from '../canvas/measure';
 import { replaceObjects } from '../canvas/objectOps';
-import { selectableObjects } from '../canvas/selection';
+import { isDrawing, selectableObjects } from '../canvas/selection';
 import { patchDrawStyle, restyled, sampleOf, summarize, type StylePatch } from '../canvas/styling';
 import type { ToolId } from '../canvas/tools';
 import { t } from '../i18n/t';
@@ -38,6 +38,7 @@ export function ObjectStyle({
   useFontsVersion(); // The text box width depends on the loaded fonts.
   const { sketch, tool, style, onStyle, selectedIds } = drawing;
 
+  if (tool === 'symbol') return <p className="panel-note">{t('style.symbols')}</p>;
   if (tool !== 'select') {
     const sample = sampleOf(tool, style, measureText);
     if (!sample) return null;
@@ -60,11 +61,13 @@ export function ObjectStyle({
     );
   }
 
-  const pick = (s: Sketch): Drawing[] => {
-    const ids = new Set(selectedIds);
-    return selectableObjects(s).filter((o) => ids.has(o.id));
-  };
-  const objects = sketch && selectedIds.length ? pick(sketch) : [];
+  const ids = new Set(selectedIds);
+  const pickAll = (s: Sketch) => selectableObjects(s).filter((o) => ids.has(o.id));
+  // Symbols in the selection keep the standard's colours (decision 13): only the drawings are styled.
+  const pick = (s: Sketch): Drawing[] => pickAll(s).filter(isDrawing);
+  const all = sketch && ids.size ? pickAll(sketch) : [];
+  const objects = all.filter(isDrawing);
+  if (all.length > 0 && objects.length === 0) return <p className="panel-note">{t('style.symbols')}</p>;
   if (!sketch || objects.length === 0) {
     return (
       <>
@@ -87,6 +90,7 @@ export function ObjectStyle({
       <p className="panel-line" data-testid="style-target">
         <strong>{only ? shapeName(only) : t('select.many', { n: objects.length })}</strong>
       </p>
+      {all.length > objects.length && <p className="panel-note">{t('style.symbols')}</p>}
       <StyleFields
         // A new selection starts with fresh fields (no half-typed values or old messages).
         key={objects.map((o) => o.id).join()}

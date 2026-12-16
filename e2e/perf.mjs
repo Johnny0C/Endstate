@@ -3,6 +3,7 @@
 // with real mouse and wheel input while the page records its frame times.
 //   npm run perf            2,000 and 5,000 objects
 //   npm run perf -- 10000   another size
+//   PERF_SYMBOLS=1          only APP-6 symbols, 12 kinds in 4 identities (stage 4.3)
 // Prints one line per scenario; details go to out/perf.json (git-ignored). Headless Edge may draw
 // without the graphics card, so read the numbers as conservative. Not part of `npm run e2e`:
 // timings depend on the computer, so they are judged by a person, not by pass/fail.
@@ -48,7 +49,7 @@ async function newProject(page, title, { blank, paper, orientation }) {
  */
 const fill = (page, projectId, sketchIds, n) =>
   page.evaluate(
-    async ([pid, ids, count]) => {
+    async ([pid, ids, count, symbols]) => {
       const db = await new Promise((ok, fail) => {
         const r = indexedDB.open('nato-sketch-tool');
         r.onsuccess = () => ok(r.result);
@@ -130,6 +131,26 @@ const fill = (page, projectId, sketchIds, n) =>
               },
             },
           ];
+          if (symbols) {
+            const entity = ['121100', '120500', '130300', '140700', '150600', '160600'][i % 6];
+            const sidc = {
+              version: '14',
+              context: '0',
+              standardIdentity: '3641'[i % 4],
+              symbolSet: '10',
+              status: '0',
+              hqTfDummy: '0',
+              amplifier: i % 12 < 6 ? '00' : '15',
+              entity,
+              sector1: '00',
+              sector2: '00',
+              commonSector1: '0',
+              commonSector2: '0',
+            };
+            const modifiers = { T: `${i % 50}` };
+            objects.push({ ...o, kind: 'symbol', sidc, x: x + 15, y: y + 10, sizeMm: 10, modifiers });
+            continue;
+          }
           objects.push({ ...o, ...shapes[i % shapes.length] });
         }
         sketch.layerTree = layers;
@@ -144,7 +165,7 @@ const fill = (page, projectId, sketchIds, n) =>
       });
       db.close();
     },
-    [projectId, sketchIds, n],
+    [projectId, sketchIds, n, !!process.env.PERF_SYMBOLS],
   );
 
 /** Runs `gesture` while the page records its frames: average fps and the slowest frame. */

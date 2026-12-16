@@ -61,6 +61,7 @@ Lines and areas of symbol set 25 (Phase 5), export (Phase 8), favourites export 
 - **Owner task, after this stage:** check the 41 new drawings.
 
 ### 4.3 Placing and editing on the canvas
+*Done on 2026-12-16.*
 - Extend selection to symbols: hit test, marquee, move, uniform resize, duplicate, delete, layers, mixed selections with drawings.
 - Place by click (several in a row until Esc) or by dragging from the panel, full-size and on the sheet. New symbols go to the active layer.
 - **Tests:** unit (bounds, resize, mixed selections); e2e (place, move, resize, undo, reload, hidden and locked layers).
@@ -91,7 +92,7 @@ Lines and areas of symbol set 25 (Phase 5), export (Phase 8), favourites export 
 
 ### 4.7 Check and close the phase
 - Process the owner's verdicts; regenerate the code list and `docs/phase1/coverage.md`.
-- Performance with 2,000 symbols (`npm run perf`, target about 60 fps).
+- Performance with 2,000 symbols (`PERF_SYMBOLS=1 npm run perf`, target about 60 fps). Measured in 4.3: not met yet (44 fps zoom, 32 fps dragging one); 500 symbols are smooth.
 - `PHASE4_REPORT.md`: exactly which rules are enforced and which are not, how many drawings are checked, all known differences. No claim of full compliance.
 - README, module READMEs, CLAUDE.md, About (milsymbol's MIT notice), screenshots, zip.
 

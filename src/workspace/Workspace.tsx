@@ -14,6 +14,7 @@ import { SketchPage } from '../canvas/SketchPage';
 import { finishSketchTyping } from '../canvas/TextEditBox';
 import { toolForKey, type ToolId } from '../canvas/tools';
 import { DEFAULT_STYLE } from '../drawing/presets';
+import { DEFAULT_SYMBOL, SymbolPicker } from '../library/SymbolPicker';
 import { uuidv7 } from '../model/ids';
 import { describePaper, pageSizeMm } from '../model/paper';
 import type { Project, Sketch } from '../model/schema';
@@ -49,6 +50,9 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
   // The drawing tool and the style for new objects: view state, kept while the project is open.
   const [tool, setTool] = useState<ToolId>('select');
   const [style, setStyle] = useState(DEFAULT_STYLE);
+  // The symbol picked in the library, and the tool to go back to when a drag from there ends nowhere.
+  const [symbol, setSymbol] = useState(DEFAULT_SYMBOL);
+  const toolBeforeDrag = useRef<ToolId | null>(null);
   // The active layer of each sketch (stage 3.5), by sketch id. Kept when its layer is deleted, so an
   // undo makes it active again; until then new objects go to the base level.
   const [activeLayers, setActiveLayers] = useState<Readonly<Record<string, string | undefined>>>({});
@@ -161,9 +165,38 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
     if (tool !== 'select') pickTool('select');
     else if (inPlaceId !== undefined) leaveInPlace();
   });
+  /** A symbol dropped from the library: selected, in a sketch that is then being edited. */
+  const onDropped = (id: string, objectId: string) => {
+    toolBeforeDrag.current = null;
+    pickTool('select');
+    if (viewId === undefined) editInPlace(id);
+    setSelectedObjects([objectId]);
+  };
+  const library = (
+    <SymbolPicker
+      symbol={symbol}
+      onSymbol={setSymbol}
+      placing={tool === 'symbol'}
+      onPlacing={(on) => pickTool(on ? 'symbol' : 'select')}
+      onDragStart={() => {
+        toolBeforeDrag.current = tool;
+        // Sketches take the symbol while its tool is on. Not at once: a page that changes during
+        // dragstart makes the browser cancel the drag.
+        setTimeout(() => {
+          if (toolBeforeDrag.current !== null) pickTool('symbol');
+        }, 0);
+      }}
+      onDragEnd={() => {
+        if (toolBeforeDrag.current !== null) pickTool(toolBeforeDrag.current);
+        toolBeforeDrag.current = null;
+      }}
+    />
+  );
   const editor: EditorState = {
     tool,
     style,
+    symbol,
+    onDropped,
     activeLayerOf,
     selectedObjects,
     onSelectObjects: setSelectedObjects,
@@ -282,6 +315,7 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
             selection={selection}
             onSelect={select}
             onOpen={openSketch}
+            library={library}
             tools={
               <ToolsSection
                 tool={tool}
@@ -299,6 +333,7 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
             onTool={pickTool}
             message={drawMessage}
             selectedCount={tool === 'select' ? selectedObjects.length : 0}
+            library={library}
           />
         )}
       </Panel>

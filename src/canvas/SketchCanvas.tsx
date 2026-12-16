@@ -3,6 +3,7 @@
 // parent, which must have the sketch's size in mm times `scale`.
 // - With a drawing tool picked, SketchEditor draws on it. On the sheet every sketch then has one, so
 //   a press in a frame that is not being edited yet draws at once.
+// - With a symbol picked in the library, SymbolPlacer places it, also by drag and drop.
 // - With the Select tool, SelectionEditor selects and edits, but only in the sketch being edited
 //   (`active`). Otherwise it is a static picture and the parent handles the pointer.
 import { useEffect, useRef, useState } from 'react';
@@ -10,10 +11,12 @@ import type { DrawStyle } from '../drawing/presets';
 import type { Sketch } from '../model/schema';
 import type { ProjectStore } from '../project/store';
 import { preloadTextFonts } from './measure';
+import type { NewSymbol } from './objectOps';
 import { selectableObjects } from './selection';
 import { SelectionEditor } from './SelectionEditor';
 import { SketchEditor } from './SketchEditor';
 import { SketchSvg } from './SketchScene';
+import { SymbolPlacer } from './SymbolPlacer';
 import { ExistingTextEditor } from './TextEditBox';
 import type { ToolId } from './tools';
 
@@ -21,6 +24,10 @@ import type { ToolId } from './tools';
 export interface EditorState {
   tool: ToolId;
   style: DrawStyle;
+  /** What the 'symbol' tool places. */
+  symbol: NewSymbol;
+  /** A symbol dragged from the library was dropped on a sketch. */
+  onDropped: (sketchId: string, objectId: string) => void;
   activeLayerOf: (sketch: Sketch) => string | undefined;
   /** The selected objects of the sketch being edited. */
   selectedObjects: readonly string[];
@@ -82,7 +89,15 @@ export function SketchCanvas({ sketch, store, scale, editor, active, sceneClass 
       }}
     >
       <SketchSvg sketch={sketch} className={sceneClass} lifted={lifted} omit={editing?.id} />
-      {tool !== 'select' ? (
+      {tool === 'symbol' ? (
+        <SymbolPlacer
+          sketch={sketch}
+          store={store}
+          symbol={editor.symbol}
+          activeLayerId={editor.activeLayerOf(sketch)}
+          onDropped={(id) => editor.onDropped(sketch.id, id)}
+        />
+      ) : tool !== 'select' ? (
         // Keyed by tool: switching tools drops a shape in progress.
         <SketchEditor
           key={`${tool}:${epoch}`}
@@ -108,7 +123,7 @@ export function SketchCanvas({ sketch, store, scale, editor, active, sceneClass 
           />
         )
       )}
-      {editing?.shape === 'text' && (
+      {editing?.kind === 'drawing' && editing.shape === 'text' && (
         <ExistingTextEditor
           key={editing.id}
           o={editing}

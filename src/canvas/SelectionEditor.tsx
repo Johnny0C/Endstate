@@ -7,17 +7,21 @@
 // - Handles resize around the opposite corner or edge (Shift keeps proportions); the drag shows live
 //   previews and becomes one undo step.
 // - Ctrl+D duplicates (+5 mm), Delete or Backspace deletes.
+// - Symbols (stage 4.3) are picked anywhere in the box around them, labels included, and only resized
+//   evenly.
 // - Double-click on a text, or Enter with one text selected, edits it in place (TextEditBox.tsx).
 // Hit testing is done by the browser on an invisible copy of each selectable object, drawn in the
 // same order, so the topmost one wins (master prompt §8.5); thin lines get a few pixels of slack.
 // Locked and hidden objects, and objects on locked or hidden layers, are not in that copy.
 import { memo, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import type { Sketch, SketchObject } from '../model/schema';
+import type { Sketch } from '../model/schema';
 import type { ProjectStore } from '../project/store';
+import { useSymbolEngine } from '../symbols/useSymbolEngine';
 import { screenToSketch, type Box, type Point } from './geometry';
 import { measureText, useFontsVersion } from './measure';
 import { addObjects, deleteObjects, replaceObjects } from './objectOps';
 import { layoutText } from './render';
+import { symbolBoxFor } from './symbolBox';
 import { keepSnug } from './textBox';
 import {
   CORNER_HANDLES,
@@ -25,18 +29,18 @@ import {
   FLAT_MM,
   handlePoint,
   HANDLES,
+  keepsProportions,
   marqueeHits,
   objectBounds,
-  onlyText,
   resizeBox,
   scaleObject,
   selectableObjects,
   translateObject,
   unionBox,
   type Handle,
+  type Selectable,
+  type SymbolBox,
 } from './selection';
-
-type Drawing = Extract<SketchObject, { kind: 'drawing' }>;
 
 type Gesture =
   | {
@@ -50,7 +54,7 @@ type Gesture =
       onClick: 'none' | 'remove' | 'only';
       d: Point;
     }
-  | { kind: 'resize'; handle: Handle; from: Box; originals: Drawing[]; keepRatio: boolean }
+  | { kind: 'resize'; handle: Handle; from: Box; originals: Selectable[]; keepRatio: boolean }
   | { kind: 'marquee'; a: Point; startPx: Point; shift: boolean; base: string[]; active: boolean };
 
 /** A pointer movement shorter than this many screen pixels is a click, not a drag. */
@@ -98,16 +102,18 @@ export function SelectionEditor(props: Props) {
   const pressedRef = useRef<string | undefined>(undefined);
   const [marquee, setMarquee] = useState<Box | null>(null);
   /** The hit shapes stay as they were during a resize: the pointer is captured, nobody presses them. */
-  const [hitsDuringResize, setHitsDuringResize] = useState<readonly Drawing[] | null>(null);
+  const [hitsDuringResize, setHitsDuringResize] = useState<readonly Selectable[] | null>(null);
 
   const selectable = useMemo(() => selectableObjects(sketch), [sketch]);
+  const symbolBox = symbolBoxFor(useSymbolEngine(selectable.some((o) => o.kind === 'symbol')));
   const selSet = new Set(selected);
   // The selection in draw order, without objects that are gone or can no longer be selected.
   const selObjects = selectable.filter((o) => selSet.has(o.id));
   const selIds = selObjects.map((o) => o.id);
-  const boxes = selObjects.map((o) => objectBounds(o, measureText));
+  const boxes = selObjects.map((o) => objectBounds(o, measureText, symbolBox));
   const box = unionBox(boxes);
-  const textOnly = onlyText(selObjects);
+  const proportional = keepsProportions(selObjects);
+  const only = selObjects.length === 1 ? selObjects[0] : undefined;
 
   /** The pointer's position in the sketch's mm. */
   const locate = (e: { clientX: number; clientY: number }): Point =>
@@ -129,7 +135,7 @@ export function SelectionEditor(props: Props) {
     }
   };
 
-  const commitReplace = (objects: Drawing[]) => store.commit(replaceObjects(sketch.id, objects));
+  const commitReplace = (objects: Selectable[]) => store.commit(replaceObjects(sketch.id, objects));
 
   /** Stops a gesture in progress and puts everything back. Returns false when there was none. */
   const cancelGesture = (): boolean => {
@@ -175,8 +181,8 @@ export function SelectionEditor(props: Props) {
       } else if ((key === 'Delete' || key === 'Backspace') && selIds.length) {
         store.commit(deleteObjects(sketch.id, selIds));
         onSelected([]);
-      } else if (key === 'Enter' && selIds.length === 1 && textOnly && !isPressable(e.target)) {
-        onEditText(selIds[0] as string);
+      } else if (key === 'Enter' && only && isText(only) && !isPressable(e.target)) {
+        onEditText(only.id);
       } else if (key.startsWith('Arrow') && selObjects.length) {
         const step = e.shiftKey ? NUDGE_SHIFT_MM : NUDGE_MM;
         const dx = key === 'ArrowLeft' ? -step : key === 'ArrowRight' ? step : 0;
@@ -210,7 +216,7 @@ export function SelectionEditor(props: Props) {
         handle,
         from: box,
         originals: selObjects,
-        keepRatio: textOnly || e.shiftKey,
+        keepRatio: proportional || e.shiftKey,
       };
       setHitsDuringResize(selectable);
       return;
@@ -283,14 +289,14 @@ export function SelectionEditor(props: Props) {
         if (!g.shift) onSelected([]);
         return;
       }
-      const hits = marqueeHits(selectable, spanBox(g.a, locate(e)), measureText);
+      const hits = marqueeHits(selectable, spanBox(g.a, locate(e)), measureText, symbolBox);
       onSelected(g.shift ? [...g.base, ...hits.filter((id) => !g.base.includes(id))] : hits);
     }
   };
 
   const onDoubleClick = () => {
     const o = selectable.find((x) => x.id === pressedRef.current);
-    if (o?.shape !== 'text') return;
+    if (!o || !isText(o)) return;
     onSelected([o.id]);
     onEditText(o.id);
   };
@@ -300,7 +306,7 @@ export function SelectionEditor(props: Props) {
   const hs = HANDLE_PX * px;
   const shownHandles = !box
     ? []
-    : (textOnly ? CORNER_HANDLES : HANDLES).filter((h) => {
+    : (proportional ? CORNER_HANDLES : HANDLES).filter((h) => {
         const flatW = box.w < FLAT_MM;
         const flatH = box.h < FLAT_MM;
         if (flatW && flatH) return false;
@@ -325,7 +331,7 @@ export function SelectionEditor(props: Props) {
       onPointerCancel={() => cancelGesture()}
       onDoubleClick={onDoubleClick}
     >
-      <HitLayer objects={hitsDuringResize ?? selectable} minWidth={hitW} />
+      <HitLayer objects={hitsDuringResize ?? selectable} minWidth={hitW} symbolBox={symbolBox} />
       {box && !editingText && (
         <g className={lifted ? 'sketch-lifted' : undefined} data-testid="selection-box">
           {boxes.length > 1 && (
@@ -370,6 +376,8 @@ export function SelectionEditor(props: Props) {
   );
 }
 
+const isText = (o: Selectable) => o.kind === 'drawing' && o.shape === 'text';
+
 const spanBox = (a: Point, b: Point): Box => ({
   x: Math.min(a.x, b.x),
   y: Math.min(a.y, b.y),
@@ -383,16 +391,18 @@ const pts = (points: readonly Point[]) => points.map((p) => `${p.x},${p.y}`).joi
 const HitLayer = memo(function HitLayer({
   objects,
   minWidth,
+  symbolBox,
 }: {
-  objects: readonly Drawing[];
+  objects: readonly Selectable[];
   minWidth: number;
+  symbolBox: SymbolBox;
 }) {
   useFontsVersion(); // A text's hit box is as wide as its text.
   return (
     // Hidden, so the browser does not paint it; "all" and "stroke" pointer events work regardless.
     <g className="sketch-hits" visibility="hidden">
       {objects.map((o) => (
-        <HitShape key={o.id} o={o} minWidth={minWidth} />
+        <HitShape key={o.id} o={o} minWidth={minWidth} symbolBox={symbolBox} />
       ))}
     </g>
   );
@@ -402,7 +412,11 @@ const HitLayer = memo(function HitLayer({
  * An invisible copy of an object for hit testing: its line at least `minWidth` wide, and its
  * inside only when it is filled (an unfilled rectangle is picked by its border, as it is drawn).
  */
-function HitShape({ o, minWidth }: { o: Drawing; minWidth: number }) {
+function HitShape({ o, minWidth, symbolBox }: { o: Selectable; minWidth: number; symbolBox: SymbolBox }) {
+  if (o.kind === 'symbol') {
+    const b = symbolBox(o);
+    return <rect data-hit-id={o.id} x={b.x} y={b.y} width={b.w} height={b.h} fill="transparent" pointerEvents="all" />;
+  }
   const stroke = 'stroke' in o ? o.stroke : undefined;
   const filled = 'fill' in o && !!o.fill;
   const common = {

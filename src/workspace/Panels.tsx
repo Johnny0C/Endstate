@@ -23,6 +23,7 @@ import type { Selection } from '../sheet/SheetView';
 import { ObjectStyle, type DrawingPanel } from '../drawing/ObjectStyle';
 import { TOOLS, type ToolId } from '../canvas/tools';
 import { LayersPanel } from '../layers/LayersPanel';
+import { SymbolDetails } from '../library/SymbolDetails';
 import { CUSTOM_MAX_MM, pageSizeMm } from '../model/paper';
 
 export type PanelSide = 'left' | 'right' | 'bottom';
@@ -104,6 +105,7 @@ export function LeftPanelBody({
   onSelect,
   onOpen,
   tools,
+  library,
 }: {
   project: Project;
   store: ProjectStore;
@@ -112,6 +114,7 @@ export function LeftPanelBody({
   onOpen: (sketchId: string) => void;
   /** The drawing tools (decision 24: drawing also works on the sheet). */
   tools?: ReactNode;
+  library?: ReactNode;
 }) {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<Sketch | null>(null);
@@ -138,6 +141,7 @@ export function LeftPanelBody({
   return (
     <>
       {tools}
+      {library && <LibrarySection>{library}</LibrarySection>}
       <Section title={t('panel.sketches')} testId="sketch-list">
         {project.sketches.length === 0 ? (
           <p className="panel-note">{t('panel.sketches.empty')}</p>
@@ -229,9 +233,6 @@ export function LeftPanelBody({
       <Section title={t('panel.tasks')}>
         <Later text={t('panel.later', { phase: 6 })} />
       </Section>
-      <Section title={t('panel.library')}>
-        <Later text={t('panel.later', { phase: 4 })} />
-      </Section>
       <ConfirmDialog
         open={toDelete !== null}
         title={t(deletingPage ? 'panel.sketches.deletePageTitle' : 'panel.sketches.deleteTitle')}
@@ -266,13 +267,17 @@ interface ToolsProps {
   editing?: { name: string; onDone: () => void } | undefined;
 }
 
-export function ToolsPanelBody(props: ToolsProps) {
+const LibrarySection = ({ children }: { children: ReactNode }) => (
+  <Section title={t('panel.library')} testId="library">
+    {children}
+  </Section>
+);
+
+export function ToolsPanelBody({ library, ...props }: ToolsProps & { library?: ReactNode }) {
   return (
     <>
       <ToolsSection {...props} />
-      <Section title={t('panel.library')}>
-        <Later text={t('panel.later', { phase: 4 })} />
-      </Section>
+      {library && <LibrarySection>{library}</LibrarySection>}
     </>
   );
 }
@@ -329,7 +334,7 @@ export function ToolsSection({
             : t(selectedCount === 1 ? 'select.one' : 'select.many', { n: selectedCount })}
         </p>
       )}
-      {tool !== 'select' && <p className="panel-note">{t('tool.style')}</p>}
+      {tool !== 'select' && tool !== 'symbol' && <p className="panel-note">{t('tool.style')}</p>}
     </Section>
   );
 }
@@ -412,8 +417,12 @@ export function RightPanelBody({
           <p className="panel-note">{t('panel.layers.none')}</p>
         )}
       </Section>
-      <Section title={t('panel.symbol')}>
-        <Later text={t('panel.later', { phase: 4 })} />
+      <Section title={t('panel.symbol')} testId="symbol-details">
+        <SymbolDetails
+          store={store}
+          sketch={drawing?.sketch}
+          selectedIds={drawing?.tool === 'select' ? drawing.selectedIds : []}
+        />
       </Section>
     </>
   );

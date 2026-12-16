@@ -108,6 +108,10 @@ export function drawingBounds(drawing: SymbolDrawing) {
   return { x: b.x - anchor.x, y: b.y - anchor.y, w: b.w, h: b.h };
 }
 
+/** The angle a symbol is drawn at: turned only where the standard allows it (decision 31). */
+export const turnOf = (o: { rotation?: number | undefined }, drawing: SymbolDrawing): number =>
+  drawing.issues.some((i) => i.field === 'rotation') ? 0 : (o.rotation ?? 0);
+
 function InvalidMark({ drawing }: { drawing: SymbolDrawing }) {
   const b = drawingBounds(drawing);
   const x = b.x - 8;
@@ -161,11 +165,10 @@ export const SymbolShape = memo(function SymbolShape({ o }: { o: SymbolObject })
     );
   }
   const drawing = symbols.engine.drawing(o);
-  // Turned only where the standard allows it (decision 31); otherwise drawn upright and marked.
-  const mayTurn = !!o.rotation && !drawing.issues.some((i) => i.field === 'rotation');
+  const turn = turnOf(o, drawing);
   return (
     <g {...common} data-symbol-state={drawing.state}>
-      <g transform={mayTurn ? `rotate(${o.rotation})` : undefined}>
+      <g transform={turn ? `rotate(${turn})` : undefined}>
         <SymbolGraphic drawing={drawing} />
       </g>
       {drawing.issues.length > 0 && <InvalidMark drawing={drawing} />}

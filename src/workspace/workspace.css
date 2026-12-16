@@ -762,6 +762,25 @@
   cursor: ew-resize;
 }
 
+/* ---- Symbols (stage 4.3) ---- */
+.sketch-page__editor--refused {
+  cursor: not-allowed;
+}
+/* White like the paper, so a symbol looks as it will on the sketch. */
+.symbol-tile {
+  height: 110px;
+  padding: var(--space-2);
+  background: var(--paper-bg);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  cursor: grab;
+}
+.symbol-preview {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 /* ---- Styling (stage 3.4) ---- */
 .style-fields {
   display: flex;

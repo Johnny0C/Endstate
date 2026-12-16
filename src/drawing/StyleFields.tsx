@@ -317,7 +317,7 @@ function Choice<T extends string>({
 }
 
 /** A number within limits, with a decimal point or comma. A bad entry is refused, with a message. */
-function NumberInput({
+export function NumberInput({
   name,
   label = name,
   value,

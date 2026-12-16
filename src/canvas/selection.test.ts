@@ -12,7 +12,7 @@ import {
   handlePoint,
   marqueeHits,
   objectBounds,
-  onlyText,
+  keepsProportions,
   resizeBox,
   scaleObject,
   selectableObjects,
@@ -22,6 +22,8 @@ import {
 
 type Drawing = Extract<SketchObject, { kind: 'drawing' }>;
 
+/** Symbols have their own tests (symbols.test.ts). */
+const symbolBox = () => ({ x: 0, y: 0, w: 1, h: 1 });
 /** A fixed-width font: every character 2 mm wide. */
 const measure: TextMeasure = (s) => s.length * 2;
 const stroke = { color: '#000000', widthMm: 0.5, dash: 'solid' as const };
@@ -102,15 +104,15 @@ describe('what can be selected (master prompt §8.5)', () => {
 
 describe('bounds and marquee', () => {
   it('each shape has its geometric box (line width not included)', () => {
-    expect(objectBounds(line(10, 20, 4, 30), measure)).toEqual({ x: 4, y: 20, w: 6, h: 10 });
-    expect(objectBounds(rect(1, 2, 3, 4), measure)).toEqual({ x: 1, y: 2, w: 3, h: 4 });
-    expect(objectBounds(ellipse(10, 10, 5, 2), measure)).toEqual({ x: 5, y: 8, w: 10, h: 4 });
-    expect(objectBounds(polygon(), measure)).toEqual({ x: 0, y: 0, w: 10, h: 20 });
-    const t = objectBounds(text(5, 5, 'abc\nab'), measure);
+    expect(objectBounds(line(10, 20, 4, 30), measure, symbolBox)).toEqual({ x: 4, y: 20, w: 6, h: 10 });
+    expect(objectBounds(rect(1, 2, 3, 4), measure, symbolBox)).toEqual({ x: 1, y: 2, w: 3, h: 4 });
+    expect(objectBounds(ellipse(10, 10, 5, 2), measure, symbolBox)).toEqual({ x: 5, y: 8, w: 10, h: 4 });
+    expect(objectBounds(polygon(), measure, symbolBox)).toEqual({ x: 0, y: 0, w: 10, h: 20 });
+    const t = objectBounds(text(5, 5, 'abc\nab'), measure, symbolBox);
     expect(t.x).toBe(5);
     expect(t.w).toBe(6); // widest line, 3 characters
     expect(t.h).toBeCloseTo(2 * 12 * (25.4 / 72) * 1.2);
-    expect(objectBounds(text(0, 0, 'a', { w: 40 }), measure).w).toBe(40);
+    expect(objectBounds(text(0, 0, 'a', { w: 40 }), measure, symbolBox).w).toBe(40);
   });
 
   it('unionBox spans all boxes; none gives undefined', () => {
@@ -122,7 +124,7 @@ describe('bounds and marquee', () => {
     const inside = rect(10, 10, 5, 5);
     const across = rect(18, 10, 5, 5);
     const exact = line(0, 0, 20, 0);
-    expect(marqueeHits([inside, across, exact], { x: 0, y: 0, w: 20, h: 20 }, measure)).toEqual([inside.id, exact.id]);
+    expect(marqueeHits([inside, across, exact], { x: 0, y: 0, w: 20, h: 20 }, measure, symbolBox)).toEqual([inside.id, exact.id]);
   });
 });
 
@@ -132,8 +134,8 @@ describe('moving', () => {
     for (const o of shapes) {
       const moved = translateObject(o, 1.004, -2);
       valid(moved);
-      const a = objectBounds(o, measure);
-      const b = objectBounds(moved, measure);
+      const a = objectBounds(o, measure, symbolBox);
+      const b = objectBounds(moved, measure, symbolBox);
       expect(b.x).toBeCloseTo(a.x + 1, 2);
       expect(b.y).toBeCloseTo(a.y - 2, 2);
       expect(b.w).toBeCloseTo(a.w, 2);
@@ -211,9 +213,9 @@ describe('resizing', () => {
   });
 
   it('a selection of only text keeps its proportions', () => {
-    expect(onlyText([text(0, 0, 'a'), text(1, 1, 'b')])).toBe(true);
-    expect(onlyText([text(0, 0, 'a'), rect(0, 0, 1, 1)])).toBe(false);
-    expect(onlyText([])).toBe(false);
+    expect(keepsProportions([text(0, 0, 'a'), text(1, 1, 'b')])).toBe(true);
+    expect(keepsProportions([text(0, 0, 'a'), rect(0, 0, 1, 1)])).toBe(false);
+    expect(keepsProportions([])).toBe(false);
   });
 });
 

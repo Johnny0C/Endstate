@@ -557,7 +557,7 @@ async function suite(kind, port) {
       (await fullPaper.locator('[data-object-id]').count()) === 3 && Math.abs(rectMm - 30) < 0.6,
       `rect ${rectMm.toFixed(2)} mm wide (30 mm stored)`,
     );
-    // ---- Stage 4.2: symbols are drawn from their stored codes. There is no way to place them yet. ----
+    // ---- Stage 4.2: symbols are drawn from their stored codes (placing them: stage 4.3, below). ----
     await page.waitForTimeout(1500);
     await page.evaluate(async (sketchId) => {
       const db = await new Promise((ok, fail) => {
@@ -1577,6 +1577,222 @@ async function suite(kind, port) {
         'changing the copy leaves the original alone; the copy is kept after a reload',
         emptied && (await copyIds()).join() === idsInCopy.join() && (await ownIds()).join() === sheetIds,
       );
+
+      // ---- Stage 4.3: placing and editing symbols, in a new sketch, offline. ----
+      await page.context().setOffline(true);
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: '+ New sketch' }).click();
+      const symFrame = page.locator('[data-frame-id]').last();
+      const symSketch = await symFrame.getAttribute('data-sketch-id');
+      await page.getByRole('button', { name: 'Open full-size' }).click();
+      await page.waitForSelector(`[data-testid="paper"][data-sketch-id="${symSketch}"]`, { timeout: 5000 });
+      const symPaper = page.getByTestId('paper');
+      const symBox = await symPaper.boundingBox();
+      const symMm = symBox.width / Number(await symPaper.getAttribute('data-width-mm'));
+      const at = (x, y) => ({ x: symBox.x + x * symMm, y: symBox.y + y * symMm });
+      const library = page.getByTestId('library');
+      const details = page.getByTestId('symbol-details');
+      const placed = () =>
+        page
+          .locator('[data-testid="paper"] [data-layer-id] [data-shape="symbol"]')
+          .evaluateAll((els) => els.map((e) => e.dataset.objectId));
+      const selectedIds = async () =>
+        (await page.getByTestId('selection-editor').getAttribute('data-selected-ids')).split(' ').filter(Boolean);
+      await library.getByTestId('symbol-tile').waitFor({ timeout: 8000 });
+
+      await library.getByRole('button', { name: 'Place on sketch' }).click();
+      await page.mouse.move(at(20, 20).x, at(20, 20).y);
+      const ghost = await page.getByTestId('symbol-ghost').locator('[data-symbol-state="drawn"]').count();
+      const none = (await placed()).length;
+      await page.mouse.click(at(20, 20).x, at(20, 20).y);
+      await library.getByLabel('Identity').selectOption('6');
+      await page.mouse.dblclick(at(45, 20).x, at(45, 20).y); // one symbol, not two on top of each other
+      await page.keyboard.press('Escape');
+      const [friendId, hostileId, ...extra] = await placed();
+      const stillPlacing = await page.getByTestId('symbol-placer').count();
+      const friend0 = await stored(symSketch, friendId);
+      const hostile0 = await stored(symSketch, hostileId);
+      check(
+        'offline, a picked symbol follows the pointer; each click places one at its point in mm until Esc',
+        ghost === 1 &&
+          none === 0 &&
+          extra.length === 0 &&
+          stillPlacing === 0 &&
+          near(friend0.x, 20, 0.5) &&
+          near(friend0.y, 20, 0.5) &&
+          friend0.sizeMm === 10 &&
+          friend0.sidc.standardIdentity === '3' &&
+          near(hostile0.x, 45, 0.5) &&
+          hostile0.sidc.standardIdentity === '6',
+        JSON.stringify({ ghost, none, extra: extra.length, stillPlacing, x: friend0?.x, y: friend0?.y }),
+      );
+
+      // Select by a click anywhere in it, move by dragging, resize with a corner, undo each.
+      await page.mouse.click(at(24, 22).x, at(24, 22).y);
+      const pickedOne = await selectedIds();
+      const named = await details.getByTestId('symbol-name').textContent();
+      const handles = await page.locator('[data-handle]').count();
+      await press(at(22, 21), at(32, 41));
+      const moved = await stored(symSketch, friendId);
+      const se = await page.locator('[data-handle="se"]').boundingBox();
+      const sePoint = { x: se.x + se.width / 2, y: se.y + se.height / 2 };
+      await press(sePoint, { x: sePoint.x + 15 * symMm, y: sePoint.y + 10 * symMm });
+      const resized = await stored(symSketch, friendId);
+      await shot('symbol-resized');
+      await page.keyboard.press('Control+z');
+      const unresized = await stored(symSketch, friendId);
+      await page.keyboard.press('Control+z');
+      const unmoved = await stored(symSketch, friendId);
+      check(
+        'a symbol is selected, moved, and resized evenly from a corner, one undo step each; its name shows in Symbol details',
+        pickedOne.join() === friendId &&
+          named === 'Infantry' &&
+          handles === 4 &&
+          near(moved.x, 30, 0.5) &&
+          near(moved.y, 40, 0.5) &&
+          near(resized.sizeMm, 19.6, 0.8) &&
+          unresized.sizeMm === 10 &&
+          unmoved.x === friend0.x,
+        JSON.stringify({ pickedOne, named, handles, x: moved?.x, y: moved?.y, size: resized?.sizeMm }),
+      );
+
+      // A selection of a drawing and symbols moves, duplicates and is deleted as one.
+      await page.keyboard.press('r');
+      await press(at(60, 10), at(70, 20));
+      await page.keyboard.press('v');
+      await page.keyboard.press('Control+a');
+      const mixed = (await selectedIds()).length;
+      await page.keyboard.press('ArrowDown');
+      const nudged = await stored(symSketch, friendId);
+      await page.keyboard.press('Control+d');
+      const doubled = (await placed()).length;
+      await page.keyboard.press('Delete');
+      const afterDelete = (await placed()).length;
+      await page.keyboard.press('Control+z');
+      await page.keyboard.press('Control+z');
+      await page.keyboard.press('Control+z');
+      check(
+        'symbols and drawings are selected, moved, duplicated and deleted together',
+        mixed === 3 && near(nudged.y, friend0.y + 1, 0.01) && doubled === 4 && afterDelete === 2,
+        JSON.stringify({ mixed, y: nudged?.y, doubled, afterDelete }),
+      );
+
+      // Rotation only where the standard allows it.
+      await library.getByLabel('Symbol set').selectOption('25');
+      await library.getByLabel('Symbol', { exact: true }).selectOption('281300');
+      await library.getByRole('button', { name: 'Place on sketch' }).click();
+      await page.mouse.click(at(30, 45).x, at(30, 45).y);
+      await page.keyboard.press('Escape');
+      const eventId = (await placed()).at(-1);
+      await page.mouse.click(at(30, 44).x, at(30, 44).y);
+      await details.getByLabel('Rotation (degrees)').selectOption('90');
+      const event = await stored(symSketch, eventId);
+      const turnedInSvg = await page.locator(`[data-object-id="${eventId}"] > g[transform="rotate(90)"]`).count();
+      await page.mouse.click(at(24, 22).x, at(24, 22).y);
+      const unitRotates = await details.getByLabel('Rotation (degrees)').count();
+      check(
+        'a symbol that may rotate has a rotation field (steps of 90°); a unit has none',
+        event.rotation === 90 && turnedInSvg === 1 && unitRotates === 0,
+        JSON.stringify({ rotation: event?.rotation, turnedInSvg, unitRotates }),
+      );
+
+      // Layers: new symbols go to the active one; a locked or hidden one refuses them.
+      await page.getByRole('button', { name: '+ Layer' }).click();
+      await library.getByRole('button', { name: 'Place on sketch' }).click();
+      await page.mouse.click(at(80, 45).x, at(80, 45).y);
+      const layered = await stored(symSketch, (await placed()).at(-1));
+      const count = (await placed()).length;
+      await page.getByRole('button', { name: 'Lock "Layer 1"' }).click();
+      await page.mouse.click(at(90, 45).x, at(90, 45).y);
+      const lockedHint = await page.getByTestId('tool-hint').textContent();
+      const ghostLocked = await page.getByTestId('symbol-ghost').count();
+      const countLocked = (await placed()).length;
+      await page.getByRole('button', { name: 'Unlock "Layer 1"' }).click();
+      await page.getByRole('button', { name: 'Hide "Layer 1"' }).click();
+      const shownHidden = (await placed()).length;
+      await page.mouse.click(at(90, 45).x, at(90, 45).y);
+      await page.getByRole('button', { name: 'Show "Layer 1"' }).click();
+      const countHidden = (await placed()).length;
+      await page.keyboard.press('Escape');
+      check(
+        'a symbol goes to the active layer; a locked or hidden layer refuses it and the Tools panel says why',
+        !!layered.layerId &&
+          lockedHint.includes('locked') &&
+          ghostLocked === 0 &&
+          countLocked === count &&
+          shownHidden === count - 1 &&
+          countHidden === count,
+        JSON.stringify({ layer: !!layered?.layerId, lockedHint, ghostLocked, count, countLocked, countHidden }),
+      );
+
+      // Dragging the tile onto the full-size sketch, then into the frame on the sheet.
+      const dragTile = async (to) => {
+        const tile = library.getByTestId('symbol-tile');
+        await tile.scrollIntoViewIfNeeded();
+        const b = await tile.boundingBox();
+        await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(b.x + b.width / 2 + 20, b.y + b.height / 2, { steps: 3 });
+        await page.waitForTimeout(100); // the workspace switches the symbol tool on
+        await page.mouse.move(to.x - 5, to.y, { steps: 5 });
+        await page.mouse.move(to.x, to.y);
+        const shown = await page.getByTestId('symbol-ghost').count();
+        await page.mouse.up();
+        return shown;
+      };
+      const before43 = await placed();
+      const ghostFull = await dragTile(at(60, 40));
+      const droppedId = (await placed()).find((id) => !before43.includes(id));
+      const dropped = droppedId && (await stored(symSketch, droppedId));
+      const droppedSelected = (await selectedIds()).join() === droppedId;
+      const outside = await page.getByTestId('tools').boundingBox();
+      const n43 = (await placed()).length;
+      await dragTile({ x: outside.x + 10, y: outside.y + 5 });
+      const toolKept = (await page.getByTestId('symbol-placer').count()) === 0;
+      check(
+        'a symbol dragged from the library drops at the pointer and is selected; dropped elsewhere, nothing happens',
+        ghostFull === 1 &&
+          near(dropped?.x, 60, 0.5) &&
+          near(dropped?.y, 40, 0.5) &&
+          droppedSelected &&
+          toolKept &&
+          (await placed()).length === n43,
+        JSON.stringify({ ghostFull, x: dropped?.x, y: dropped?.y, droppedSelected, toolKept }),
+      );
+
+      await page.getByTestId('back-to-sheet').click();
+      await page.waitForSelector('[data-block-id="operatieschets"]', { timeout: 5000 });
+      const fb = await symFrame.boundingBox();
+      const inFrameIds = () =>
+        symFrame.locator('[data-layer-id] [data-shape="symbol"]').evaluateAll((e) => e.map((x) => x.dataset.objectId));
+      const frameHad = await inFrameIds();
+      await dragTile({ x: fb.x + 50 * mmPx, y: fb.y + 10 * mmPx });
+      const sheetId = (await inFrameIds()).find((id) => !frameHad.includes(id));
+      const onSheet = sheetId && (await stored(symSketch, sheetId));
+      const frameEditing = (await symFrame.getAttribute('data-editing')) === 'true';
+      const sheetSelected = (await selectedIds()).join() === sheetId;
+      await shot('symbol-sheet');
+      await page.keyboard.press('ArrowRight');
+      const sheetMoved = await stored(symSketch, sheetId);
+      check(
+        'on the sheet, a symbol dragged into a frame lands there at the right mm, selected, and can be moved',
+        near(onSheet?.x, 50, 0.6) &&
+          near(onSheet?.y, 10, 0.6) &&
+          frameEditing &&
+          sheetSelected &&
+          near(sheetMoved?.x, onSheet?.x + 1, 0.01),
+        JSON.stringify({ x: onSheet?.x, y: onSheet?.y, frameEditing, sheetSelected }),
+      );
+      const idsBefore43 = await inFrameIds();
+      await page.reload();
+      await page.waitForSelector(`[data-sketch-id="${symSketch}"] [data-symbol-state="drawn"]`, { timeout: 8000 });
+      check(
+        'offline after a reload, the placed symbols are still there and drawn',
+        (await inFrameIds()).join() === idsBefore43.join() &&
+          (await symFrame.locator('[data-layer-id] [data-symbol-state="drawn"]').count()) === idsBefore43.length,
+        `${idsBefore43.length} symbols`,
+      );
+      await page.context().setOffline(false);
     }
 
     // A blank canvas opens on its sheet view: the page with its page sketch and no blocks.

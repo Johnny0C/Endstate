@@ -2,7 +2,8 @@
 // boxes, the marquee, and moving, resizing and duplicating objects. Pure functions in mm, unit-tested;
 // SelectionEditor.tsx does the pointer and key handling.
 //
-// Stored rotation is always 0 in Phase 3 (no rotation handles), so boxes ignore it.
+// Drawings have no rotation handles and are stored with rotation 0, so their boxes ignore it. Symbols
+// (stage 4.3) join through `SymbolBox`: only the symbol engine knows how large a drawn symbol is.
 import type { Sketch, SketchObject } from '../model/schema';
 import { uuidv7 } from '../model/ids';
 import { round2, type Box, type Point } from './geometry';
@@ -10,20 +11,33 @@ import { layerState } from './objectOps';
 import { drawOrder, layoutText, type TextMeasure } from './render';
 
 type Drawing = Extract<SketchObject, { kind: 'drawing' }>;
+export type SymbolObject = Extract<SketchObject, { kind: 'symbol' }>;
+/** What can be selected and edited. Tactical graphics join in Phase 5. */
+export type Selectable = Drawing | SymbolObject;
+/** The box around everything a symbol draws, in the sketch's mm (symbolBox.ts). */
+export type SymbolBox = (o: SymbolObject) => Box;
+
+export const isDrawing = (o: Selectable): o is Drawing => o.kind === 'drawing';
+export const isSymbol = (o: Selectable): o is SymbolObject => o.kind === 'symbol';
+
+/** A symbol's basic size L can be set and resized between these. */
+export const MIN_SYMBOL_MM = 2;
+export const MAX_SYMBOL_MM = 500;
+export const clampSymbolMm = (mm: number) => Math.min(MAX_SYMBOL_MM, Math.max(MIN_SYMBOL_MM, round2(mm)));
 
 /**
  * The objects that can be selected, in draw order (bottom first): shown, not locked, and on the base
  * level or on a layer that is visible and unlocked through all its folders (master prompt §8.5).
- * Only drawing objects for now; symbols (Phase 4) and tactical graphics (Phase 5) join later.
+ * Tactical graphics (Phase 5) are left out: they are not drawn yet.
  */
-export function selectableObjects(sketch: Sketch): Drawing[] {
-  const out: Drawing[] = [];
+export function selectableObjects(sketch: Sketch): Selectable[] {
+  const out: Selectable[] = [];
   for (const group of drawOrder(sketch)) {
     if (group.key !== 'base') {
       const layer = layerState(sketch.layerTree, group.key);
       if (!layer || !layer.visible || layer.locked) continue;
     }
-    for (const o of group.objects) if (o.kind === 'drawing' && !o.hidden && !o.locked) out.push(o);
+    for (const o of group.objects) if (o.kind !== 'tacticalGraphic' && !o.hidden && !o.locked) out.push(o);
   }
   return out;
 }
@@ -43,7 +57,8 @@ const boxOfPoints = (points: readonly Point[]): Box => {
 };
 
 /** An object's geometric box (without line width): what the handles and the marquee use. */
-export function objectBounds(o: Drawing, measure: TextMeasure): Box {
+export function objectBounds(o: Selectable, measure: TextMeasure, symbolBox: SymbolBox): Box {
+  if (o.kind === 'symbol') return symbolBox(o);
   switch (o.shape) {
     case 'line':
     case 'polyline':
@@ -71,11 +86,16 @@ export function unionBox(boxes: readonly Box[]): Box | undefined {
  * The objects a marquee selects: those lying wholly inside it. "Wholly inside" (not "touching")
  * keeps a large background area from being caught by every sweep.
  */
-export function marqueeHits(objects: readonly Drawing[], marquee: Box, measure: TextMeasure): string[] {
+export function marqueeHits(
+  objects: readonly Selectable[],
+  marquee: Box,
+  measure: TextMeasure,
+  symbolBox: SymbolBox,
+): string[] {
   const eps = 1e-9;
   return objects
     .filter((o) => {
-      const b = objectBounds(o, measure);
+      const b = objectBounds(o, measure, symbolBox);
       return (
         b.x >= marquee.x - eps &&
         b.y >= marquee.y - eps &&
@@ -91,7 +111,8 @@ export function marqueeHits(objects: readonly Drawing[], marquee: Box, measure: 
 const movePoint = (p: Point, dx: number, dy: number): Point => ({ x: round2(p.x + dx), y: round2(p.y + dy) });
 
 /** The object moved by dx, dy mm. */
-export function translateObject<O extends Drawing>(o: O, dx: number, dy: number): O {
+export function translateObject<O extends Selectable>(o: O, dx: number, dy: number): O {
+  if (o.kind === 'symbol') return { ...o, x: round2(o.x + dx), y: round2(o.y + dy) };
   switch (o.shape) {
     case 'line':
       return { ...o, points: [movePoint(o.points[0], dx, dy), movePoint(o.points[1], dx, dy)] };
@@ -158,15 +179,19 @@ const atLeast = (n: number, min = 0.01) => Math.max(round2(n), min);
 /**
  * The object scaled from the box `from` to the box `to` (each point keeps its place relative to the
  * box). Line widths and arrowheads keep their size. Text scales its font by the mean of the two
- * factors (√(sx·sy)), and its box width (if any) by the horizontal factor.
+ * factors (√(sx·sy)), and its box width (if any) by the horizontal factor. A symbol scales by the same
+ * mean, so it is never stretched (decision 14).
  */
-export function scaleObject<O extends Drawing>(o: O, from: Box, to: Box): O {
+export function scaleObject<O extends Selectable>(o: O, from: Box, to: Box): O {
   const sx = from.w >= FLAT_MM ? to.w / from.w : 1;
   const sy = from.h >= FLAT_MM ? to.h / from.h : 1;
   const map = (p: Point): Point => ({
     x: round2(to.x + (p.x - from.x) * sx),
     y: round2(to.y + (p.y - from.y) * sy),
   });
+  if (o.kind === 'symbol') {
+    return { ...o, ...map({ x: o.x, y: o.y }), sizeMm: clampSymbolMm(o.sizeMm * Math.sqrt(sx * sy)) };
+  }
   switch (o.shape) {
     case 'line':
       return { ...o, points: [map(o.points[0]), map(o.points[1])] };
@@ -197,8 +222,9 @@ export function scaleObject<O extends Drawing>(o: O, from: Box, to: Box): O {
   }
 }
 
-/** Text cannot be stretched: a selection of only text always keeps its proportions. */
-export const onlyText = (objects: readonly Drawing[]) => objects.length > 0 && objects.every((o) => o.shape === 'text');
+/** Text and symbols cannot be stretched: a selection of only those always keeps its proportions. */
+export const keepsProportions = (objects: readonly Selectable[]) =>
+  objects.length > 0 && objects.every((o) => o.kind === 'symbol' || o.shape === 'text');
 
 // ---- Duplicating ----
 
@@ -206,6 +232,6 @@ export const onlyText = (objects: readonly Drawing[]) => objects.length > 0 && o
 export const DUPLICATE_OFFSET_MM = 5;
 
 /** A copy of the object with a new id, moved by the duplicate offset. */
-export function duplicateOf<O extends Drawing>(o: O, id: string = uuidv7()): O {
+export function duplicateOf<O extends Selectable>(o: O, id: string = uuidv7()): O {
   return { ...translateObject(o, DUPLICATE_OFFSET_MM, DUPLICATE_OFFSET_MM), id };
 }

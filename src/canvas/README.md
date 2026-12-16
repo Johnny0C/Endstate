@@ -41,7 +41,7 @@ Sketches: how they are drawn, and (from stage 3.2) how they are drawn on.
     (a straight horizontal or vertical line) keeps its size. Line widths and arrowheads keep their
     size. Text scales its font by √(sx·sy) and its box width by sx; a text-only selection always
     keeps proportions (corner handles only).
-  - Stored rotation is always 0 in Phase 3, so boxes ignore it.
+  - Drawings have no rotation handles and are stored with rotation 0, so their boxes ignore it.
 - `SelectionEditor.tsx`: the Select tool's overlay. Hit testing by the browser on an invisible copy
   of each selectable object, in draw order (topmost wins; thin lines get 8 px of slack; unfilled
   shapes are picked by their outline). Moving uses the drag layer: `SketchSvg` moves the
@@ -49,6 +49,12 @@ Sketches: how they are drawn, and (from stage 3.2) how they are drawn on.
   the canvas element with no re-render; the move is one commit on release, back in the old z-order.
   The hit shapes are hidden (not painted), memoised, and kept as they were during a resize. Resizing previews through the store and ends as one gesture. Keys: arrows
   (1 mm, Shift 10 mm, one undo step per press), Ctrl+A, Ctrl+D, Delete/Backspace, Esc.
+- `symbolBox.ts` (stage 4.3): the box around everything a symbol draws, labels included, from the symbol
+  engine, one per object. Until the engine is loaded: a square of the basic size.
+- `SymbolPlacer.tsx` (stage 4.3): the `symbol` tool. The symbol picked in `src/library` follows the pointer;
+  a click places it with its true point there, on the active layer; also by drag and drop.
+- Symbols in `selection.ts`: picked anywhere in their box, moved and duplicated like drawings, resized only
+  evenly, by √(sx·sy), from 2 to 500 mm.
 - `styling.ts`: styling (stage 3.4) as pure functions. `summarize` gives the Properties panel one
   common value per field, or 'mixed'; `applyStyle` changes one object and ignores what does not apply
   to it. A line keeps its stroke and a closed shape keeps a border or a fill, so nothing becomes

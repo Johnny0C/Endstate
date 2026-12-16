@@ -1,11 +1,11 @@
 // The symbol engine, loaded once and only when a symbol is shown: the code list and the library are
 // about 1 MB. Both are precached, so this works offline.
 import { useEffect, useSyncExternalStore } from 'react';
-import { loadCodeList } from './codelist';
+import { loadCodeList, type CodeList } from './codelist';
 import { createSymbolEngine, type SymbolEngine } from './engine';
 
 export type EngineState =
-  { status: 'loading' } | { status: 'failed' } | { status: 'ready'; engine: SymbolEngine };
+  { status: 'loading' } | { status: 'failed' } | { status: 'ready'; engine: SymbolEngine; list: CodeList };
 
 let state: EngineState = { status: 'loading' };
 let loading: Promise<void> | undefined;
@@ -20,7 +20,7 @@ const setState = (next: EngineState) => {
 export function loadSymbolEngine(): Promise<void> {
   loading ??= Promise.all([loadCodeList(), import('./milsymbolRenderer')]).then(
     ([list, { milsymbolRenderer, ownRenderer }]) =>
-      setState({ status: 'ready', engine: createSymbolEngine(list, [milsymbolRenderer, ownRenderer]) }),
+      setState({ status: 'ready', list, engine: createSymbolEngine(list, [milsymbolRenderer, ownRenderer]) }),
     (e: unknown) => {
       console.error('The symbol engine did not load:', e);
       loading = undefined;
@@ -35,8 +35,10 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-/** Loads the engine on first use and re-renders when it is there. */
-export function useSymbolEngine(): EngineState {
-  useEffect(() => void loadSymbolEngine(), []);
+/** Loads the engine on first use (once it is `needed`) and re-renders when it is there. */
+export function useSymbolEngine(needed = true): EngineState {
+  useEffect(() => {
+    if (needed) void loadSymbolEngine();
+  }, [needed]);
   return useSyncExternalStore(subscribe, () => state);
 }

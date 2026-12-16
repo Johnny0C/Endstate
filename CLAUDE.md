@@ -115,12 +115,15 @@ Read this file first in every session.
     - 25:180900 printed "AS"; the standard has "ASW". Corrected in the new drawing.
     - Start screen: it now waits for the save of the project being left (`savesSettled`); it could list the old order before.
     - In Git Bash, `python` hangs on this computer; use `tools/app6_oracle/.venv/Scripts/python` or node.
-  - **4.3 design (worked out, nothing written yet; the owner asked to pause before it):**
-    - Selection maths for `Drawing | SymbolObject`; a symbol's box comes from a function (`symbolBox`, engine bounds, cached per object). Symbols scale evenly by √(sx·sy), like text; only symbols and text selected = corner handles only.
-    - A `symbol` tool (not in the tool bar) with `SymbolPlacer.tsx`: ghost at the pointer, click places several until Esc, native drag and drop from the panel; after a drop the new symbol is selected. The chosen symbol is view state in `Workspace`.
-    - `src/library/`: a simple working picker (set, symbol, identity, size, preview tile) until the real library in 4.4; `SymbolDetails` with name, code, size, and rotation for the four codes of decision 31.
-    - The style panel skips symbols (decision 13). Write large code with the Write tool: long shell commands are refused on Windows.
-  - **Next: 4.3 (placing and editing on the canvas), then 4.3b (fields of the control points, decision 33).**
+  - **4.3 DONE (2026-12-16).** Symbols are placed and edited on the canvas. `src/canvas/SymbolPlacer.tsx` (the `symbol` tool: preview at the pointer, click to place several, drop from the library), `symbolBox.ts` (a symbol's box from the engine), `selection.ts` for `Selectable = Drawing | SymbolObject`; `src/library`: `SymbolPicker` (simple lists until 4.4), `SymbolDetails` (name, code, size, rotation for decision 31). 381 unit tests and 170/170 e2e checks pass.
+  - Stage 4.3 notes:
+    - A symbol is picked anywhere in the box around its drawing, labels included. Symbols scale by √(sx·sy), 2 to 500 mm; a selection of only symbols and text has corner handles only.
+    - The symbol picked in the library is view state in `Workspace`. During a drag from the library the tool is `symbol` (set in a `setTimeout`, or the browser cancels the drag); dropped nowhere, the old tool comes back.
+    - The library panel loads the engine and code list (about 1 MB, precached) when a project opens.
+    - Drag and drop does not work by touch; "Place on sketch" does.
+    - **Performance: 500 symbols are smooth (about 60 fps; moving all at once 46, resizing all 26). 2,000 symbols miss the target** (`PERF_SYMBOLS=1 npm run perf`): zoom 44, drag one 32, drag all 17, resize all 9 fps. Drawings measured 60/43/32/13 on the same day, so the computer was slower than in stage 3.7. To solve in 4.7.
+    - Selects need an `aria-label`: the text of a wrapping label includes its options for Playwright.
+  - **Next: 4.3b (fields of the control points, decision 33).**
   - **Owner's review DONE (2026-12-15) and applied as given:** 208 pairs judged: 201 same, 6 different (now placeholders: 15:210200, 15:210500, 25:281902, 25:281903, 27:110212, 27:110312), 1 unsure (25:131500). 602 drawings are still not checked.
   - **35 more drawings were marked "different" with the owner's approval (2026-12-15)** (29 had been judged same, 6 not judged), so 41 are placeholders now, to be corrected in 4.2c. What differs:
     - other symbol: 20:121004 (REL against church doors), 15:160400 (CIV against a truck), 25:213400 (plus against a cross; ours looks like a Waypoint); not changed: 25:212902, where the standard prints Y for "Q" (perhaps its own error, ask the owner);

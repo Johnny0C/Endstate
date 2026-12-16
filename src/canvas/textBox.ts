@@ -48,7 +48,12 @@ export function withBox<O extends TextPart>(
 }
 
 /** After a change of text, font or size: a box that was snug around `before` is made snug again. */
-export function keepSnug<O extends Drawing>(before: Drawing, after: O, measure: TextMeasure): O {
+export function keepSnug<O extends Exclude<SketchObject, { kind: 'tacticalGraphic' }>>(
+  before: Exclude<SketchObject, { kind: 'tacticalGraphic' }>,
+  after: O,
+  measure: TextMeasure,
+): O {
+  if (before.kind !== 'drawing' || after.kind !== 'drawing') return after;
   if (before.shape !== 'text' || after.shape !== 'text' || !after.box || !isSnug(before, measure)) return after;
   return { ...after, box: { ...after.box, w: snugWidth(after.text, after.font, measure) } };
 }

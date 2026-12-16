@@ -4,6 +4,8 @@ import type { StringKey } from '../i18n/en';
 import type { LayerNode, Project, Sketch, SketchObject } from '../model/schema';
 import { uuidv7 } from '../model/ids';
 import type { Recipe } from '../project/store';
+import type { SymbolConfig } from '../symbols/validate';
+import { round2, type Point } from './geometry';
 import type { NewShape } from './tools';
 
 /** Finds a layer and whether it and all its folders are visible and unlocked. */
@@ -63,6 +65,34 @@ export function toObject(shape: NewShape, layerId: string | undefined, id: strin
     kind: 'drawing',
     ...shape,
   } as SketchObject;
+}
+
+/** The symbol that is placed next: what it is, and its basic size L in mm. */
+export interface NewSymbol {
+  config: SymbolConfig;
+  sizeMm: number;
+}
+
+/** The new object for a symbol with its point at `at`, on the given layer (or the base level). */
+export function symbolObject(
+  { config, sizeMm }: NewSymbol,
+  at: Point,
+  layerId: string | undefined,
+  id: string = uuidv7(),
+): Extract<SketchObject, { kind: 'symbol' }> {
+  return {
+    id,
+    ...(layerId === undefined ? {} : { layerId }),
+    hidden: false,
+    locked: false,
+    kind: 'symbol',
+    sidc: { ...config.sidc },
+    x: round2(at.x),
+    y: round2(at.y),
+    sizeMm,
+    ...(config.rotation ? { rotation: config.rotation } : {}),
+    modifiers: { ...config.modifiers },
+  };
 }
 
 /**

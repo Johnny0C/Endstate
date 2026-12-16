@@ -17,7 +17,9 @@ export type ToolId =
   | 'ellipse'
   | 'polygon'
   | 'area'
-  | 'text';
+  | 'text'
+  /** Places the symbol picked in the symbol library; not in the tool bar. SymbolPlacer.tsx. */
+  | 'symbol';
 
 /** How a tool is used: drag from a to b, draw a path, click points, or click once. */
 export type ToolMode = 'none' | 'drag' | 'path' | 'points' | 'click';
