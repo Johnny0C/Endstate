@@ -31,7 +31,6 @@ const LIMITS = [
     items: [
       'about.cannot.parts',
       'about.cannot.prose',
-      'about.cannot.geometry',
       'about.cannot.pointFields',
       'about.cannot.texts',
       'about.cannot.modifiers',

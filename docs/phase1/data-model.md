@@ -225,7 +225,7 @@ interface TacticalGraphicObject extends ObjectBase {
 }
 ```
 
-- The allowed point count and the geometry kind (point, line, area) come from the code list (`geometry`), which takes them from mil-sym-ts and marks them unverified until checked against Chapter 8.
+- The geometry kind (point, line, area) comes from the code list (`geometry`). The number of points, their order and what each one does come from Chapter 8 (`data/app6e-v1/graphics.json`, stage 5.1). Where the standard gives a distance, the list has an extra point, because there is no map scale.
 - Point-type control measures (single anchor) are stored as `SymbolObject` with `symbolSet: "25"`.
 
 ### 5.4 Drawing objects

@@ -224,6 +224,21 @@ test('only the two codes without a symbol of their own are headings by our decis
   assert.deepEqual(got, [['25:160200', 428, false], ['25:212900', 480, false]]);
 });
 
+test('only Boundary is placed although Annex A marks it as a heading (decision 45)', () => {
+  const got = entities.filter((e) => e.hasTemplate).map((e) => [`${e.ss}:${e.code}`, e.hasTemplate.page, e.trainingOnly]);
+  assert.deepEqual(got, [['25:110100', 397, true]]);
+});
+
+test('every code that can be placed has a known geometry', () => {
+  const bare = entities.filter((e) => !e.trainingOnly && !e.geometry).map((e) => `${e.ss}:${e.code}`);
+  assert.deepEqual(bare, []);
+});
+
+test('the mine types can be used on the mineline too, as in its template', () => {
+  const mines = cl.symbolSets.find((s) => s.code === '25').sector1.modifiers.find((m) => m.code === '16');
+  assert.ok(mines.onlyWith.includes('290101') && mines.onlyWith.includes('270800'));
+});
+
 test('a location (Y) has 10 to 22 characters (decision 43)', () => {
   const { min, max } = cl.textFields.find((f) => f.id === 'Y');
   assert.deepEqual([min, max], [10, 22]);

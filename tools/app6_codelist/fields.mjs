@@ -136,13 +136,28 @@ export const NO_OWN_SYMBOL = {
   '25:212900': 480, // Harbour Entrance Point: "no associated symbol"
 };
 
+/**
+ * Codes that Annex A marks "for training or hierarchical purposes only", but that have a template and draw
+ * rules of their own in Chapter 8, with its page (CLAUDE.md decision 45). They can be placed.
+ */
+export const HAS_TEMPLATE = {
+  '25:110100': 397, // Boundary: Figure 8-5 and Table 8-1
+};
+
+/** Codes whose geometry no library gives, read from their template in Chapter 8. */
+export const GEOMETRY = {
+  '25:142000': { kind: 'line', minPoints: 2, maxPoints: null, page: 446 }, // Named Area of Interest Line
+  '25:213800': { kind: 'point', minPoints: 1, maxPoints: 1, page: 486 }, // Navigational Reference Point
+};
+
 /** The entities each "only with" remark in Annex A names: a code, or a prefix for a whole family. */
 const ONLY_WITH = {
   '20:Used with Electric Power': ['120501'],
   '20:Telecommunication': ['1212'],
   '20:Used with CBRN': ['110600'],
   '25:For use with Limited Access Area, Restricted Terrain, and Severely Restricted Terrain only.': ['151100', '152400', '152500'],
-  '25:Minefields & mined areas only.': ['2707', '2708'],
+  // The remark names minefields and mined areas; the mineline's own template has "Modifier 1" too (p. 566).
+  '25:Minefields & mined areas only.': ['2707', '2708', '290101'],
 };
 /** Remarks on modifiers that are not a limit on the entity. */
 const NO_LIMIT = /^(N\/A|Optional hatching colour - [A-Z]+)$/;

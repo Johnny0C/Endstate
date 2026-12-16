@@ -90,7 +90,7 @@ describe('SIDC string', () => {
     expect(sidcFromString(sidcToString(sidc))).toEqual(sidc);
   });
 
-  it('round-trips all 1,145 usable codes', () => {
+  it('round-trips all 1,145 codes that Annex A does not mark as a heading', () => {
     const usable = list.data.symbolSets.flatMap((s) =>
       s.entities.filter((e) => !e.trainingOnly).map((e) => plainSidc(s.code, e.code)),
     );
@@ -126,7 +126,7 @@ describe('validateSymbol', () => {
     for (const s of list.data.symbolSets) {
       for (const e of s.entities) {
         const messages = messagesOf(plainSidc(s.code, e.code));
-        if (e.trainingOnly) expect(messages).toEqual(['symbol.invalid.heading']);
+        if (e.trainingOnly && !e.hasTemplate) expect(messages).toEqual(['symbol.invalid.heading']);
         else if (e.noOwnSymbol) expect(messages).toEqual(['symbol.invalid.noOwnSymbol']);
         else if (e.geometry?.kind !== 'point') expect(messages).toEqual(['symbol.invalid.notPoint']);
       }

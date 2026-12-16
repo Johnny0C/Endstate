@@ -1,9 +1,10 @@
 // A sketch's content as SVG in mm (plan 3, stage 3.1, choice 1): the one renderer used in the
 // full-size view, in frames on the sheet and for the whole-page sketch. Draw order, colours, dashes,
 // arrowheads and text layout come from render.ts. Symbols are in
-// SymbolShape.tsx. Tactical graphics (Phase 5) are not drawn yet.
-import { memo } from 'react';
+// SymbolShape.tsx. Tactical graphics are not drawn yet (Phase 5, stage 5.2); only their library is loaded.
+import { memo, useEffect } from 'react';
 import type { Sketch, SketchObject } from '../model/schema';
+import { loadGraphicLibrary } from '../symbols/graphicLibrary';
 import { measureText, useFontsVersion } from './measure';
 import { arrowHead, drawOrder, layoutText, shaftPoints, splitColor, strokeAttrs } from './render';
 import { SymbolShape } from './SymbolShape';
@@ -162,7 +163,7 @@ export function DrawingShape({ o }: { o: Drawing }) {
 }
 
 /**
- * One object. Tactical graphics are drawn from Phase 5 on. Memoised by the
+ * One object. Tactical graphics are drawn from stage 5.2 on. Memoised by the
  * object itself: Immer keeps unchanged objects identical, so a resize redraws only what changed.
  */
 const SceneObject = memo(function SceneObject({ o }: { o: SketchObject }) {
@@ -190,6 +191,10 @@ export const SketchScene = memo(function SketchScene({
   only?: ReadonlySet<string> | undefined;
 }) {
   useFontsVersion();
+  const hasGraphics = sketch.objects.some((o) => o.kind === 'tacticalGraphic');
+  useEffect(() => {
+    if (hasGraphics) loadGraphicLibrary().catch((e: unknown) => console.error('Graphics library:', e));
+  }, [hasGraphics]);
   return (
     <>
       {drawOrder(sketch).map((group) => (

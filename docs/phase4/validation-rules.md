@@ -5,7 +5,7 @@ Phase 4 · last checked 2026-12-16 · Standard: APP-06 Edition E Version 1. Page
 The rules are in `src/symbols/validate.ts`. Codes, names, lengths and symbol sets come from the
 standard's tables through `data/app6e-v1/codelist.json`. The formats and the "only with" lists were
 turned into rules by hand in `tools/app6_codelist/fields.mjs`. This covers single symbols only; lines
-and areas follow in Phase 5. **Passing these rules is not a claim of full compliance:** see "Not enforced".
+and areas are in `docs/phase5/graphics-rules.md`. **Passing these rules is not a claim of full compliance:** see "Not enforced".
 
 The About screen shows a short version of these lists (`about.can.*` and `about.cannot.*` in `src/i18n/en.ts`): change both.
 
@@ -14,7 +14,7 @@ The About screen shows a short version of these lists (`about.can.*` and `about.
 | Rule | Source |
 |---|---|
 | The symbol exists in its symbol set | Annex A entity tables |
-| Rows marked for training or hierarchy only are headings, never placed | Annex A remarks |
+| Rows marked for training or hierarchy only are headings, never placed. Boundary (25:110100) is the exception: Chapter 8 gives it a template | Annex A remarks; pp. 396-399; owner, decision 45 |
 | Two control points without a symbol of their own are headings too: 25:160200 and 25:212900 | pp. 428 and 480; owner, decision 42 |
 | A line or area is not placed as a single symbol | Geometry in the code list, see the note below |
 | Context, identity, status, headquarters/task force/dummy and amplifier are existing codes | Tables A-2, A-6, A-7, A-8 |
@@ -43,8 +43,9 @@ of 90°, p. 498), Chemical Event (281300) and Toxic Industrial Material (281301)
 
 ## Not enforced
 
-- **Geometry** (point, line or area) is not in Annex A. It comes from the rendering libraries and is not
-  yet checked against Chapter 8. Codes 25:142000 and 25:213800 have no known geometry and cannot be placed.
+- **Geometry** (point, line or area) is not in Annex A. It comes from the rendering libraries. Since stage 5.1
+  every line and area was seen in its template in Chapter 8, and so was every control point except the 14 below.
+  25:142000 (line, p. 446) and 25:213800 (point, p. 486) were read from their templates. Both have no drawing yet.
 - **Text fields of 14 point codes** are not known: they have no template, or it was not found ("notRead" in
   `point-fields.json`, without the two headings above: 212904 and headings and space debris). No fields are offered for them.
 - **P** (IFF/SIF/AIS), **Y** (location) and **AO** (engagement bar): only the length is checked.

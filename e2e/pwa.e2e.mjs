@@ -226,7 +226,7 @@ async function suite(kind, port) {
         }),
       ),
     );
-    check('offline: all 12 licence texts open', licences.length === 12 && licences.every(Boolean));
+    check('offline: all 13 licence texts open', licences.length === 13 && licences.every(Boolean));
     await page.keyboard.press('Escape');
     check('About closes with Esc', !(await page.locator('dialog[open]').count()));
 
@@ -661,6 +661,19 @@ async function suite(kind, port) {
           { H: 'WEAPONS', T: '7', T1: '2BDE', W: '080700ZMAY2026', W1: '120700ZMAY2026' },
           20,
         ),
+        // A boundary: not drawn until stage 5.2, but it loads the library for lines and areas.
+        {
+          id: crypto.randomUUID(),
+          hidden: false,
+          locked: false,
+          kind: 'tacticalGraphic',
+          sidc: sidc('25', '110100', { amplifier: '18' }),
+          points: [
+            { x: 10, y: 110 },
+            { x: 90, y: 110 },
+          ],
+          modifiers: { T: '1', T1: '2' },
+        },
       ];
       await new Promise((ok, fail) => {
         const tx = db.transaction('sketches', 'readwrite');
@@ -708,6 +721,18 @@ async function suite(kind, port) {
         Math.abs(symbolInfo.yMm - 60) < 0.2,
       JSON.stringify(symbolInfo),
     );
+    const library = await page
+      .waitForFunction(
+        () => performance.getEntriesByType('resource').find((r) => /C5Ren/.test(r.name) && r.responseEnd > 0)?.decodedBodySize,
+        undefined,
+        { timeout: 8000 },
+      )
+      .then((h) => h.jsonValue(), () => 0);
+    check(
+      'offline, a sketch with a line or area loads the library that draws them',
+      library > 4_000_000,
+      `${(library / 1e6).toFixed(1)} MB`,
+    );
     check(
       'markup in a symbol label stays text; a missing drawing and an invalid symbol are marked',
       symbolInfo.label.includes('<b>&1') &&
@@ -742,7 +767,7 @@ async function suite(kind, port) {
         const store = tx.objectStore('sketches');
         const get = store.get(sketchId);
         get.onsuccess = () =>
-          store.put({ ...get.result, objects: get.result.objects.filter((o) => o.kind !== 'symbol') });
+          store.put({ ...get.result, objects: get.result.objects.filter((o) => o.kind === 'drawing') });
         tx.oncomplete = () => ok();
         tx.onerror = () => fail(tx.error);
       });

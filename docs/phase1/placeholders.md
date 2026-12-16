@@ -19,11 +19,11 @@ These 34 usable codes are valid and selectable, but are drawn as the neutral pla
 | 20 | 121301 | Air Terminal | point | name-differs | Airport/Air Base |
 | 20 | 121309 | Sea Terminal | point | name-differs | Sea Port/Naval Base |
 | 25 | 141200 | Probable Line of Deployment | line | name-differs | Name Area of Interest Line (NAI) |
-| 25 | 142000 | Named Area of Interest Line (NAI) | ? | geometry-unknown |  |
+| 25 | 142000 | Named Area of Interest Line (NAI) | line | no-line-renderer |  |
 | 25 | 152300 | Avenue of Approach | line | name-differs | Supporting Attack |
 | 25 | 170800 | Base Defence Zone | point | milsymbol-rejects |  |
 | 25 | 180300 | Isolated Personnel Pick-up Point | point | name-differs | Isolated Recovery Point |
-| 25 | 213800 | Navigational Reference Point | ? | geometry-unknown |  |
+| 25 | 213800 | Navigational Reference Point | point | not-in-mil-sym-ts |  |
 | 25 | 291000 | Fortified Position | line | name-differs | Fighting Position |
 | 25 | 340000 | Mission Tasks | point | milsymbol-rejects |  |
 | 25 | 342200 | Security | point | milsymbol-rejects |  |

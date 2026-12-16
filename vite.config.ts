@@ -48,6 +48,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,ico,woff,woff2,ttf,json,txt}'],
+        // Workbox leaves files over 2 MB out of the offline cache, with only a warning. The library that
+        // draws lines and areas is larger.
+        maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },

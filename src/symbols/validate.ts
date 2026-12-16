@@ -1,12 +1,22 @@
 // What APP-6(E) Ver 1 allows for a symbol (master prompt §5.2), from the code list. Pure functions.
 // - `allowed*`: the choices to offer for a symbol, so that an invalid one cannot be made.
-// - `validateSymbol`: every problem of a given configuration, for anything that comes from outside the
-//   builder (a stored project, a favourite).
+// - `validateSymbol` and `validateGraphic`: every problem of a given configuration, for anything that comes
+//   from outside the builder (a stored project, a favourite).
 // - `fitToEntity`: after another base symbol is picked, drops what no longer applies, and says what.
 // - `changeConfig`: the same after one field was changed, e.g. another echelon drops field F.
-// The rules, their sources and what is NOT checked: docs/phase4/validation-rules.md.
+// The rules, their sources and what is NOT checked: docs/phase4/validation-rules.md,
+// and for lines and areas docs/phase5/graphics-rules.md.
 import type { StringKey } from '../i18n/en';
 import type { Project, Sidc } from '../model/schema';
+import {
+  graphicFieldIds,
+  graphicOf,
+  numberedField,
+  pointCountFits,
+  pointRule,
+  takesEchelon,
+  takesModifier,
+} from './graphics';
 import { pointFieldIds } from './pointFields';
 import type { CodeField, CodeList, Entity, FieldValue, Sector, SectorModifier, TextField } from './codelist';
 
@@ -17,9 +27,16 @@ export interface SymbolConfig {
   rotation?: number | undefined;
 }
 
+/** A line or area: the same attributes, with control points in mm instead of a place and a size. */
+export interface GraphicConfig {
+  sidc: Sidc;
+  modifiers: Readonly<Record<string, string>>;
+  points: readonly { x: number; y: number }[];
+}
+
 export interface SymbolIssue {
-  /** What is wrong: a SIDC field, `text:<id>` or `rotation`. */
-  field: CodeField | 'entity' | Sector | 'rotation' | `text:${string}`;
+  /** What is wrong: a SIDC field, `text:<id>`, `rotation`, or the `points` of a line or area. */
+  field: CodeField | 'entity' | Sector | 'rotation' | 'points' | `text:${string}`;
   message: StringKey;
   params: Record<string, string | number>;
 }
@@ -38,10 +55,14 @@ const NONE: Readonly<Record<CodeField, string>> = {
 const isUnspecified = (entity: string) => entity === '000000';
 
 /** A category in the tree, never a symbol: marked so by the standard, or without a symbol of its own (decision 42). */
-export const isHeading = (e: Entity) => e.trainingOnly || e.noOwnSymbol !== undefined;
+export const isHeading = (e: Entity) => (e.trainingOnly && !e.hasTemplate) || e.noOwnSymbol !== undefined;
 
-/** A single-point symbol that may be placed: not a heading, and not a line or area (Phase 5). */
+/** A single-point symbol that may be placed: not a heading, and not a line or area. */
 export const isPlaceable = (e: Entity) => !isHeading(e) && e.geometry?.kind === 'point';
+
+/** A line or area that may be placed, with several control points (Phase 5). */
+export const isGraphic = (e: Entity) =>
+  !isHeading(e) && (e.geometry?.kind === 'line' || e.geometry?.kind === 'area');
 
 export type DrawingCounts = Record<'total' | 'checked' | 'unchecked' | 'missing', number>;
 
@@ -56,9 +77,26 @@ export function drawingCounts(list: CodeList): DrawingCounts {
   return counts;
 }
 
-/** The values of a code field that apply to a symbol set. */
-export function allowedValues(list: CodeList, field: CodeField, symbolSet: Sidc['symbolSet']): FieldValue[] {
-  return list.data.sidcFields[field].values.filter((v) => !v.symbolSets || v.symbolSets.includes(symbolSet));
+const isLineOrArea = (list: CodeList, symbolSet: string, entity: string): boolean => {
+  const e = list.entity(symbolSet, entity);
+  return !!e && isGraphic(e);
+};
+
+/**
+ * The values of a code field that apply to a symbol set. With an entity also what its own template takes:
+ * a line or area has an echelon only where the template has field B.
+ */
+export function allowedValues(
+  list: CodeList,
+  field: CodeField,
+  symbolSet: Sidc['symbolSet'],
+  entity?: string,
+): FieldValue[] {
+  const noEchelon =
+    field === 'amplifier' && !!entity && isLineOrArea(list, symbolSet, entity) && !takesEchelon(entity);
+  return list.data.sidcFields[field].values.filter(
+    (v) => (!v.symbolSets || v.symbolSets.includes(symbolSet)) && (!noEchelon || v.code === NONE.amplifier),
+  );
 }
 
 /** A modifier with the digits it is stored as. */
@@ -67,7 +105,10 @@ export interface ModifierChoice {
   common: boolean;
 }
 
-/** The sector modifiers allowed for an entity: its symbol set's own, then the common ones. */
+/**
+ * The sector modifiers allowed for an entity: its symbol set's own, then the common ones. A line or area has
+ * only its own, and only where its template has a place for them.
+ */
 export function allowedModifiers(
   list: CodeList,
   sector: Sector,
@@ -76,8 +117,10 @@ export function allowedModifiers(
 ): ModifierChoice[] {
   if (isUnspecified(entity)) return [];
   const own = list.data.symbolSets.find((s) => s.code === symbolSet)?.[sector]?.modifiers ?? [];
+  const graphic = isLineOrArea(list, symbolSet, entity);
+  if (graphic && !takesModifier(entity, sector)) return [];
   // Table A-9 and A.13 name no symbol set the common tables are closed to, so neither do we.
-  const common = list.data.commonModifiers[sector].modifiers;
+  const common = graphic ? [] : list.data.commonModifiers[sector].modifiers;
   return [
     ...own
       .filter((m) => !/^0+$/.test(m.code) && (!m.onlyWith || m.onlyWith.includes(entity)))
@@ -111,7 +154,8 @@ export function withModifier(sidc: Sidc, sector: Sector, choice: ModifierChoice 
 /**
  * The text fields allowed for a symbol. Field F depends on the echelon too (1.2.13). A single control
  * measure has the fields in its own template (decision 33), in that order: these differ per symbol, and
- * the template is also right where Table 1-5 does not name the symbol set (field G of CBRN events).
+ * the template is also right where Table 1-5 does not name the symbol set (field G of CBRN events). Lines
+ * and areas likewise.
  */
 export function allowedTextFields(list: CodeList, sidc: Sidc): TextField[] {
   const entity = list.entity(sidc.symbolSet, sidc.entity);
@@ -119,12 +163,24 @@ export function allowedTextFields(list: CodeList, sidc: Sidc): TextField[] {
   if (sidc.symbolSet === '25' && entity && (isPlaceable(entity) || entity.noOwnSymbol)) {
     return pointFieldIds(sidc.entity).flatMap((id) => list.textField(id) ?? []);
   }
+  if (entity && isGraphic(entity)) {
+    return graphicFieldIds(sidc.entity).flatMap((id) => graphicField(list, id) ?? []);
+  }
   return list.data.textFields.filter(
     (f) => f.symbolSets.includes(sidc.symbolSet) && (!f.echelons || f.echelons.includes(sidc.amplifier)),
   );
 }
 
-/** A single-point symbol's longest text in a field. */
+/** A field of a line or area. X1 follows the rules of X, AM1 those of AM; the limit for points is left out. */
+function graphicField(list: CodeList, id: string): TextField | undefined {
+  const numbered = numberedField(id);
+  const found = list.textField(numbered?.base ?? id);
+  if (!found) return undefined;
+  const { maxForPoints: _, ...field } = found;
+  return numbered ? { ...field, id, name: `${field.name} ${numbered.n}` } : field;
+}
+
+/** The longest text in a field. */
 export const maxLength = (f: TextField) => f.maxForPoints ?? f.max;
 
 /** What is wrong with a text, or undefined. An empty text means "not used" and is not stored. */
@@ -158,25 +214,57 @@ export function normalizeText(f: TextField, text: string): string {
   return tries.find((s) => !textProblem(f, s)) ?? text;
 }
 
+/** What is wrong with the base symbol itself, when it should be a single point or a line or area. */
+function entityProblems(list: CodeList, sidc: Sidc, wanted: 'point' | 'graphic'): SymbolIssue[] {
+  const entity = list.entity(sidc.symbolSet, sidc.entity);
+  const problem = (message: StringKey, params: SymbolIssue['params'] = { name: entity?.name ?? '' }) => [
+    { field: 'entity' as const, message, params },
+  ];
+  if (!entity) return problem('symbol.invalid.entity', { code: sidc.entity, set: sidc.symbolSet });
+  if (entity.noOwnSymbol) return problem('symbol.invalid.noOwnSymbol');
+  if (isHeading(entity)) return problem('symbol.invalid.heading');
+  if (wanted === 'point' && !isPlaceable(entity)) return problem('symbol.invalid.notPoint');
+  if (wanted === 'graphic' && !isGraphic(entity)) return problem('graphic.invalid.notGraphic');
+  return [];
+}
+
 /** Every problem of a single-point symbol; an empty list means it is valid as far as we check. */
 export function validateSymbol(list: CodeList, config: SymbolConfig): SymbolIssue[] {
+  return [...entityProblems(list, config.sidc, 'point'), ...attributeProblems(list, config)];
+}
+
+/** Every problem of a line or area: as for a symbol, and its control points. */
+export function validateGraphic(list: CodeList, config: GraphicConfig): SymbolIssue[] {
+  const { sidc, modifiers, points } = config;
+  const wrongKind = entityProblems(list, sidc, 'graphic');
+  const issues = [...wrongKind, ...attributeProblems(list, { sidc, modifiers })];
+  const rule = wrongKind.length ? undefined : pointRule(sidc.entity);
+  if (!rule) return issues;
+  const params = { name: list.entity(sidc.symbolSet, sidc.entity)?.name ?? '' };
+  if (graphicOf(sidc.entity)?.needsEchelon && sidc.amplifier === NONE.amplifier) {
+    issues.push({ field: 'amplifier', message: 'graphic.invalid.needsEchelon', params });
+  }
+  if (!pointCountFits(rule, points.length)) {
+    const { min, max } = rule;
+    const limits = { ...params, min, count: points.length, ...(max === null ? {} : { max }) };
+    const message: StringKey = rule.step
+      ? 'graphic.invalid.pointPairs'
+      : max === null
+        ? 'graphic.invalid.tooFewPoints'
+        : min === max
+          ? 'graphic.invalid.exactPoints'
+          : 'graphic.invalid.pointRange';
+    issues.push({ field: 'points', message, params: limits });
+  }
+  return issues;
+}
+
+/** What is wrong with everything but the base symbol and its points. */
+function attributeProblems(list: CodeList, config: SymbolConfig): SymbolIssue[] {
   const { sidc, modifiers, rotation } = config;
   const issues: SymbolIssue[] = [];
   const entity = list.entity(sidc.symbolSet, sidc.entity);
   const name = entity?.name ?? sidc.entity;
-  if (!entity) {
-    issues.push({
-      field: 'entity',
-      message: 'symbol.invalid.entity',
-      params: { code: sidc.entity, set: sidc.symbolSet },
-    });
-  } else if (entity.trainingOnly) {
-    issues.push({ field: 'entity', message: 'symbol.invalid.heading', params: { name } });
-  } else if (entity.noOwnSymbol) {
-    issues.push({ field: 'entity', message: 'symbol.invalid.noOwnSymbol', params: { name } });
-  } else if (!isPlaceable(entity)) {
-    issues.push({ field: 'entity', message: 'symbol.invalid.notPoint', params: { name } });
-  }
 
   for (const field of CODE_FIELDS) {
     const value = list.value(field, sidc[field]);
@@ -184,6 +272,8 @@ export function validateSymbol(list: CodeList, config: SymbolConfig): SymbolIssu
       issues.push({ field, message: 'symbol.invalid.value', params: { code: sidc[field] } });
     } else if (value.symbolSets && !value.symbolSets.includes(sidc.symbolSet)) {
       issues.push({ field, message: 'symbol.invalid.notForSet', params: { name: value.name } });
+    } else if (!allowedValues(list, field, sidc.symbolSet, sidc.entity).includes(value)) {
+      issues.push({ field, message: 'graphic.invalid.noEchelon', params: { name } });
     }
   }
 
@@ -315,15 +405,15 @@ function settle(
 }
 
 /**
- * The stored symbols of a project that the standard does not allow, by object id. They are kept as
+ * The stored symbols, lines and areas of a project that the standard does not allow, by object id. They are kept as
  * they are and marked, never repaired or removed.
  */
 export function invalidSymbols(list: CodeList, project: Project): Map<string, SymbolIssue[]> {
   const out = new Map<string, SymbolIssue[]>();
   for (const sketch of project.sketches) {
     for (const o of sketch.objects) {
-      if (o.kind !== 'symbol') continue;
-      const issues = validateSymbol(list, o);
+      if (o.kind === 'drawing') continue;
+      const issues = o.kind === 'symbol' ? validateSymbol(list, o) : validateGraphic(list, o);
       if (issues.length) out.set(o.id, issues);
     }
   }

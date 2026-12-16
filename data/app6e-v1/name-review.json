@@ -284,6 +284,12 @@
    "libraryName": "Vertical Line Array Directional Frequency Analysis and Recording (DIFAR)",
    "note": "same full name; acronym differs"
   },
+  "25:213800": {
+   "verdict": "different",
+   "ver1Name": "Navigational Reference Point",
+   "libraryName": null,
+   "note": "mil-sym-ts does not have the code; milsymbol draws the cross without the square of the template (p. 486)"
+  },
   "25:214900": {
    "verdict": "wording",
    "ver1Name": "General Subsurface Station",

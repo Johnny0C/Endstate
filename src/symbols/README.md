@@ -19,6 +19,9 @@ APP-6(E) Ver 1 symbols: codes, rules and drawings (Phase 4).
   measures: which ones a symbol has and where, from its own template in the standard. The app draws these
   texts; the library only draws Q (the direction arrow). N ("ENY") follows the identity. Texts inside a
   symbol shrink to fit. `textWidth.ts`: text widths without a browser.
+- `graphics.ts` + `data/app6e-v1/graphics.json` (stage 5.1): the lines and areas of set 25: how many points each
+  has and what every point does, and the texts of its template. `validateGraphic()` in `validate.ts` checks them.
+- `graphicLibrary.ts`: loads mil-sym-ts, which will draw them (stage 5.2), when a sketch has one.
 - `milsymbolRenderer.ts`: milsymbol (single symbols), with its APP-6 setting and the Arimo font.
   Three renderers: `milsymbolRenderer` (icons at the standard's size), `ownRenderer` (our own drawings) and
   `uncorrectedRenderer` (the library as it is, only for the comparison).
@@ -34,5 +37,5 @@ APP-6(E) Ver 1 symbols: codes, rules and drawings (Phase 4).
 
 The drawing on a sketch is `src/canvas/SymbolShape.tsx`.
 
-What is and is not enforced, with sources: `docs/phase4/validation-rules.md`. Never use a library's
+What is and is not enforced, with sources: `docs/phase4/validation-rules.md`, and `docs/phase5/graphics-rules.md` for lines and areas. Never use a library's
 `isValid()` as validation.

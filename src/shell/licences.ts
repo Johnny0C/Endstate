@@ -12,6 +12,12 @@ export interface Licence {
 export const COMPONENT_LICENCES: Licence[] = [
   { name: 'Dexie', licence: 'Apache 2.0', file: 'dexie.txt', source: 'node_modules/dexie/LICENSE' },
   { name: 'Immer', licence: 'MIT', file: 'immer.txt', source: 'node_modules/immer/LICENSE' },
+  {
+    name: 'mil-sym-ts',
+    licence: 'Apache 2.0',
+    file: 'mil-sym-ts.txt',
+    source: 'node_modules/@armyc2.c5isr.renderer/mil-sym-ts-web/LICENSE',
+  },
   { name: 'milsymbol', licence: 'MIT', file: 'milsymbol.txt', source: 'node_modules/milsymbol/LICENSE' },
   { name: 'React', licence: 'MIT', file: 'react.txt', source: 'node_modules/react/LICENSE' },
   {

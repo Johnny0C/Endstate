@@ -17,7 +17,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import ms from 'milsymbol';
 import * as R from '@armyc2.c5isr.renderer/mil-sym-ts';
-import { NO_OWN_SYMBOL, onlyWithFor, sidcFields, textFields } from './fields.mjs';
+import { GEOMETRY, HAS_TEMPLATE, NO_OWN_SYMBOL, onlyWithFor, sidcFields, textFields } from './fields.mjs';
 import { checkOwn, checkReview, withVerdict } from './drawing.mjs';
 
 const GENERATOR_VERSION = '2.0.0';
@@ -102,7 +102,13 @@ function entityRow(ss, r) {
   // Symbol sets other than 25 contain only single-point symbols (APP-6(E) chapters 3, 4 and 7).
   if (!geomKind && ss !== '25') geomKind = 'point';
 
-  const geometry = geomKind
+  const read = GEOMETRY[`${ss}:${r.code}`];
+  if (read && geomKind) throw new Error(`${ss}:${r.code}: a library gives the geometry now; check GEOMETRY`);
+  if (read) geomKind = read.kind;
+
+  const geometry = read
+    ? { kind: read.kind, minPoints: read.minPoints, maxPoints: read.maxPoints, source: `APP-6(E) p. ${read.page}`, verified: true }
+    : geomKind
     ? { kind: geomKind, minPoints: info ? info.getMinPointCount() : 1, maxPoints: info ? info.getMaxPointCount() : 1,
         source: info ? `mil-sym-ts ${LIBS['mil-sym-ts']}` : 'symbol set (single-point by definition)', verified: false }
     : undefined;
@@ -134,6 +140,7 @@ function entityRow(ss, r) {
   const parent = parentOf(r.code, r.level);
   if (parent) out.parent = parent;
   out.trainingOnly = r.for_training_only;
+  if (HAS_TEMPLATE[key]) out.hasTemplate = { page: HAS_TEMPLATE[key] };
   if (NO_OWN_SYMBOL[key]) out.noOwnSymbol = { page: NO_OWN_SYMBOL[key] };
   out.page = r.page;
   if (geometry) out.geometry = geometry;
@@ -202,7 +209,7 @@ const codelist = {
   acknowledgement: 'Symbol codes, names and remarks are taken from NATO APP-6 Edition E Version 1 (STANAG 2019), ' +
     'published by the NATO Standardization Office. Reproduced with acknowledgement of NATO.',
   notes: [
-    'geometry comes from mil-sym-ts and is not yet verified against APP-6(E) Chapter 8.',
+    'geometry comes from mil-sym-ts, or from the page of APP-6(E) that it names. The points and rules of lines and areas are in graphics.json.',
     'render.engine "placeholder" means the code is valid and selectable but is drawn as the neutral placeholder (decision 12).',
     'render.engine "own" means drawn by us after the picture in the standard, and approved (decision 35).',
     'render.checked means that a person compared the drawing with the picture in the standard; without it, it is not yet checked (decision 28).',
@@ -210,6 +217,7 @@ const codelist = {
     'onlyWith lists the entities a modifier may be used with, read from its remark in Annex A.',
     'rotation marks the only single-point symbols whose draw rules allow rotation (Chapter 8); all others may not be rotated.',
     'trainingOnly rows are marked in the standard "for training or hierarchical purposes only".',
+    'hasTemplate: a trainingOnly row that Chapter 8 gives a template and draw rules all the same, so it can be placed (decision 45).',
     'noOwnSymbol: the standard gives this code no symbol of its own, on the page named; it is a heading too (decision 42).',
   ],
   reasons: REASONS,
@@ -250,16 +258,16 @@ fs.writeFileSync(p('data/app6e-v1/codelist.json'), text);
 // ---------- reports ----------
 const ents = symbolSets.flatMap((s) => s.entities.map((e) => ({ ss: s.code, setName: s.name, ...e })));
 const count = (xs, f) => xs.filter(f).length;
-const usable = (x) => !x.trainingOnly && !x.noOwnSymbol;
+const usable = (x) => (!x.trainingOnly || x.hasTemplate) && !x.noOwnSymbol;
 const rows = symbolSets.map((s) => {
   const e = s.entities, use = e.filter(usable);
   const geo = (k) => count(use, (x) => x.geometry?.kind === k);
-  return `| ${s.code} ${s.name} | ${e.length} | ${count(e, (x) => x.trainingOnly)} | ${count(e, (x) => x.noOwnSymbol)} | ${geo('point')} | ${geo('line') + geo('area')} | ` +
+  return `| ${s.code} ${s.name} | ${e.length} | ${count(e, (x) => x.trainingOnly && !x.hasTemplate)} | ${count(e, (x) => x.noOwnSymbol)} | ${geo('point')} | ${geo('line') + geo('area')} | ` +
     `${count(use, (x) => x.render.engine === 'milsymbol')} | ${count(use, (x) => x.render.engine === 'own')} | ${count(use, (x) => x.render.engine === 'mil-sym-ts')} | ` +
     `${count(use, (x) => x.render.engine === 'placeholder')} |`;
 });
 const use = ents.filter(usable);
-const total = `| **Total** | ${ents.length} | ${count(ents, (x) => x.trainingOnly)} | ${count(ents, (x) => x.noOwnSymbol)} | ${count(use, (x) => x.geometry?.kind === 'point')} | ` +
+const total = `| **Total** | ${ents.length} | ${count(ents, (x) => x.trainingOnly && !x.hasTemplate)} | ${count(ents, (x) => x.noOwnSymbol)} | ${count(use, (x) => x.geometry?.kind === 'point')} | ` +
   `${count(use, (x) => x.geometry && x.geometry.kind !== 'point')} | ${count(use, (x) => x.render.engine === 'milsymbol')} | ${count(use, (x) => x.render.engine === 'own')} | ` +
   `${count(use, (x) => x.render.engine === 'mil-sym-ts')} | ${count(use, (x) => x.render.engine === 'placeholder')} |`;
 const allMods = [...symbolSets.flatMap((s) => [s.sector1, s.sector2].filter(Boolean).map((m) => ({ ss: s.code, ...m }))),
@@ -279,7 +287,7 @@ Source: ${oracle.source.edition} (SHA-256 \`${oracle.source.sha256}\`). Librarie
 
 ## Entities per symbol set
 
-"Usable" leaves out the rows the standard marks "for training or hierarchical purposes only". Those rows are still in the code list, marked \`trainingOnly\`. It also leaves out the codes that the standard gives no symbol of their own, marked \`noOwnSymbol\` (decision 42).
+"Usable" leaves out the rows the standard marks "for training or hierarchical purposes only". Those rows are still in the code list, marked \`trainingOnly\`. One of them, Boundary (25:110100), has a template in Chapter 8 and counts as usable (decision 45). It also leaves out the codes that the standard gives no symbol of their own, marked \`noOwnSymbol\` (decision 42).
 
 | Symbol set | Codes | Training only | No symbol of its own | Usable: point | Usable: line/area | Drawn by milsymbol | Own drawing | Drawn by mil-sym-ts | Placeholder |
 |---|---|---|---|---|---|---|---|---|---|

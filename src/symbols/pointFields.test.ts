@@ -85,11 +85,8 @@ describe('the rules', () => {
     expect(fitted.dropped.map((d) => d.field)).toEqual(['text:T1']);
   });
 
-  it('a line still follows the list for the whole symbol set', () => {
-    const line = list.data.symbolSets
-      .find((s) => s.code === '25')!
-      .entities.find((e) => !e.trainingOnly && e.geometry?.kind === 'line')!;
-    expect(allowedTextFields(list, point(line.code)).length).toBeGreaterThan(8);
+  it('a heading still follows the list for the whole symbol set', () => {
+    expect(allowedTextFields(list, point('110000')).length).toBeGreaterThan(8);
   });
 });
 

@@ -23,11 +23,13 @@ export interface Entity {
   parent?: string;
   /** A heading in the standard: shown in the tree, never placed as a symbol. */
   trainingOnly: boolean;
+  /** Marked as a heading, but Chapter 8 gives it a template and draw rules, so it can be placed (decision 45). */
+  hasTemplate?: { page: number };
   /** The standard gives it no symbol of its own, so it is a heading too (decision 42). */
   noOwnSymbol?: { page: number };
   page: number;
-  /** Missing when no source gives it (two codes). Not yet checked against Chapter 8. */
-  geometry?: { kind: 'point' | 'line' | 'area'; minPoints: number; maxPoints: number };
+  /** Missing on headings. How many points a line or area has is in graphics.ts, not here. */
+  geometry?: { kind: 'point' | 'line' | 'area'; minPoints: number; maxPoints: number | null };
   /** Only on the few point symbols that may be rotated; null = by any angle. */
   rotation?: { stepDegrees: number | null; page: number };
   render: RenderInfo;
