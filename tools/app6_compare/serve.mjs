@@ -7,6 +7,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, out } from './build.mjs';
+import { fieldItems } from './fields.mjs';
 import { saveVerdict, VERDICTS, verdictsFor } from './review.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -26,7 +27,7 @@ if (process.argv.includes('--build') || !fs.existsSync(path.join(out, 'data.json
   console.log('Comparing the drawings (about two minutes)...');
   await build();
 }
-const items = JSON.parse(fs.readFileSync(path.join(out, 'data.json'), 'utf8'));
+const items = [...JSON.parse(fs.readFileSync(path.join(out, 'data.json'), 'utf8')), ...(await fieldItems())];
 // The type of each symbol: its symbol set, and the heading of the standard it falls under.
 const codeList = JSON.parse(fs.readFileSync(path.join(root, 'data/app6e-v1/codelist.json'), 'utf8'));
 const sets = new Map(codeList.symbolSets.map((s) => [s.code, s]));
@@ -58,7 +59,7 @@ const server = http.createServer((req, res) => {
       try {
         const { key, verdict } = JSON.parse(body);
         if (!byKey.has(key) || !(verdict === null || VERDICTS.includes(verdict))) throw new Error('unknown value');
-        saveVerdict(reviewFile, key, verdict, byKey.get(key).own);
+        saveVerdict(reviewFile, key, verdict, byKey.get(key));
         send(200, 'application/json', '{}');
       } catch (e) {
         send(400, 'text/plain', String(e));

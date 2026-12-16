@@ -67,7 +67,7 @@ Lines and areas of symbol set 25 (Phase 5), export (Phase 8), favourites export 
 - **Tests:** unit (bounds, resize, mixed selections); e2e (place, move, resize, undo, reload, hidden and locked layers).
 
 ### 4.3b Fields of the control points
-*Added on 2026-12-15 (owner, decision 33), after the demo in `spikes/e-point-fields/`.*
+*Added on 2026-12-15 (owner, decision 33), after the demo in `spikes/e-point-fields/`. **Done on 2026-12-16**; the owner's look at the placement is open.*
 - Fields per symbol: a data file says which text fields each point of set 25 has, read from its template in Chapter 8, with its page. `validate.ts` and the builder use it instead of the list for the whole symbol set.
 - The engine draws what milsymbol leaves out (H1, T1, W1 and others in the templates), placed as in the template, and N ("ENY") when the point is hostile. This is part of the engine, so it shows wherever a symbol is shown, and `undrawn()` no longer reports these fields.
 - The outside texts get the size of the standard's examples; milsymbol draws them much larger.
@@ -91,6 +91,7 @@ Lines and areas of symbol set 25 (Phase 5), export (Phase 8), favourites export 
 - **Tests:** unit (upgrade from version 1 keeps projects); e2e (save, use in another project, reload).
 
 ### 4.7 Check and close the phase
+- Redraw the six icons with lines that follow the frame, after the standard (owner, decision 37); they wait for approval like the other own drawings.
 - Process the owner's verdicts; regenerate the code list and `docs/phase1/coverage.md`.
 - Performance with 2,000 symbols (`PERF_SYMBOLS=1 npm run perf`, target about 60 fps). Measured in 4.3: not met yet (44 fps zoom, 32 fps dragging one); 500 symbols are smooth.
 - `PHASE4_REPORT.md`: exactly which rules are enforced and which are not, how many drawings are checked, all known differences. No claim of full compliance.

@@ -10,7 +10,11 @@ never committed or shipped.
    two minutes); `npm run compare -- --build` does that again, e.g. after a library update.
    `--build` also measures at which size and place the standard prints each land icon, and writes the
    factors to `data/app6e-v1/icon-fit.json` (decision 36). The app uses them; commit the file.
-3. **New drawings** comes first: our own drawings (`data/app6e-v1/own-drawings.json`, decision 35) for the
+   **Text fields** lists the control points with every field filled in (decision 33), hostile where the
+   template has field N. Judge whether each text is in the place of its letter in the template. These
+   verdicts go to `fields` in the same file; they change nothing by themselves and are for correcting
+   `data/app6e-v1/point-fields.json`. A changed place must be judged again.
+3. **New drawings**: our own drawings (`data/app6e-v1/own-drawings.json`, decision 35) for the
    symbols judged different. Each one is used in the app only after it is marked "same". The verdict
    belongs to that very drawing: when the drawing changes, it must be judged again.
    Judge the other pairs under "To check": same, different or unsure. They are sorted by type (the headings of

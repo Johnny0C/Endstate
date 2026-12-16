@@ -11,14 +11,16 @@ import {
   type IconFit,
   type OwnDrawing,
 } from './corrections';
-import { UNITS_PER_L, type SymbolRenderer } from './engine';
+import { UNITS_PER_L, type Picture, type SymbolRenderer } from './engine';
+import { withPointFields } from './pointFields';
 import { sidcToString } from './sidc';
 import { parseSvg } from './svgParts';
 import type { SymbolConfig } from './validate';
 
 /**
  * Our text field ids (Table 1-5) to the library's option names. It has no option for H1, T1, T2, W1,
- * AM, AN, AP, AP1 and AT: those are reported by `undrawn()`.
+ * AM, AN, AP, AP1 and AT: those are reported by `undrawn()`. The single control measures do not use
+ * this: pointFields.ts draws their texts.
  */
 const TEXT_OPTIONS: Readonly<Record<string, keyof SymbolOptions>> = {
   C: 'quantity',
@@ -113,25 +115,39 @@ function symbolOf({ sidc, modifiers }: SymbolConfig, corrected?: Correction) {
   }
 }
 
+const isControlMeasure = ({ sidc }: SymbolConfig) => sidc.symbolSet === '25';
+/** What the library draws of a symbol: of a control measure's fields only Q, the direction arrow. */
+const libraryPart = (config: SymbolConfig): SymbolConfig => {
+  if (!isControlMeasure(config)) return config;
+  const { Q } = config.modifiers;
+  return { ...config, modifiers: Q === undefined ? {} : { Q } };
+};
+
 const keyOf = ({ sidc }: SymbolConfig) => `${sidc.symbolSet}:${sidc.entity}`;
 
 function renderer(
   name: SymbolRenderer['name'],
   correctionFor: (config: SymbolConfig) => Correction | undefined,
 ): SymbolRenderer {
-  const make = (config: SymbolConfig) => symbolOf(config, correctionFor(config));
+  const make = (config: SymbolConfig) => symbolOf(libraryPart(config), correctionFor(config));
+  const draw = (config: SymbolConfig): Picture => {
+    const symbol = make(config);
+    const { viewBox, parts } = parseSvg(symbol.asSVG());
+    // At this size one pixel is one drawing unit; the library measures its anchor from the top left.
+    const anchor = symbol.getAnchor();
+    const picture = { parts, bounds: viewBox, anchor: { x: viewBox.x + anchor.x, y: viewBox.y + anchor.y } };
+    const { sidc, modifiers } = config;
+    return isControlMeasure(config)
+      ? withPointFields(picture, sidc.entity, modifiers, sidc.standardIdentity)
+      : picture;
+  };
   return {
     name,
     modifiersFrom: 'milsymbol',
     version: ms.getVersion(),
-    draw(config) {
-      const symbol = make(config);
-      const { viewBox, parts } = parseSvg(symbol.asSVG());
-      // At this size one pixel is one drawing unit; the library measures its anchor from the top left.
-      const anchor = symbol.getAnchor();
-      return { parts, bounds: viewBox, anchor: { x: viewBox.x + anchor.x, y: viewBox.y + anchor.y } };
-    },
-    fingerprint: (config) => make(config).asSVG(),
+    draw,
+    fingerprint: (config) =>
+      isControlMeasure(config) ? JSON.stringify(draw(config).parts) : make(config).asSVG(),
   };
 }
 

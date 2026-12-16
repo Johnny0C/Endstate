@@ -23,6 +23,8 @@ and areas follow in Phase 5. **Passing these rules is not a claim of full compli
 | 65 modifiers only with the entities their remark names (electric power, telecommunication, CBRN, limited access areas, mined areas) | Annex A remarks, sets 20 and 25 |
 | An "Unspecified" symbol has no sector modifiers | A.11 (pp. 701-702) |
 | A text field only for the symbol sets it belongs to, within its length | Table 1-5 |
+| A single control measure has exactly the text fields of its own template (decision 33) | Chapter 8, read by hand: `data/app6e-v1/point-fields.json`, with the page of each |
+| "ENY" (field N) is not typed in: it appears by itself on a hostile symbol whose template has N | Templates in Chapter 8 |
 | Field T1 at most 7 characters on a point symbol | Table 1-5 (p. 32) |
 | Format of C, J, Q, W, W1, X, Z, AE, AM, AN, AP, AP1, AT | Table 1-5 |
 | Date-time groups (W, W1) with a year of four digits, as printed, or of two digits, e.g. `151700ADEC26` | Table 1-5; two digits: owner, decision 34 |
@@ -39,6 +41,10 @@ of 90°, p. 498), Chemical Event (281300) and Toxic Industrial Material (281301)
 
 - **Geometry** (point, line or area) is not in Annex A. It comes from the rendering libraries and is not
   yet checked against Chapter 8. Codes 25:142000 and 25:213800 have no known geometry and cannot be placed.
+- **Y** (location) needs 12 to 22 characters (Table 1-5, p. 35), yet the standard's own examples on p. 589 have 10
+  ("HS10211948"). The app follows the table.
+- **Text fields of 16 point codes** are not known: they have no template, or it was not found ("notRead" in
+  `point-fields.json`: 160200, 212900, 212904 and headings and space debris). No fields are offered for them.
 - **P** (IFF/SIF/AIS), **Y** (location) and **AO** (engagement bar): only the length is checked.
 - **Dates:** the day is checked as 01 to 31, not against the month.
 - **US-only codes:** exercise, simulation, Joker and Faker are allowed, with the standard's note in the code list.
@@ -55,9 +61,9 @@ milsymbol 3.0.6 does not show:
 
 - context 3 to 8 (restricted target, no strike entity); on control measures, no context at all, and no
   "planned" status on the one tried (25:130100);
-- fields H1, T1, T2, W1, AM, AN, AP, AP1 and AT: it has no option for them;
+- fields T2, AM, AN and AT: it has no option for them, and no single symbol's template has them;
 - AR (special designator) on the symbols tried so far;
-- on control measures, most other fields: it depends on the symbol.
+- on single control measures every field of the template is drawn since stage 4.3b, by the app itself.
 
 The builder (stage 4.5) must say so when such a field is used.
 

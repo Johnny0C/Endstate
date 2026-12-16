@@ -113,6 +113,10 @@ test('our own drawing is used only when that very drawing was approved', () => {
   const review = { codes: { a: 'different' }, own: { a: { verdict: 'same', drawing: drawingId(drawing) } } };
   assert.deepEqual(verdictsFor(review, [{ key: 'a', own: drawingId(drawing) }]), { a: 'same' });
   assert.deepEqual(verdictsFor(review, [{ key: 'a', own: drawingId(changed) }]), {});
+  // Text fields are judged apart from the drawing, and for one version of their places.
+  const judged = { codes: { 'a+fields': 'same' }, fields: { 'a+fields': { verdict: 'unsure', drawing: 'x1' } } };
+  assert.deepEqual(verdictsFor(judged, [{ key: 'a+fields', fields: 'x1' }]), { 'a+fields': 'unsure' });
+  assert.deepEqual(verdictsFor(judged, [{ key: 'a+fields', fields: 'x2' }]), {});
 
   assert.throws(() => checkOwn({ library: 'm 0', drawings: {} }, 'm 1', review), /made for m 0/);
   assert.throws(() => checkOwn({ library: 'm 1', drawings: { b: drawing } }, 'm 1', review), /not judged different/);

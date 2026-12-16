@@ -123,7 +123,15 @@ Read this file first in every session.
     - Drag and drop does not work by touch; "Place on sketch" does.
     - **Performance: 500 symbols are smooth (about 60 fps; moving all at once 46, resizing all 26). 2,000 symbols miss the target** (`PERF_SYMBOLS=1 npm run perf`): zoom 44, drag one 32, drag all 17, resize all 9 fps. Drawings measured 60/43/32/13 on the same day, so the computer was slower than in stage 3.7. To solve in 4.7.
     - Selects need an `aria-label`: the text of a wrapping label includes its options for Playwright.
-  - **Next: 4.3b (fields of the control points, decision 33).**
+  - **4.3b DONE (2026-12-16).** `src/symbols/pointFields.ts` + `data/app6e-v1/point-fields.json`: the text fields of all 277 point codes of set 25, read from their templates (124 have fields, 137 have none, 16 have no template or it was not found). The app draws these texts itself, at the size and place of the standard's examples; milsymbol only draws Q. 394 unit tests, 18 code list tests and 172/172 e2e checks pass. The review page has a "Text fields" list; **owner task: look through it (120 points)**; `fields` verdicts change nothing by themselves.
+  - Stage 4.3b notes:
+    - Fields cannot be filled in yet: that is the builder (4.5). `allowedTextFields()` gives a point its own fields, in template order.
+    - Dates next to a point are small: 8.4% of the symbol size, so 0.84 mm (about 2.4 pt) on a 10 mm symbol, as in the standard's examples. Sizes are in the data file.
+    - The templates are pictures without text, so they were read from the cut-outs in `tools/app6_compare/out/icons` on contact sheets, not from the PDF.
+    - Field G (staff comments) is in the templates of CBRN events, though Table 1-5 does not list it for set 25: the template wins.
+    - 213502: the template prints the example "HOT" where its neighbours have H, so it is read as H.
+    - Found: the standard gives 25:160200 ("Templates follow") and 25:212900 ("no associated symbol") no symbol of their own, but the code list lets them be placed. Ask the owner.
+  - **Next: 4.4 (library and search).**
   - **Owner's review DONE (2026-12-15) and applied as given:** 208 pairs judged: 201 same, 6 different (now placeholders: 15:210200, 15:210500, 25:281902, 25:281903, 27:110212, 27:110312), 1 unsure (25:131500). 602 drawings are still not checked.
   - **35 more drawings were marked "different" with the owner's approval (2026-12-15)** (29 had been judged same, 6 not judged), so 41 are placeholders now, to be corrected in 4.2c. What differs:
     - other symbol: 20:121004 (REL against church doors), 15:160400 (CIV against a truck), 25:213400 (plus against a cross; ours looks like a Waypoint); not changed: 25:212902, where the standard prints Y for "Q" (perhaps its own error, ask the owner);
@@ -227,10 +235,13 @@ Read this file first in every session.
 35. **Corrected and own drawings (owner, 2026-12-15; amends the Phase 4 plan and decision 12's "later"):** symbols judged "different" are corrected or drawn by us after the standard's picture. Each one stays a placeholder until the owner approves it on the review page.
 36. **Icon size (owner, 2026-12-15):** land icons with the right shape but another size or place than in the standard are corrected automatically, from the measurements of the comparison. Only the icon changes, not the frame or the labels. Both in stage 4.2c, before 4.3.
 
+37. **The six icons with lines that follow the frame (owner, 2026-12-16):** redraw them after the standard (11:110500, 11:110600, 27:110213, 27:110214, 27:110215, 40:110108). Planned in 4.7; until then they stay as they are.
+
 ### Still open (ask the owner)
 
-- The six icons with lines that follow the frame (stage 4.2c notes): the standard prints those lines inside the octagon's main sector, the library lets them touch the frame. Redraw them, or keep them?
-- 25:212902 "Q": the standard prints a Y. An error in the standard, or is Y right?
+- 25:160200 and 25:212900 have no symbol of their own in the standard (stage 4.3b notes). Make them headings that cannot be placed?
+- Field Y: the table asks for at least 12 characters, the standard's own examples have 10. Keep the table's rule?
+- 25:212902 "Q": the standard prints a Y. The owner thinks it is an error in the standard; left as it is (Q) for now (2026-12-16).
 
 ## 4. Standard and symbol sources
 

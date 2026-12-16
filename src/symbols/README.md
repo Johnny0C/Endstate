@@ -14,6 +14,10 @@ APP-6(E) Ver 1 symbols: codes, rules and drawings (Phase 4).
   available" placeholder (decision 12), cached, with the rules it breaks. `undrawn()` lists the used
   fields that the drawing leaves out; the app must tell the user about them. Libraries sit behind
   `SymbolRenderer`; the code list says which one draws a code.
+- `pointFields.ts` + `data/app6e-v1/point-fields.json` (stage 4.3b): the text fields of the single control
+  measures: which ones a symbol has and where, from its own template in the standard. The app draws these
+  texts; the library only draws Q (the direction arrow). N ("ENY") follows the identity. Texts inside a
+  symbol shrink to fit. `textWidth.ts`: text widths without a browser.
 - `milsymbolRenderer.ts`: milsymbol (single symbols), with its APP-6 setting and the Arimo font.
   Three renderers: `milsymbolRenderer` (icons at the standard's size), `ownRenderer` (our own drawings) and
   `uncorrectedRenderer` (the library as it is, only for the comparison).

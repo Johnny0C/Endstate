@@ -6,6 +6,7 @@
 // The rules, their sources and what is NOT checked: docs/phase4/validation-rules.md.
 import type { StringKey } from '../i18n/en';
 import type { Project, Sidc } from '../model/schema';
+import { pointFieldIds } from './pointFields';
 import type { CodeField, CodeList, Entity, FieldValue, Sector, SectorModifier, TextField } from './codelist';
 
 export interface SymbolConfig {
@@ -90,8 +91,16 @@ export function withModifier(sidc: Sidc, sector: Sector, choice: ModifierChoice 
     : { ...sidc, sector2: digits, commonSector2: flag };
 }
 
-/** The text fields allowed for a symbol. Field F depends on the echelon too (1.2.13). */
+/**
+ * The text fields allowed for a symbol. Field F depends on the echelon too (1.2.13). A single control
+ * measure has the fields in its own template (decision 33), in that order: these differ per symbol, and
+ * the template is also right where Table 1-5 does not name the symbol set (field G of CBRN events).
+ */
 export function allowedTextFields(list: CodeList, sidc: Sidc): TextField[] {
+  const entity = list.entity(sidc.symbolSet, sidc.entity);
+  if (sidc.symbolSet === '25' && entity && isPlaceable(entity)) {
+    return pointFieldIds(sidc.entity).flatMap((id) => list.textField(id) ?? []);
+  }
   return list.data.textFields.filter(
     (f) => f.symbolSets.includes(sidc.symbolSet) && (!f.echelons || f.echelons.includes(sidc.amplifier)),
   );

@@ -202,7 +202,7 @@ describe('validateSymbol', () => {
   });
 
   it('uses the short length of T1 for point symbols', () => {
-    const point = plainSidc('25', '130400');
+    const point = plainSidc('25', '130300');
     expect(messagesOf(point, { T1: '1234567' })).toEqual([]);
     expect(messagesOf(point, { T1: '12345678' })).toEqual(['symbol.invalid.textLength']);
   });

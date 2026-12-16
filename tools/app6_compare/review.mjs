@@ -10,11 +10,13 @@ export const drawingId = (drawing) =>
 
 /**
  * Saves one verdict (null takes it back), codes in order, one per line. `drawing`: the id of our own
- * drawing that was judged; without it the verdict is about the library's drawing.
+ * drawing that was judged, or `fields`: that of a symbol's text fields; without them the verdict is about
+ * the library's drawing.
  */
-export function saveVerdict(file, key, verdict, drawing) {
+export function saveVerdict(file, key, verdict, { own, fields } = {}) {
   const review = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const list = drawing ? 'own' : 'codes';
+  const list = fields ? 'fields' : own ? 'own' : 'codes';
+  const drawing = fields ?? own;
   review[list] ??= {};
   if (verdict === null) delete review[list][key];
   else review[list][key] = drawing ? { verdict, drawing } : verdict;
@@ -24,12 +26,13 @@ export function saveVerdict(file, key, verdict, drawing) {
   fs.renameSync(`${file}.tmp`, file);
 }
 
-/** The verdict for each item on the page: on our own drawing where there is one. */
+/** The verdict for each item on the page: on its text fields, or our own drawing, where it has those. */
 export function verdictsFor(review, items) {
   const out = {};
-  for (const { key, own } of items) {
-    const given = review.own?.[key];
-    const verdict = own ? (given?.drawing === own ? given.verdict : undefined) : review.codes[key];
+  for (const { key, own, fields } of items) {
+    const given = fields ? review.fields?.[key] : review.own?.[key];
+    const version = fields ?? own;
+    const verdict = version ? (given?.drawing === version ? given.verdict : undefined) : review.codes[key];
     if (verdict) out[key] = verdict;
   }
   return out;

@@ -597,6 +597,14 @@ async function suite(kind, port) {
         symbol(55, 30, sidc('10', '140701')), // no checked drawing: the placeholder
         symbol(85, 30, sidc('10', '121100'), { AM: '100 M' }), // not allowed for a unit: marked
         symbol(85, 60, sidc('15', '110100')), // a rifle: the library's icon is twice the standard's size
+        // A hostile checkpoint with every field of its template (stage 4.3b).
+        symbol(
+          50,
+          95,
+          sidc('25', '130300', { standardIdentity: '6' }),
+          { H: 'WEAPONS', T: '7', T1: '2BDE', W: '080700ZMAY2026', W1: '120700ZMAY2026' },
+          20,
+        ),
       ];
       await new Promise((ok, fail) => {
         const tx = db.transaction('sketches', 'readwrite');
@@ -622,6 +630,10 @@ async function suite(kind, port) {
         label: all[1].textContent,
         markup: all[1].querySelectorAll('b').length,
         placeholder: all[2].textContent,
+        point: [...all[5].querySelectorAll('text')].map((t) => t.textContent).join('|'),
+        // How wide the text inside the point is, against its box (80 of 100 units, so 16 mm).
+        insideMm:
+          [...all[5].querySelectorAll('text')].find((t) => t.textContent === '2BDE').getBoundingClientRect().width / k,
         rifleMm: rifle.height / k,
         wMm: frame.width / k,
         hMm: frame.height / k,
@@ -632,7 +644,7 @@ async function suite(kind, port) {
     if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(repo, `out/symbols-${kind}.png`) });
     check(
       'offline, stored symbols are drawn at their size and point in mm (a unit frame is 1.5 × 1 of 10 mm)',
-      symbolInfo.states === 'drawn drawn placeholder drawn drawn' &&
+      symbolInfo.states === 'drawn drawn placeholder drawn drawn drawn' &&
         Math.abs(symbolInfo.wMm - 15) < 0.5 &&
         Math.abs(symbolInfo.hMm - 10) < 0.5 &&
         Math.abs(symbolInfo.xMm - 20) < 0.2 &&
@@ -645,7 +657,16 @@ async function suite(kind, port) {
         symbolInfo.markup === 0 &&
         symbolInfo.placeholder.includes('10 140701') &&
         symbolInfo.placeholder.includes('Symbol not available') &&
-        symbolInfo.marks === '0 0 0 1 0',
+        symbolInfo.marks === '0 0 0 1 0 0',
+    );
+    check(
+      'a control point shows every field of its template, and ENY when hostile; the text inside fits its box',
+      ['CKP', 'WEAPONS', '7', '2BDE', '080700ZMAY2026 -', '120700ZMAY2026', 'ENY'].every((x) =>
+        symbolInfo.point.split('|').includes(x),
+      ) &&
+        symbolInfo.insideMm > 8 &&
+        symbolInfo.insideMm < 16,
+      `${symbolInfo.point}; ${symbolInfo.insideMm.toFixed(1)} mm`,
     );
     check(
       'a rifle has the size of the standard (its icon fills the main sector, 4 of 10 mm)',

@@ -1,0 +1,411 @@
+{
+ "about": "Text fields of the single control measures (symbol set 25), read by hand from each symbol's own template in Chapter 8 of APP-6(E) Ver 1 (owner, decision 33). The positions and sizes follow the template and its example; in drawing units, 100 = the symbol size, y = the middle of the capitals. See src/symbols/pointFields.ts.",
+ "layouts": {
+  "actionPoint": [
+   {"field":"H1","x":100,"y":-30,"size":35,"fit":70,"bold":true},
+   {"field":"H","x":100,"y":-77,"size":15},
+   {"field":"T","x":151,"y":-44,"size":15,"anchor":"start"},
+   {"field":"W","x":55,"y":-44,"size":8.4,"anchor":"end"},
+   {"field":"W1","x":55,"y":-33,"size":8.4,"anchor":"end"},
+   {"field":"N","x":151,"y":26,"size":15,"anchor":"start"}
+  ],
+  "namedPoint": [
+   {"field":"T1","x":100,"y":15,"size":35,"fit":70,"bold":true},
+   {"field":"H","x":100,"y":-77,"size":15},
+   {"field":"T","x":151,"y":-44,"size":15,"anchor":"start"},
+   {"field":"W","x":55,"y":-44,"size":8.4,"anchor":"end"},
+   {"field":"W1","x":55,"y":-33,"size":8.4,"anchor":"end"},
+   {"field":"N","x":151,"y":26,"size":15,"anchor":"start"}
+  ],
+  "pickUpPoint": [
+   {"field":"T1","x":100,"y":15,"size":35,"fit":70,"bold":true},
+   {"field":"H","x":100,"y":-77,"size":15},
+   {"field":"T","x":151,"y":-44,"size":15,"anchor":"start"},
+   {"field":"W","x":55,"y":-44,"size":8.4,"anchor":"end"},
+   {"field":"W1","x":55,"y":-33,"size":8.4,"anchor":"end"},
+   {"field":"N","x":151,"y":26,"size":15,"anchor":"start"}
+  ],
+  "fixedTypePoint": [
+   {"field":"H","x":100,"y":-77,"size":15},
+   {"field":"T","x":151,"y":-44,"size":15,"anchor":"start"},
+   {"field":"W","x":55,"y":-44,"size":8.4,"anchor":"end"},
+   {"field":"W1","x":55,"y":-33,"size":8.4,"anchor":"end"},
+   {"field":"N","x":151,"y":26,"size":15,"anchor":"start"}
+  ],
+  "firePoint": [
+   {"field":"H","x":100,"y":-77,"size":15},
+   {"field":"T","x":151,"y":-44,"size":15,"anchor":"start"},
+   {"field":"W","x":55,"y":-44,"size":8.4,"anchor":"end"},
+   {"field":"W1","x":55,"y":-33,"size":8.4,"anchor":"end"}
+  ],
+  "servicePoint": [
+   {"field":"T1","x":100,"y":15,"size":35,"fit":70,"bold":true},
+   {"field":"H","x":100,"y":-77,"size":15},
+   {"field":"T","x":151,"y":-44,"size":15,"anchor":"start"},
+   {"field":"W","x":55,"y":-44,"size":8.4,"anchor":"end"},
+   {"field":"W1","x":55,"y":-33,"size":8.4,"anchor":"end"}
+  ],
+  "decontaminationPoint": [
+   {"field":"T1","x":100,"y":23,"size":28,"fit":70,"bold":true},
+   {"field":"H","x":100,"y":-77,"size":15},
+   {"field":"T","x":151,"y":-44,"size":15,"anchor":"start"},
+   {"field":"W","x":55,"y":-44,"size":8.4,"anchor":"end"},
+   {"field":"W1","x":55,"y":-33,"size":8.4,"anchor":"end"}
+  ],
+  "mainDecontaminationPoint": [
+   {"field":"T1","x":100,"y":27,"size":24,"fit":70,"bold":true},
+   {"field":"H","x":100,"y":-77,"size":15},
+   {"field":"T","x":151,"y":-44,"size":15,"anchor":"start"},
+   {"field":"W","x":55,"y":-44,"size":8.4,"anchor":"end"},
+   {"field":"W1","x":55,"y":-33,"size":8.4,"anchor":"end"}
+  ],
+  "evacuationPoint": [
+   {"field":"T1","x":100,"y":26,"size":25,"fit":70,"bold":true},
+   {"field":"H","x":100,"y":-77,"size":15},
+   {"field":"T","x":151,"y":-44,"size":15,"anchor":"start"},
+   {"field":"W","x":55,"y":-44,"size":8.4,"anchor":"end"},
+   {"field":"W1","x":55,"y":-33,"size":8.4,"anchor":"end"}
+  ],
+  "supplyPoint": [
+   {"field":"T1","x":100,"y":8,"size":32,"fit":70,"bold":true},
+   {"field":"H","x":100,"y":-77,"size":15},
+   {"field":"T","x":151,"y":-44,"size":15,"anchor":"start"},
+   {"field":"W","x":55,"y":-44,"size":8.4,"anchor":"end"},
+   {"field":"W1","x":55,"y":-33,"size":8.4,"anchor":"end"}
+  ],
+  "ammunitionSupplyPoint": [
+   {"field":"T1","x":100,"y":10,"size":26,"fit":70,"bold":true},
+   {"field":"H","x":100,"y":-77,"size":15},
+   {"field":"T","x":151,"y":-44,"size":15,"anchor":"start"},
+   {"field":"W","x":55,"y":-44,"size":8.4,"anchor":"end"},
+   {"field":"W1","x":55,"y":-33,"size":8.4,"anchor":"end"}
+  ],
+  "medicalSupplyPoint": [
+   {"field":"T1","x":100,"y":5,"size":32,"fit":70,"bold":true},
+   {"field":"H","x":100,"y":-77,"size":15},
+   {"field":"T","x":151,"y":-44,"size":15,"anchor":"start"},
+   {"field":"W","x":55,"y":-44,"size":8.4,"anchor":"end"},
+   {"field":"W1","x":55,"y":-33,"size":8.4,"anchor":"end"}
+  ],
+  "pictureSupplyPoint": [
+   {"field":"H","x":100,"y":-77,"size":15},
+   {"field":"T","x":151,"y":-44,"size":15,"anchor":"start"},
+   {"field":"W","x":55,"y":-44,"size":8.4,"anchor":"end"},
+   {"field":"W1","x":55,"y":-33,"size":8.4,"anchor":"end"}
+  ],
+  "departurePoint": [
+   {"field":"T","x":151,"y":-44,"size":15,"anchor":"start"}
+  ],
+  "contactPoint": [
+   {"field":"T","x":100,"y":100,"size":74,"fit":84,"bold":true}
+  ],
+  "decisionPoint": [
+   {"field":"T","x":100,"y":100,"size":40,"fit":48,"bold":true}
+  ],
+  "pointOfInterest": [
+   {"field":"T","x":100,"y":15,"size":40,"fit":62,"bold":true}
+  ],
+  "waypoint": [
+   {"field":"T","x":132,"y":100,"size":15,"anchor":"start"}
+  ],
+  "airfield": [
+   {"field":"T","x":173,"y":100,"size":17,"anchor":"start"}
+  ],
+  "targetHandover": [
+   {"field":"T","x":124,"y":68,"size":15,"anchor":"start"}
+  ],
+  "keyTerrain": [
+   {"field":"T","x":113,"y":96.5,"size":35,"fit":32,"bold":true}
+  ],
+  "vitalGround": [
+   {"field":"H","x":125,"y":147,"size":11,"anchor":"start","bold":true,"color":"black"}
+  ],
+  "targetReference": [
+   {"field":"T","x":121,"y":76,"size":10,"anchor":"start"}
+  ],
+  "airControlPoint": [
+   {"field":"T","x":100,"y":120,"size":30,"fit":60,"bold":true}
+  ],
+  "tacan": [
+   {"field":"T","x":128,"y":68,"size":14,"anchor":"start"}
+  ],
+  "isolatedPersonnel": [
+   {"field":"H","x":100,"y":3,"size":13},
+   {"field":"W","x":62,"y":35,"size":12,"anchor":"end"},
+   {"field":"W1","x":62,"y":49,"size":12,"anchor":"end"}
+  ],
+  "defendedAsset": [
+   {"field":"T","x":44,"y":75,"size":19,"anchor":"end"}
+  ],
+  "airDetonation": [
+   {"field":"X","x":139,"y":52,"size":18,"anchor":"start"}
+  ],
+  "impactPoint": [
+   {"field":"H","x":118,"y":75,"size":15,"anchor":"start"}
+  ],
+  "torpedo": [
+   {"field":"H","x":95,"y":77,"size":15}
+  ],
+  "harbour": [
+   {"field":"H","x":100,"y":100,"size":20,"fit":52}
+  ],
+  "sonobuoyNumbered": [
+   {"field":"T","x":125,"y":26,"size":20,"anchor":"start"},
+   {"field":"H","x":128,"y":52,"size":20,"anchor":"start"}
+  ],
+  "sonobuoy": [
+   {"field":"H","x":128,"y":52,"size":20,"anchor":"start"}
+  ],
+  "timedArea": [
+   {"field":"W","x":136,"y":77,"size":12,"anchor":"start"},
+   {"field":"W1","x":136,"y":92,"size":12,"anchor":"start"},
+   {"field":"T","x":136,"y":112,"size":15,"anchor":"start"}
+  ],
+  "anchorage": [
+   {"field":"H","x":100,"y":170,"size":15}
+  ],
+  "target": [
+   {"field":"AP","x":112,"y":81,"size":10.5,"anchor":"start","with":"AP1"},
+   {"field":"H","x":112,"y":124,"size":10.5,"anchor":"start"},
+   {"field":"X","x":85,"y":124,"size":10.5,"anchor":"end"}
+  ],
+  "nuclearTarget": [
+   {"field":"AP","x":118,"y":78,"size":17,"anchor":"start"}
+  ],
+  "fireSupportStation": [
+   {"field":"T","x":196,"y":96.5,"size":35,"anchor":"start","bold":true}
+  ],
+  "knownPoint": [
+   {"field":"T","x":180,"y":67,"size":30,"anchor":"start","bold":true}
+  ],
+  "minefield": [
+   {"field":"H","x":100,"y":51,"size":13,"bold":true,"color":"black"},
+   {"field":"W","x":100,"y":153,"size":13,"bold":true,"color":"black"},
+   {"field":"N","x":25,"y":100,"size":13,"bold":true},
+   {"field":"N","x":175,"y":100,"size":13,"bold":true}
+  ],
+  "cbrnEvent": [
+   {"field":"C","x":100,"y":-37,"size":21},
+   {"field":"W","x":40,"y":8,"size":15,"anchor":"end"},
+   {"field":"T","x":65,"y":78,"size":17,"anchor":"end"},
+   {"field":"H","x":160,"y":8,"size":17,"anchor":"start"},
+   {"field":"G","x":160,"y":42,"size":17,"anchor":"start"},
+   {"field":"N","x":160,"y":78,"size":17,"anchor":"start"},
+   {"field":"Y","x":100,"y":114,"size":17},
+   {"field":"Q"}
+  ],
+  "nuclearEvent": [
+   {"field":"C","x":100,"y":-37,"size":21},
+   {"field":"W","x":40,"y":8,"size":15,"anchor":"end"},
+   {"field":"T","x":65,"y":78,"size":17,"anchor":"end"},
+   {"field":"H","x":160,"y":8,"size":17,"anchor":"start"},
+   {"field":"G","x":160,"y":42,"size":17,"anchor":"start"},
+   {"field":"N","x":160,"y":78,"size":17,"anchor":"start"},
+   {"field":"Y","x":100,"y":114,"size":17},
+   {"field":"V","x":59,"y":42,"size":17,"anchor":"end"},
+   {"field":"Q"}
+  ],
+  "tower": [
+   {"field":"X","x":118,"y":42,"size":13,"anchor":"start","color":"black"}
+  ],
+  "culturalProperty": [
+   {"field":"H","x":155,"y":50,"size":20,"anchor":"start"}
+  ]
+ },
+ "points": {
+  "130100": {"page":409,"layout":"actionPoint"},
+  "130200": {"page":409,"layout":"namedPoint"},
+  "130300": {"page":409,"layout":"namedPoint"},
+  "130500": {"page":410,"layout":"contactPoint"},
+  "130700": {"page":411,"layout":"decisionPoint"},
+  "130800": {"page":411,"layout":"namedPoint"},
+  "130900": {"page":411,"layout":"namedPoint"},
+  "131001": {"page":412,"layout":"fixedTypePoint"},
+  "131002": {"page":412,"layout":"fixedTypePoint"},
+  "131003": {"page":412,"layout":"fixedTypePoint"},
+  "131100": {"page":413,"layout":"namedPoint"},
+  "131200": {"page":413,"layout":"namedPoint"},
+  "131300": {"page":413,"layout":"pointOfInterest"},
+  "131400": {"page":414,"layout":"namedPoint"},
+  "131500": {"page":414,"layout":"namedPoint"},
+  "131600": {"page":414,"layout":"namedPoint"},
+  "131800": {"page":415,"layout":"waypoint"},
+  "131900": {"page":415,"layout":"airfield"},
+  "132000": {"page":415,"layout":"targetHandover"},
+  "132100": {"page":416,"layout":"keyTerrain"},
+  "132200": {"page":416,"layout":"namedPoint"},
+  "132300": {"page":417,"layout":"vitalGround"},
+  "160300": {"page":429,"layout":"targetReference"},
+  "160400": {"page":439,"layout":"departurePoint"},
+  "180100": {"page":456,"layout":"airControlPoint"},
+  "180200": {"page":456,"layout":"airControlPoint"},
+  "180300": {"page":456,"layout":"pickUpPoint"},
+  "180600": {"page":457,"layout":"tacan"},
+  "182600": {"page":461,"layout":"isolatedPersonnel"},
+  "210300": {"page":472,"layout":"defendedAsset"},
+  "210600": {"page":473,"layout":"airDetonation"},
+  "210800": {"page":473,"layout":"impactPoint"},
+  "211000": {"page":474,"layout":"torpedo"},
+  "212800": {"page":479,"layout":"harbour"},
+  "213500": {"page":482,"layout":"sonobuoyNumbered"},
+  "213501": {"page":482,"layout":"sonobuoyNumbered"},
+  "213502": {"page":482,"layout":"sonobuoy"},
+  "213503": {"page":483,"layout":"sonobuoy"},
+  "213504": {"page":483,"layout":"sonobuoyNumbered"},
+  "213505": {"page":483,"layout":"sonobuoy"},
+  "213506": {"page":483,"layout":"sonobuoy"},
+  "213507": {"page":483,"layout":"sonobuoyNumbered"},
+  "213508": {"page":484,"layout":"sonobuoyNumbered"},
+  "213509": {"page":484,"layout":"sonobuoy"},
+  "213511": {"page":484,"layout":"sonobuoy"},
+  "213512": {"page":484,"layout":"sonobuoy"},
+  "213513": {"page":485,"layout":"sonobuoy"},
+  "213514": {"page":485,"layout":"sonobuoy"},
+  "213515": {"page":485,"layout":"sonobuoyNumbered"},
+  "214900": {"page":487,"layout":"timedArea"},
+  "215600": {"page":490,"layout":"timedArea"},
+  "217000": {"page":494,"layout":"anchorage"},
+  "240601": {"page":522,"layout":"target"},
+  "240602": {"page":522,"layout":"nuclearTarget"},
+  "240900": {"page":527,"layout":"fireSupportStation"},
+  "250100": {"page":529,"layout":"firePoint"},
+  "250200": {"page":529,"layout":"firePoint"},
+  "250300": {"page":530,"layout":"firePoint"},
+  "250400": {"page":530,"layout":"firePoint"},
+  "250500": {"page":530,"layout":"firePoint"},
+  "250600": {"page":530,"layout":"knownPoint"},
+  "270701": {"page":571,"layout":"minefield"},
+  "280800": {"page":417,"layout":"servicePoint"},
+  "281300": {"page":589,"layout":"cbrnEvent"},
+  "281301": {"page":589,"layout":"cbrnEvent"},
+  "281400": {"page":590,"layout":"cbrnEvent"},
+  "281401": {"page":590,"layout":"cbrnEvent"},
+  "281500": {"page":590,"layout":"nuclearEvent"},
+  "281600": {"page":590,"layout":"nuclearEvent"},
+  "281700": {"page":591,"layout":"cbrnEvent"},
+  "281701": {"page":591,"layout":"cbrnEvent"},
+  "281800": {"page":591,"layout":"servicePoint"},
+  "281801": {"page":591,"layout":"decontaminationPoint"},
+  "281802": {"page":592,"layout":"decontaminationPoint"},
+  "281803": {"page":592,"layout":"decontaminationPoint"},
+  "281804": {"page":592,"layout":"decontaminationPoint"},
+  "281805": {"page":592,"layout":"decontaminationPoint"},
+  "281806": {"page":593,"layout":"decontaminationPoint"},
+  "281807": {"page":593,"layout":"mainDecontaminationPoint"},
+  "281808": {"page":593,"layout":"mainDecontaminationPoint"},
+  "281809": {"page":593,"layout":"decontaminationPoint"},
+  "282001": {"page":580,"layout":"tower"},
+  "282002": {"page":580,"layout":"tower"},
+  "320101": {"page":594,"layout":"servicePoint"},
+  "320102": {"page":594,"layout":"servicePoint"},
+  "320103": {"page":595,"layout":"servicePoint"},
+  "320104": {"page":595,"layout":"servicePoint"},
+  "320200": {"page":595,"layout":"servicePoint"},
+  "320300": {"page":595,"layout":"servicePoint"},
+  "320400": {"page":596,"layout":"servicePoint"},
+  "320500": {"page":596,"layout":"servicePoint"},
+  "320600": {"page":596,"layout":"servicePoint"},
+  "320700": {"page":596,"layout":"servicePoint"},
+  "320800": {"page":597,"layout":"servicePoint"},
+  "320900": {"page":597,"layout":"servicePoint"},
+  "321000": {"page":597,"layout":"servicePoint"},
+  "321100": {"page":597,"layout":"evacuationPoint"},
+  "321200": {"page":598,"layout":"servicePoint"},
+  "321300": {"page":598,"layout":"servicePoint"},
+  "321400": {"page":598,"layout":"servicePoint"},
+  "321500": {"page":598,"layout":"servicePoint"},
+  "321600": {"page":599,"layout":"servicePoint"},
+  "321700": {"page":600,"layout":"supplyPoint"},
+  "321701": {"page":600,"layout":"supplyPoint"},
+  "321702": {"page":600,"layout":"supplyPoint"},
+  "321703": {"page":600,"layout":"supplyPoint"},
+  "321704": {"page":601,"layout":"supplyPoint"},
+  "321705": {"page":601,"layout":"ammunitionSupplyPoint"},
+  "321706": {"page":601,"layout":"supplyPoint"},
+  "321707": {"page":602,"layout":"pictureSupplyPoint"},
+  "321708": {"page":602,"layout":"pictureSupplyPoint"},
+  "321709": {"page":602,"layout":"pictureSupplyPoint"},
+  "321710": {"page":602,"layout":"pictureSupplyPoint"},
+  "321711": {"page":603,"layout":"pictureSupplyPoint"},
+  "321712": {"page":603,"layout":"pictureSupplyPoint"},
+  "321713": {"page":603,"layout":"pictureSupplyPoint"},
+  "321714": {"page":603,"layout":"pictureSupplyPoint"},
+  "321715": {"page":604,"layout":"pictureSupplyPoint"},
+  "321716": {"page":604,"layout":"pictureSupplyPoint"},
+  "321800": {"page":604,"layout":"medicalSupplyPoint"},
+  "321900": {"page":604,"layout":"medicalSupplyPoint"},
+  "360100": {"page":614,"layout":"culturalProperty"},
+  "360200": {"page":614,"layout":"culturalProperty"},
+  "360300": {"page":614,"layout":"culturalProperty"}
+ },
+ "noFields": {
+  "410": ["130400","130600"],
+  "413": ["131301"],
+  "415": ["131700"],
+  "428": ["160100","160201","160202","160203"],
+  "429": ["160204","160205"],
+  "451": ["170800"],
+  "457": ["180400","180500","180700","180800","180900"],
+  "458": ["181000","181100","181200","181300","181400","181500"],
+  "459": ["181600","181700","181800","181900","182000"],
+  "460": ["182100","182200","182300","182400","182500"],
+  "467": ["200400"],
+  "469": ["200500"],
+  "471": ["210100"],
+  "472": ["210200","210400","210500"],
+  "473": ["210700","210900"],
+  "474": ["211100","211200"],
+  "475": ["211300","211400","211500"],
+  "476": ["211600","211700","211800","211900"],
+  "477": ["212000","212100","212200"],
+  "478": ["212300","212400","212500","212600","212700"],
+  "480": ["212901","212902","212903"],
+  "481": ["213000","213100","213200"],
+  "482": ["213300","213400"],
+  "484": ["213510"],
+  "485": ["213600","213700"],
+  "486": ["213900","214100","214200","214300","214400"],
+  "487": ["214500","214600","214700","214800"],
+  "488": ["215000","215100","215200"],
+  "489": ["215300","215400","215500"],
+  "490": ["215700","215800"],
+  "491": ["215900","216000","216100","216200"],
+  "492": ["216300","216400","216500","216600"],
+  "493": ["216700","216800","216900"],
+  "494": ["217100","217200","217300","217400"],
+  "495": ["217500","217600","217700","217800","217900"],
+  "496": ["218000","218100","218200"],
+  "497": ["218300","218500"],
+  "498": ["218600","218700","218800"],
+  "499": ["218900","219000","219100","219200"],
+  "522": ["240603"],
+  "575": ["280200","280201"],
+  "576": ["280300","280400","280500"],
+  "577": ["280600","280700"],
+  "578": ["281901","281902","281903"],
+  "584": ["280900","281000","281100","281200"],
+  "637": ["340900"],
+  "639": ["341400"],
+  "640": ["341600"],
+  "648": ["342800"],
+  "658": ["344300"]
+ },
+ "notRead": {
+  "160200": "No template of its own (p. 428).",
+  "212900": "The standard says: no associated symbol (p. 480).",
+  "212904": "Its row was not found in Chapter 8.",
+  "340000": "No template found in Chapter 8.",
+  "342200": "No template found in Chapter 8.",
+  "350000": "No template found in Chapter 8.",
+  "350100": "No template found in Chapter 8.",
+  "350101": "No template found in Chapter 8.",
+  "350102": "No template found in Chapter 8.",
+  "350103": "No template found in Chapter 8.",
+  "350200": "No template found in Chapter 8.",
+  "350201": "No template found in Chapter 8.",
+  "350202": "No template found in Chapter 8.",
+  "350203": "No template found in Chapter 8.",
+  "360000": "No template found in Chapter 8.",
+  "370000": "No template found in Chapter 8."
+ }
+}

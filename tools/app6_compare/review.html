@@ -32,6 +32,9 @@
   figure { margin: 0; flex: 1; min-width: 0; }
   figure div { background: #fff; height: 150px; display: grid; place-items: center; border-radius: 3px; overflow: hidden; }
   figure img, figure svg { width: 94%; height: 140px; object-fit: contain; }
+  /* The dates are small, as in the standard. */
+  .fields { grid-column: 1 / -1; }
+  .fields img, .fields svg { height: 300px; }
   .none { color: #555; font-size: 13px; padding: 8px; text-align: center; }
   .verdict { display: flex; gap: 8px; }
   #error { color: #f0a0a0; }
@@ -41,6 +44,7 @@
   <p>
     Left: the standard. Right: our drawing. The standard prints land icons in a blue octagon without a frame; ours has the
     friendly frame. “New drawings” are ours, after the standard’s picture: one is used in the app only after you mark it “same”. Judge the icon’s shape and parts. On control measures, ignore the standard’s letters and arrows.
+    “Text fields” shows control points with every field filled in: judge whether each text is in the place of its letter.
     Keys for the outlined card: 1 same, 2 different, 3 unsure, arrows to move. Each choice is saved at once.
   </p>
   <nav id="filters"></nav>
@@ -53,22 +57,23 @@
   // Lower for control measures: one extra line moves their score very little.
   const FLAG = { octagon: 0.25, search: 0.1 };
   const VERDICTS = ['same', 'different', 'unsure'];
-  let items, verdicts, filter = 'own', type = '', shown = [], current = 0;
+  let items, verdicts, filter = 'fields', type = '', shown = [], current = 0;
 
   // A fixed pseudo-random order, so the sample is the same on every visit.
   const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 
   const filters = {
+    fields: ['Text fields', (i) => i.fields],
     own: ['New drawings', (i) => i.own],
     misshapen: ['Other proportions', (i) => i.misshapen],
     fitted: ['Size corrected', (i) => i.fit],
     check: ['To check', (i) => !i.own && (i.flagged || i.sample)],
     flagged: ['Flagged as different', (i) => i.flagged && !i.own],
     sample: ['Sample of the rest', (i) => i.sample],
-    none: ['No picture found', (i) => i.difference === null],
+    none: ['No picture found', (i) => i.difference === null && !i.fields],
     unsure: ['Unsure', (i) => verdicts[i.key] === 'unsure'],
     different: ['Judged different', (i) => verdicts[i.key] === 'different'],
-    all: ['All', () => true],
+    all: ['All drawings', (i) => !i.fields],
   };
   const el = (tag, props = {}, ...children) => {
     const e = Object.assign(document.createElement(tag), props);
@@ -189,8 +194,9 @@
         (item.shift > 0.1 ? ' · placed differently' : '') +
         (item.misshapen ? ' · other proportions' : '') +
         (item.fit ? ` · size corrected (${Math.round(item.fit.scale * 100)}% of the library’s)` : '') }),
-      el('div', { className: 'pair' }, ...standard, el('figure', {}, ours, el('figcaption', { textContent: item.own ? 'Our new drawing' : 'Ours' }))),
+      el('div', { className: 'pair' }, ...standard, el('figure', {}, ours, el('figcaption', { textContent: item.fields ? 'Ours, every field filled in' : item.own ? 'Our new drawing' : 'Ours' }))),
       el('div', { className: 'verdict' }, ...buttons));
+    if (item.fields) c.classList.add('fields');
     paint(c, item);
     return c;
   }
