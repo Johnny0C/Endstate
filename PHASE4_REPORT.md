@@ -18,14 +18,14 @@ You can now find, fill in, place and edit single APP-6(E) symbols for the land d
 | 4.4 | Library: categories, search (also on NATO abbreviations), information card | Done |
 | 4.5 | Builder, Symbol details, card over a placed symbol | Done |
 | 4.6 | Two rule changes (decisions 42 and 43), favourites | Done |
-| 4.7 | Six icons redrawn, faster dragging, this report | Done; the six icons wait for you (section 7) |
+| 4.7 | Six icons redrawn, faster dragging, this report | Done |
 
 Screenshots are in `docs/phase4/screenshots/`.
 
 ## 2. New in stage 4.7
 
 - **Six icons redrawn after the standard (decision 37):** killed victim and group of victims (11:110500, 11:110600), signaller, reconnaissance and infantry individuals (27:110213 to 27:110215), and killing (40:110108). The library draws their lines up to the frame. The standard keeps them in the middle band; where it does want lines up to the frame, as for infantry units, it prints that frame in grey.
-  - The new drawings wait for your approval. Until then the app keeps showing the library's drawings, not the "Symbol not available" box.
+  - You approved all six on the review page, and the app now uses them.
 - **Faster dragging and resizing.** The check found a real problem in dragging, now fixed (section 5).
 
 ## 3. How many drawings are checked
@@ -35,15 +35,15 @@ Of the 841 single symbols that can be placed:
 | Symbol set | Symbols | Checked: library's drawing | Checked: our own drawing | Not checked yet | Not available |
 |---|---|---|---|---|---|
 | 10 Land unit | 184 | 27 | 6 | 144 | 7 |
-| 11 Civilian unit | 11 | 2 | 0 | 9 | 0 |
+| 11 Civilian unit | 11 | 0 | 2 | 9 | 0 |
 | 15 Equipment | 175 | 55 | 4 | 114 | 2 |
 | 20 Installations | 77 | 8 | 1 | 65 | 3 |
 | 25 Control points | 275 | 64 | 27 | 171 | 13 |
-| 27 Dismounted individual | 43 | 4 | 2 | 35 | 2 |
-| 40 Stability and civil support | 76 | 14 | 1 | 59 | 2 |
-| **Total** | **841** | **174** | **41** | **597** | **29** |
+| 27 Dismounted individual | 43 | 4 | 5 | 32 | 2 |
+| 40 Stability and civil support | 76 | 13 | 2 | 59 | 2 |
+| **Total** | **841** | **171** | **47** | **594** | **29** |
 
-- You judged every drawing that the automatic comparison flagged, plus a sample (decision 28). The 597 others scored close to the standard's picture, except 15 for which no picture was found, so they have no score. The score only sorts; it is not a check.
+- You judged every drawing that the automatic comparison flagged, plus a sample (decision 28). The 594 others scored close to the standard's picture, except 15 for which no picture was found, so they have no score. The score only sorts; it is not a check.
 - **Common symbols are among the unchecked ones**, for example Infantry (10:121100).
 - "Not available" means a grey dashed box with the code and name, never a wrong symbol. Five more codes, all lines or of unknown type, are also without a drawing: 34 in total (`docs/phase1/placeholders.md`).
 - Only the icons were compared. **Frames, echelons, modifiers and other additions were not compared with the standard's pictures.**
@@ -117,7 +117,6 @@ Not tested: browsers other than Edge, touch or pen input, and a real install by 
 
 ## 7. Needed from you
 
-1. **Approve the six new drawings** (a few minutes): run `npm run compare`, open http://127.0.0.1:8770 and choose "New drawings". Six have no verdict yet. "Same" puts one in the app, after `npm run codelist`, which I can run for you.
-2. **Look at the text fields of the control points** (120 points): the list "Text fields" on the same page. This was already open from stage 4.3b, and nothing waits for it.
-3. **Optional:** judge more of the 597 unchecked drawings on that page, starting with the symbols you use most.
-4. **Your approval of this report.** Phase 5 then starts with a plan for you to approve.
+1. **Look at the text fields of the control points** (120 points): run `npm run compare`, open http://127.0.0.1:8770 and choose "Text fields". This was already open from stage 4.3b, and nothing waits for it.
+2. **Optional:** judge more of the 594 unchecked drawings on that page, starting with the symbols you use most.
+3. **Your approval of this report.** Phase 5 then starts with a plan for you to approve.

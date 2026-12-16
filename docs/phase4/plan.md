@@ -97,7 +97,7 @@ Lines and areas of symbol set 25 (Phase 5), export (Phase 8), favourites export 
 - **Tests:** unit (the two headings cannot be placed or found as symbols; Y with 9, 10, 22 and 23 characters; upgrade from version 1 keeps projects); e2e (save, use in another project, reload).
 
 ### 4.7 Check and close the phase
-*Done on 2026-12-16 (`PHASE4_REPORT.md`); the six new drawings wait for the owner.*
+*Done on 2026-12-16 (`PHASE4_REPORT.md`); the owner approved the six new drawings.*
 - Redraw the six icons with lines that follow the frame, after the standard (owner, decision 37); they wait for approval like the other own drawings.
 - Process the owner's verdicts; regenerate the code list and `docs/phase1/coverage.md`.
 - Performance with 2,000 symbols (`PERF_SYMBOLS=1 npm run perf`, target about 60 fps). Measured in 4.3: not met yet (44 fps zoom, 32 fps dragging one); 500 symbols are smooth.

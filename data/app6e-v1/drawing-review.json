@@ -244,6 +244,14 @@
    "verdict": "same",
    "drawing": "19ffb6dc26f5"
   },
+  "11:110500": {
+   "verdict": "same",
+   "drawing": "7515fb4b3b30"
+  },
+  "11:110600": {
+   "verdict": "same",
+   "drawing": "c8a62e51b5bf"
+  },
   "15:160400": {
    "verdict": "same",
    "drawing": "3f7fadae913d"
@@ -376,9 +384,25 @@
    "verdict": "same",
    "drawing": "2998708d3bf2"
   },
+  "27:110213": {
+   "verdict": "same",
+   "drawing": "2f727742f115"
+  },
+  "27:110214": {
+   "verdict": "same",
+   "drawing": "ddeaee65f926"
+  },
+  "27:110215": {
+   "verdict": "same",
+   "drawing": "1865b8e80ea4"
+  },
   "27:110312": {
    "verdict": "same",
    "drawing": "9e9d94ecc368"
+  },
+  "40:110108": {
+   "verdict": "same",
+   "drawing": "7515fb4b3b30"
   },
   "40:130200": {
    "verdict": "same",

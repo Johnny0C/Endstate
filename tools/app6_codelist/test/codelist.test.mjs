@@ -153,11 +153,15 @@ test('size corrections are only for land symbols that the library draws', () => 
 });
 
 test('the committed code list follows the committed verdicts', () => {
+  const { drawings } = JSON.parse(read('data/app6e-v1/own-drawings.json'));
   const { codes, own = {} } = JSON.parse(read('data/app6e-v1/drawing-review.json'));
   for (const e of entities) {
     const verdict = codes[`${e.ss}:${e.code}`];
     const replaced = ['drawing-differs', 'own-drawing-waiting'].includes(e.render.reason) || e.render.engine === 'own';
-    assert.equal(replaced, verdict === 'different', `${e.ss}:${e.code}`);
+    // A refining drawing (decision 37) replaces the library's once it is approved, whatever was said about that.
+    const key = `${e.ss}:${e.code}`;
+    const refined = !!drawings[key]?.refines && own[key]?.verdict === 'same' && own[key].drawing === drawingId(drawings[key]);
+    assert.equal(replaced, verdict === 'different' || refined, `${e.ss}:${e.code}`);
     if (e.render.engine === 'own') assert.equal(own[`${e.ss}:${e.code}`].verdict, 'same');
     const checked = (verdict === 'same' && e.render.engine === 'milsymbol') || e.render.engine === 'own';
     assert.equal(e.render.checked === true, checked, `${e.ss}:${e.code}`);
