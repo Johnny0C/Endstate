@@ -172,6 +172,8 @@ export const TacticalGraphicObjectSchema = z.strictObject({
   kind: z.literal('tacticalGraphic'),
   sidc: SidcSchema,
   points: z.array(Point).min(1),
+  /** text height; arrowheads and other marks scale with it. Missing = 3 mm. */
+  labelMm: z.number().positive().optional(),
   modifiers: Modifiers,
 });
 

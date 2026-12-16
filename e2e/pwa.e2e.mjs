@@ -674,6 +674,22 @@ async function suite(kind, port) {
           ],
           modifiers: { T: '1', T1: '2' },
         },
+        ...[
+          // A planned enemy area with markup in its name, an obstacle of an enemy, a code without a
+          // drawing, and a field that the template does not have.
+          [sidc('25', '120200', { standardIdentity: '6', status: '1' }), [[10, 130], [50, 125], [60, 150], [15, 155]], { T: '<i>x</i>' }],
+          [sidc('25', '290201', { standardIdentity: '6' }), [[70, 130], [120, 130]], {}],
+          [sidc('25', '291000'), [[70, 150], [100, 150]], {}],
+          [sidc('25', '140300'), [[110, 150], [140, 150]], { T: 'ALFA', H: 'NO' }],
+        ].map(([code, points, modifiers]) => ({
+          id: crypto.randomUUID(),
+          hidden: false,
+          locked: false,
+          kind: 'tacticalGraphic',
+          sidc: code,
+          points: points.map(([x, y]) => ({ x, y })),
+          modifiers,
+        })),
       ];
       await new Promise((ok, fail) => {
         const tx = db.transaction('sketches', 'readwrite');
@@ -732,6 +748,58 @@ async function suite(kind, port) {
       'offline, a sketch with a line or area loads the library that draws them',
       library > 4_000_000,
       `${(library / 1e6).toFixed(1)} MB`,
+    );
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-graphic-state="drawn"]').length === 4,
+      undefined,
+      { timeout: 8000 },
+    );
+    const graphicInfo = await fullPaper.evaluate((el) => {
+      const paper = el.getBoundingClientRect();
+      const k = paper.width / Number(el.dataset.widthMm);
+      const all = [...el.querySelectorAll('[data-shape="graphic"]')];
+      const line = all[0].querySelector('path').getBoundingClientRect();
+      const text = all[0].querySelector('text').getBoundingClientRect();
+      const inks = (g) => [...new Set([...g.querySelectorAll('path')].map((p) => p.getAttribute('stroke')))].join();
+      return {
+        states: all.map((g) => g.dataset.graphicState).join(' '),
+        marks: all.map((g) => g.querySelectorAll('[data-testid="symbol-invalid"]').length).join(' '),
+        // The line runs from 10 to 90 mm at 110 mm; its width is not part of the box.
+        line: [line.left - paper.left, line.right - paper.left, line.top - paper.top].map((v) => v / k),
+        names: [...all[0].querySelectorAll('text')].map((t) => t.textContent).join(),
+        nameAbove: text.bottom < line.top + 1,
+        area: all[1].textContent,
+        markup: all[1].querySelectorAll('i').length,
+        areaInk: inks(all[1]),
+        areaDashed: !!all[1].querySelector('path[stroke-dasharray]'),
+        obstacleInk: inks(all[2]),
+        placeholder: all[3].textContent,
+      };
+    });
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(repo, `out/graphics-${kind}.png`) });
+    check(
+      'offline, a boundary is drawn from point to point in mm, with its names on both sides',
+      graphicInfo.states === 'drawn drawn drawn placeholder drawn' &&
+        Math.abs(graphicInfo.line[0] - 10) < 0.5 &&
+        Math.abs(graphicInfo.line[1] - 90) < 0.5 &&
+        Math.abs(graphicInfo.line[2] - 110) < 0.5 &&
+        graphicInfo.names === '1,2' &&
+        graphicInfo.nameAbove,
+      JSON.stringify(graphicInfo),
+    );
+    check(
+      'lines and areas: an enemy is red, planned is dashed, obstacles stay green, markup stays text',
+      graphicInfo.areaInk === '#FF0000' &&
+        graphicInfo.areaDashed &&
+        graphicInfo.obstacleInk === '#00FF00' &&
+        graphicInfo.area === 'NAI <I>X</I>' &&
+        graphicInfo.markup === 0,
+    );
+    check(
+      'lines and areas: a missing drawing is a placeholder, and a broken rule is marked',
+      graphicInfo.placeholder.includes('25 291000') &&
+        graphicInfo.placeholder.includes('Symbol not available') &&
+        graphicInfo.marks === '0 0 0 0 1',
     );
     check(
       'markup in a symbol label stays text; a missing drawing and an invalid symbol are marked',

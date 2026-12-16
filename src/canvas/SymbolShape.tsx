@@ -9,6 +9,8 @@ import type { SketchObject } from '../model/schema';
 import { UNITS_PER_L, type SymbolDrawing } from '../symbols/engine';
 import type { SvgPart } from '../symbols/svgParts';
 import { useSymbolEngine } from '../symbols/useSymbolEngine';
+import type { SymbolIssue } from '../symbols/validate';
+import type { Box } from './geometry';
 import { measureText } from './measure';
 import { PT_TO_MM, wrapWords } from './render';
 
@@ -16,11 +18,11 @@ type SymbolObject = Extract<SketchObject, { kind: 'symbol' }>;
 
 const FONT = '"Arimo", sans-serif';
 
-function Parts({ parts }: { parts: readonly SvgPart[] }) {
+export function SvgParts({ parts }: { parts: readonly SvgPart[] }) {
   return parts.map((p, i) =>
     p.tag === 'g' ? (
       <g key={i} {...p.attrs}>
-        <Parts parts={p.children} />
+        <SvgParts parts={p.children} />
       </g>
     ) : p.tag === 'text' ? (
       <text key={i} {...p.attrs} fontFamily={FONT} style={{ whiteSpace: 'pre' }}>
@@ -33,7 +35,7 @@ function Parts({ parts }: { parts: readonly SvgPart[] }) {
 }
 
 // The placeholder box, in drawing units, centred on the symbol's point.
-const BOX = { w: 190, h: 120 };
+export const BOX = { w: 190, h: 120 };
 const NAME_SIZE = 15;
 const NAME_LINES = 3;
 
@@ -52,7 +54,8 @@ function nameLines(name: string): string[] {
   return [...lines.slice(0, NAME_LINES - 1), `${lines[NAME_LINES - 1]}…`].map(fit);
 }
 
-function Placeholder({ code, name, note }: { code: string; name: string; note: string }) {
+/** The grey box for what cannot be drawn, in drawing units, centred on 0, 0. */
+export function Placeholder({ code, name, note }: { code: string; name: string; note: string }) {
   const lines = nameLines(name);
   return (
     <>
@@ -99,7 +102,7 @@ export const SymbolGraphic = memo(function SymbolGraphic({ drawing }: { drawing:
   }
   return (
     <g transform={`translate(${-drawing.anchor.x} ${-drawing.anchor.y})`}>
-      <Parts parts={drawing.parts} />
+      <SvgParts parts={drawing.parts} />
     </g>
   );
 });
@@ -115,13 +118,13 @@ export function drawingBounds(drawing: SymbolDrawing) {
 export const turnOf = (o: { rotation?: number | undefined }, drawing: SymbolDrawing): number =>
   drawing.issues.some((i) => i.field === 'rotation') ? 0 : (o.rotation ?? 0);
 
-function InvalidMark({ drawing }: { drawing: SymbolDrawing }) {
-  const b = drawingBounds(drawing);
+/** The mark on something that the standard does not allow, around its box in drawing units. */
+export function InvalidMark({ bounds: b, issues }: { bounds: Box; issues: readonly SymbolIssue[] }) {
   const x = b.x - 8;
   const y = b.y - 8;
   return (
     <g data-testid="symbol-invalid">
-      <title>{drawing.issues.map((i) => t(i.message, i.params)).join('\n')}</title>
+      <title>{issues.map((i) => t(i.message, i.params)).join('\n')}</title>
       <rect
         x={x}
         y={y}
@@ -174,7 +177,7 @@ export const SymbolShape = memo(function SymbolShape({ o }: { o: SymbolObject })
       <g transform={turn ? `rotate(${turn})` : undefined}>
         <SymbolGraphic drawing={drawing} />
       </g>
-      {drawing.issues.length > 0 && <InvalidMark drawing={drawing} />}
+      {drawing.issues.length > 0 && <InvalidMark bounds={drawingBounds(drawing)} issues={drawing.issues} />}
     </g>
   );
 });

@@ -16,10 +16,11 @@ Sketches: how they are drawn, and (from stage 3.2) how they are drawn on.
 - `SketchScene.tsx`: the one renderer (plan 3, choice 1): a sketch's objects as SVG in its mm. Used in
   the full-size view and in frames and the whole-page sketch on the sheet. Memoised per sketch and
   per object.
-  Tactical graphics (Phase 5) are not drawn yet.
 - `SymbolShape.tsx`: a symbol (stage 4.2). `sizeMm` is the standard's basic size L, and the symbol's
   true point is at x, y. Also the placeholder and the mark on a symbol that breaks a rule.
   `SymbolGraphic` draws one without a sketch, for previews.
+- `GraphicShape.tsx`: a line or area of the standard (stage 5.2), from its points in mm; `labelMm` sets the size of
+  its texts and marks. The same placeholder and mark as a symbol.
 - `SketchCanvas.tsx`: a sketch's content with the editors on top, used full-size and in place on the
   sheet (stage 3.6). With a drawing tool it always takes the pointer; with the Select tool only when
   it is the sketch being edited (`active`), otherwise it is a static picture. When another sketch

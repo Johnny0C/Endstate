@@ -54,15 +54,52 @@ fits their templates. **Reading by eye can go wrong.** The comparison in stages 
 - Rules on the surroundings, such as "the opening faces the enemy".
 - A missing text field. Only the mobility corridor's echelon is mandatory.
 
-## For the drawing (stage 5.2)
+## The drawing (stage 5.2)
 
-- **Dashed in present status too** (`dashed`): 17 codes, read from the templates. They are the same 17 that the library
-  does not change when planned, so the library is right there. For these, "planned" may not be visible.
-- **The library has another number of points** for 9 codes: 142100, 151204, 240701, 240702, 240703, 290500, 342400,
-  342500 and 343100. It does not have 142000. Our points must be translated, or we draw them ourselves.
-- "ENY" (field N) is in the templates, but is only required when red cannot be used (8.1.4, p. 393).
-- Labels are in capitals and readable from the bottom of the page (8.1.6, p. 394).
-- The texts of 110100, 110200, 110300 and all supply routes repeat on every segment (`segments`).
+298 of the 302 are drawn. Placeholders: 141200, 142000, 152300 and 291000 (stage 5.6). None of the drawings is
+judged by the owner yet (stages 5.5 and 5.6).
+
+**From the standard**
+
+- Colours (8.1.4, p. 393): friend black, enemy red, the 34 obstacles green for every identity, contaminated areas
+  hatched in yellow. The obstacles are the codes whose example is printed in green, measured in the pictures.
+  Overhead wire (282003) is one of them; the library makes it purple.
+- A few graphics have a printed colour of their own: 200101 (orange), 200201, 200202 and 200600 (blue-grey), 200700 (teal).
+- Planned is dashed (8.1.5). 17 codes have dashes in present status too, wholly or in part; for these, planned may
+  not be visible. The library agrees on all 17.
+- Texts are in capitals, along the line or level, and never upside down (8.1.6, p. 394). A line is interrupted where
+  its template puts a text on it. On boundaries, engineer work lines and supply routes they repeat on every piece.
+
+**Our own choices**
+
+- Neutral and unknown graphics are black: the standard gives them no colour, and the single control points do the same.
+  Suspect is red like hostile.
+- "ENY" (field N) is written on hostile graphics where the template has it, as on the control points (decision 33).
+- A line of a template that only names its field ("MIN ALT:") is left out when the field is empty.
+- A period takes two lines, as in the examples. With one end filled in, the dash goes.
+- Where there is no room for a repeated text, it stands on the line once.
+- Marks and texts scale together with `labelMm` (3 mm by default), not with the length of the line.
+- Follow and Assume, Follow and Support and the convoys are as high as their text needs.
+
+**What we draw, and what the library draws**
+
+- Ours: plain lines and areas, circles, ellipses, rectangles, range fans, radar search, corridors, all hatching and all
+  texts; and 110500, 120400, 140605, 142100, 151204, 290500, 330100, 330200, 341200, 341300, 342300, 343000, 343100,
+  343500, 343600, 344500 and 344600, for which the library wants other points or leaves a part out.
+- Changed for the library: 342400 and 342500 are drawn as Retire (342000), whose bend follows the third point; 270502
+  gets its first two points the other way round; 151406 is a Supporting Attack behind a dashed arrowhead.
+- The library's: lines with teeth, waves or wire, axes of advance and most mission tasks. Coarse curves are rounded.
+- Modifiers in sector 1 come from the library's pictures. It has none for "Dismounted" (51): placeholder. The code
+  list still calls 01 to 12 placeholders, which is true for single symbols only.
+
+**Seen to differ from the template, for the comparison in 5.5 and 5.6**
+
+- 341500, 342600, 342700: the notch around the letter. 343200 and 343400: filled arrowheads and the place of the letter.
+- 342900: the two zigzag arrows point outward instead of forward. 340700: the shape of the dashed bracket.
+- 280100: the first tooth on a sloping line. 270601 to 270603 and 140500: arrowheads.
+- 271600: the zigzag should stick out on both sides. 271204: the crossing is as wide as the lane is long.
+- 242200: the angles (AN) are not written; they are not in our data either.
+- 110100, 190100, 190200 and 218400 have no picture to compare with; see the pages of the standard.
 
 ## The library
 

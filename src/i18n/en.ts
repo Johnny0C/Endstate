@@ -507,6 +507,8 @@ export const en = {
   'graphic.point.arcStart': 'The end of the straight part, where the arc starts.',
   'graphic.point.arcEnd': 'The end of the arc. It sets its size and side.',
   'graphic.point.arcMiddle': 'The middle of the arc.',
+  'graphic.placeholder.notGraphic': 'This code is not a line or an area.',
+  'graphic.placeholder.points': 'It does not have the right number of points.',
   'graphic.invalid.notGraphic': '"{name}" is a single symbol, not a line or an area.',
   'graphic.invalid.tooFewPoints': '"{name}" needs at least {min} points. It has {count}.',
   'graphic.invalid.exactPoints': '"{name}" needs {min} points. It has {count}.',

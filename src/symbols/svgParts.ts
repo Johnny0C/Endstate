@@ -31,7 +31,12 @@ const PAINT: Readonly<Record<string, Rule>> = {
   'stroke-dasharray': ['strokeDasharray', new RegExp(`^${N}(?:[\\s,]+${N})*$`)],
   transform: ['transform', TRANSFORM],
 };
-const RULES: Readonly<Record<SvgPart['tag'], Readonly<Record<string, Rule>>>> = {
+const POINTS = new RegExp(`^\\s*${N}(?:[\\s,]+${N})*\\s*$`);
+const RULES: Readonly<Record<SvgPart['tag'] | 'line' | 'polyline' | 'polygon', Readonly<Record<string, Rule>>>> = {
+  // These three become a path.
+  line: { ...PAINT, x1: ['x1', NUMBER], y1: ['y1', NUMBER], x2: ['x2', NUMBER], y2: ['y2', NUMBER] },
+  polyline: { ...PAINT, points: ['points', POINTS] },
+  polygon: { ...PAINT, points: ['points', POINTS] },
   g: PAINT,
   path: { ...PAINT, d: ['d', PATH] },
   circle: { ...PAINT, cx: ['cx', NUMBER], cy: ['cy', NUMBER], r: ['r', NUMBER] },
@@ -45,8 +50,9 @@ const RULES: Readonly<Record<SvgPart['tag'], Readonly<Record<string, Rule>>>> = 
     'dominant-baseline': ['dominantBaseline', /^(middle|central|auto)$/],
   },
 };
-/** Left out on purpose: the classes mean nothing here, and the app sets its own bundled font. */
-const DROPPED = new Set(['class', 'font-family']);
+/** Left out on purpose: classes and ids mean nothing here, the app sets its own bundled font, and the
+    shape of line ends and corners makes no difference that matters. */
+const DROPPED = new Set(['class', 'font-family', 'id', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit']);
 
 const ENTITIES: Readonly<Record<string, string>> = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
 const decode = (s: string) =>
@@ -61,7 +67,7 @@ function readAttrs(source: string): [string, string][] {
   ]);
 }
 
-function checkedAttrs(tag: SvgPart['tag'], source: string): PartAttrs {
+function checkedAttrs(tag: keyof typeof RULES, source: string): PartAttrs {
   const out: Record<string, string> = {};
   for (const [name, value] of readAttrs(source)) {
     if (DROPPED.has(name)) continue;
@@ -72,7 +78,13 @@ function checkedAttrs(tag: SvgPart['tag'], source: string): PartAttrs {
   return out;
 }
 
-const isTag = (name: string): name is SvgPart['tag'] => Object.hasOwn(RULES, name);
+const isTag = (name: string): name is keyof typeof RULES => Object.hasOwn(RULES, name);
+
+/** `line`, `polyline` and `polygon` as a path; the other shapes as they are. */
+function asPath(tag: 'line' | 'polyline' | 'polygon', { x1, y1, x2, y2, points, ...paint }: PartAttrs): PartAttrs {
+  const d = tag === 'line' ? `M${x1 ?? 0},${y1 ?? 0}L${x2 ?? 0},${y2 ?? 0}` : `M${points ?? ''}${tag === 'polygon' ? 'Z' : ''}`;
+  return { ...paint, d };
+}
 
 /** Parses one `<svg>`. Throws on anything that is not on the allow-list. */
 export function parseSvg(svg: string): ParsedSvg {
@@ -115,7 +127,9 @@ export function parseSvg(svg: string): ParsedSvg {
         ? { tag, attrs: checked, children: [] }
         : tag === 'text'
           ? { tag, attrs: checked, text: '' }
-          : { tag, attrs: checked };
+          : tag === 'path' || tag === 'circle'
+            ? { tag, attrs: checked }
+            : { tag: 'path', attrs: asPath(tag, checked) };
     parent.into.push(part);
     if (selfClosed) continue;
     open.push({ tag, into: part.tag === 'g' ? part.children : [] });

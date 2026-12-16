@@ -48,6 +48,8 @@ export interface Graphic {
   segments?: true;
   /** The template has dashed lines in present status too. */
   dashed?: 'all' | 'part';
+  /** An obstacle: printed in green, whatever the identity (8.1.4). */
+  green?: true;
   /** The standard calls the echelon mandatory. */
   needsEchelon?: true;
 }

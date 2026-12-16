@@ -33,6 +33,10 @@ standard's template or example, so extra lines in ours raise it, but missing par
 may not. Flagged: from 25 (land) or 10 (control measures). The sample is 40 of the rest, always the same
 ones; if several of those are wrong, the limits are too high.
 
+**Lines and areas** (Phase 5): `node tools/app6_compare/graphics.mjs` puts our drawing of each one beside the
+standard's template and example, with the same kind of points, in `out/graphics/`. Options: `--enemy`, `--planned`,
+`--empty` (no texts), and codes. It gives no score: the shapes stretch, so a person looks (decision 47).
+
 Not compared: sector modifiers, frames, echelons and other amplifiers, text fields, and symbols that are
 already placeholders.
 

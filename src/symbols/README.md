@@ -21,7 +21,13 @@ APP-6(E) Ver 1 symbols: codes, rules and drawings (Phase 4).
   symbol shrink to fit. `textWidth.ts`: text widths without a browser.
 - `graphics.ts` + `data/app6e-v1/graphics.json` (stage 5.1): the lines and areas of set 25: how many points each
   has and what every point does, and the texts of its template. `validateGraphic()` in `validate.ts` checks them.
-- `graphicLibrary.ts`: loads mil-sym-ts, which will draw them (stage 5.2), when a sketch has one.
+- Drawing them (stage 5.2), in drawing units with a label of 10 high (`graphicUnits.ts`):
+  - `graphicEngine.ts`: `createGraphicEngine()`, a drawing or the placeholder, cached by shape, so moving costs
+    nothing. `useGraphicEngine.ts` loads it with the library when a sketch has a line or area.
+  - `graphicShapes.ts`: the lines; which ones are ours and which the library's. `graphicLabels.ts`: the texts at the
+    places of the template. `graphicRenderer.ts`: both together, with gaps, hatching and colours.
+  - `graphicGeometry.ts`: plane geometry, pure. `graphicSamples.ts`: example points for each kind.
+  - `graphicLibrary.ts`: loads mil-sym-ts. We use only its numbers (polylines) and a few small pictures.
 - `milsymbolRenderer.ts`: milsymbol (single symbols), with its APP-6 setting and the Arimo font.
   Three renderers: `milsymbolRenderer` (icons at the standard's size), `ownRenderer` (our own drawings) and
   `uncorrectedRenderer` (the library as it is, only for the comparison).
@@ -35,7 +41,7 @@ APP-6(E) Ver 1 symbols: codes, rules and drawings (Phase 4).
   the symbol becomes a placeholder.
 - `useSymbolEngine.ts`: loads the code list and the library once, when the first symbol is shown.
 
-The drawing on a sketch is `src/canvas/SymbolShape.tsx`.
+The drawing on a sketch is `src/canvas/SymbolShape.tsx`, and `GraphicShape.tsx` for lines and areas.
 
 What is and is not enforced, with sources: `docs/phase4/validation-rules.md`, and `docs/phase5/graphics-rules.md` for lines and areas. Never use a library's
 `isValid()` as validation.

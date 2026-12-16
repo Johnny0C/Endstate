@@ -199,7 +199,7 @@ Read this file first in every session.
     - Geometry (point/line/area) comes from the libraries, not from Annex A.
     - Run the extractor with `tools/app6_oracle/.venv/Scripts/python` and `PYTHONIOENCODING=utf8`.
 - **Phase 5 is IN PROGRESS: tactical graphics (lines and areas).** The owner approved the plan on 2026-12-16: `docs/phase5/plan.md`. Seven stages (5.1 to 5.7), one per session, each tested and committed. Decisions 45 to 48 come from the owner's answers.
-  - **5.1 DONE (2026-12-16).** `data/app6e-v1/graphics.json` (all 302 lines and areas: points, texts with their places, page), `src/symbols/graphics.ts`, `validateGraphic()` in `validate.ts`, `graphicLibrary.ts` (mil-sym-ts-web 2.11.3, loaded on demand, precached). Rules, contradictions in the standard and choices: `docs/phase5/graphics-rules.md`. Nothing is visible in the app yet. 500 unit tests, 24 code list tests and 214/214 e2e checks pass. **Next: 5.2 (drawing on sketches).**
+  - **5.1 DONE (2026-12-16).** `data/app6e-v1/graphics.json` (all 302 lines and areas: points, texts with their places, page), `src/symbols/graphics.ts`, `validateGraphic()` in `validate.ts`, `graphicLibrary.ts` (mil-sym-ts-web 2.11.3, loaded on demand, precached). Rules, contradictions in the standard and choices: `docs/phase5/graphics-rules.md`. Nothing is visible in the app yet. 500 unit tests, 24 code list tests and 214/214 e2e checks pass.
   - Stage 5.1 notes:
     - All 302 were read at once, so 5.6 has no fields or draw rules left to read. The plan's count of 301 left out 142000.
     - 25:142000 is a line and 25:213800 a point, read from their templates; both are placeholders. 842 point codes can be placed now. Boundary keeps `trainingOnly` and has `hasTemplate`; use `isHeading()`, not `trainingOnly`.
@@ -209,6 +209,15 @@ Read this file first in every session.
     - Draw rules as text: `tools/app6_oracle/draw_rules.py` writes `out/draw-rules.json` (git-ignored); 32 codes are missing there: most because their cell started on an earlier page, the two fords because the standard gives no rule (read from the template).
     - `SketchScene` loads the library when a sketch has a graphic, but draws nothing for it until 5.2.
     - `tools/aap15/select.mjs` still counts Boundary as a category; correct it in 5.4, when the search offers lines and areas.
+  - **5.2 DONE (2026-12-16).** 298 of the 302 are drawn full-size, in frames and on the page sketch; 141200, 142000, 152300 and 291000 are placeholders. `src/symbols/graphic*.ts`, `src/canvas/GraphicShape.tsx`. What is ours, what is the library's and what is seen to differ: `docs/phase5/graphics-rules.md`, "The drawing". 521 unit tests, 24 code list tests and 220/220 e2e checks pass. **Next: 5.3 (placing and editing).**
+  - Stage 5.2 notes:
+    - Nothing can be placed or selected yet; e2e writes graphics into IndexedDB. `selection.ts` still leaves them out.
+    - We call `clsRenderer.renderWithPolylines()` with our own flat converter, not `RenderSymbol2D`: it gives numbers, no markup. Its marks have a fixed pixel size, so points are scaled to its 12 px font. `setDeviceDPI` does not scale them.
+    - Drawings are in units (label = 10) from the first point; the cache key has no place in it, so 5.3 can move a graphic for free.
+    - `labelMm?` is in the schema. `smooth?` (decision 48) is not: it comes in 5.4, with the switch.
+    - `graphicSamples.ts` has example points for each rule, for the tiles in 5.4 and the comparison in 5.5.
+    - Look at all of them with `node tools/app6_compare/graphics.mjs` (`--enemy`, `--planned`, `--empty`, or codes).
+  - **Footer DONE (2026-12-16, owner's request):** version, "Made in NL", Dutch and Ukrainian flag (`src/shell/Footer.tsx`).
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.
   - (b) DONE. Vector PDF export: exact page sizes for ISO 216 and custom sizes, fonts embedded.
@@ -307,6 +316,7 @@ Read this file first in every session.
 
 ### Still open (ask the owner)
 
+- **Curved lines and arrows (asked by the owner, 2026-12-16; not decided):** a bend in degrees for the drawing tools Line and Arrow. Estimated as one small stage: an optional field in the schema, drawing, arrowhead direction, selection and resizing, a handle, and a field in Properties. Do not build it before the owner says so and says when.
 - 25:212902 "Q": the standard prints a Y. The owner thinks it is an error in the standard; left as it is (Q) for now (2026-12-16).
 
 ## 4. Standard and symbol sources
