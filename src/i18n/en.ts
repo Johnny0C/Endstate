@@ -10,6 +10,10 @@ export const en = {
   'app.descriptor': APP_DESCRIPTOR,
   'app.version': 'Version {version}',
 
+  'footer.madeIn': 'Made in NL',
+  'footer.flag.nl': 'Flag of the Netherlands',
+  'footer.flag.ua': 'Flag of Ukraine',
+
   'nav.home': 'Projects',
   'nav.notFound.title': 'Page not found',
   'nav.notFound.body': 'There is nothing at this address.',

@@ -3,6 +3,7 @@ import { t } from '../i18n/t';
 import { ProjectScreen } from '../project/ProjectScreen';
 import { StartScreen } from '../project/StartScreen';
 import { AboutDialog } from './AboutDialog';
+import { Footer } from './Footer';
 import { hrefFor, useRoute, type Route } from './router';
 import { TopBar } from './TopBar';
 import { TopBarSlotContext } from './topbarSlot';
@@ -21,6 +22,7 @@ export function App() {
           <RouteView route={route} />
         </main>
       </TopBarSlotContext.Provider>
+      <Footer />
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
       <UpdateBanner />
     </div>

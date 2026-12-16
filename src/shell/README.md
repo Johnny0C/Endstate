@@ -16,6 +16,8 @@ The application frame around every screen.
   `docs/phase4/validation-rules.md`), how many drawings are checked (counted from the code list), NATO acknowledgement (decision 9), printing (8) and storage (15) notes, and the
   Licences view. `licences.ts` lists what is bundled; add every new dependency there, with its licence
   text in `public/licences/` (`brand.test.ts` checks both).
+- `Footer.tsx`: the version, "Made in NL" and the Dutch and Ukrainian flags, drawn as pictures because Windows
+  has no flag emoji.
 - `BrandBlock.tsx`: the full logo with the descriptor. Logos are imported from `brand/svg/`.
 - `tokens.css`: every UI colour, size and font as a CSS variable (decision 16), on top of the brand's
   values in `brand/css/brand.css` (decision 38). Components use only
