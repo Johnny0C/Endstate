@@ -87,6 +87,7 @@ npm run package       # builds out/endstate-<version>.zip (app/ + start.cmd)
 | `src/` | The app, one folder per module, each with a README |
 | `e2e/`, `launcher/`, `scripts/` | End-to-end tests, the zip launcher, build helpers |
 | `docs/phase2/`, `docs/phase3/` | Plans and screenshots of those phases |
+| `docs/phase5/` | Plan for the tactical graphics |
 | `docs/phase4/` | Plan, screenshots, and which APP-6(E) rules the app enforces (`validation-rules.md`) |
 | `docs/phase1/` | Data model, planning-sheet template, wireframes (`wireframes/index.html`), symbol coverage |
 | `data/app6e-v1/` | Generated APP-6(E) Ver 1 code list, reviews of names and drawings, corrected and own drawings |
@@ -108,7 +109,7 @@ TypeScript, React and Vite; the planning sheet in HTML at mm scale, and sketches
 | 2 | App shell, new-project dialog, main panels | Done |
 | 3 | Drawing surface, tools, undo/redo, layers | Done |
 | 4 | Symbol library, builder and validation | Done |
-| 5 | Tactical graphics | |
+| 5 | Tactical graphics | In progress |
 | 6 | Timeline, phases and tasks | |
 | 7 | Projects, autosave, import/export, installation | |
 | 8 | Export and printing | |

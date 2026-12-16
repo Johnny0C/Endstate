@@ -166,7 +166,7 @@ Read this file first in every session.
     - Reordering is with the buttons or Alt+arrows; dragging a favourite places it on a sketch.
     - Two favourites may have the same name. Changing a saved one means saving a new one and deleting the old.
   - **Start screen: creation time DONE (2026-12-16, owner's request).** Column "Created (DTG)" from the stored `createdAt`, e.g. `161705ADEC2026`: Dutch time, zone letter A in winter and B in summer (`formatDtg` in `src/model/time.ts`).
-  - **4.7 DONE (2026-12-16).** Six icons redrawn (decision 37), dragging made faster, version 0.4.0, `PHASE4_REPORT.md`. 485 unit tests, 20 code list tests and 212/212 e2e checks pass; the zip was walked through offline on 8765. The owner approved the six drawings and they are applied. **Next: the plan for Phase 5.**
+  - **4.7 DONE (2026-12-16).** Six icons redrawn (decision 37), dragging made faster, version 0.4.0, `PHASE4_REPORT.md`. 485 unit tests, 20 code list tests and 212/212 e2e checks pass; the zip was walked through offline on 8765. The owner approved the six drawings and they are applied. **Phase 5 follows below.**
   - Stage 4.7 notes:
     - **Owner task open:** the text fields of 120 control points (review page, "Text fields").
     - The six are marked `refines` in `own-drawings.json`: when such a drawing changes, the library's drawing comes back until the new one is approved, instead of a placeholder.
@@ -198,6 +198,8 @@ Read this file first in every session.
     - "Unspecified" (000000) is the first placeable entity of several sets and takes no modifiers; do not use it as the sample symbol in tests.
     - Geometry (point/line/area) comes from the libraries, not from Annex A.
     - Run the extractor with `tools/app6_oracle/.venv/Scripts/python` and `PYTHONIOENCODING=utf8`.
+- **Phase 5 is IN PROGRESS: tactical graphics (lines and areas).** The owner approved the plan on 2026-12-16: `docs/phase5/plan.md`. Seven stages (5.1 to 5.7), one per session, each tested and committed. Decisions 45 to 48 come from the owner's answers.
+  - **Next: 5.1 (standard data and rules).** Nothing is built yet. Read the "Technical notes" at the end of the plan first: they hold what was already tested with the library.
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.
   - (b) DONE. Vector PDF export: exact page sizes for ISO 216 and custom sizes, fonts embedded.
@@ -288,6 +290,10 @@ Read this file first in every session.
 43. **Location, field Y (owner, 2026-12-16):** 10 characters or more are accepted, up to the table's 22. The table's minimum of 12 is not used, because the standard's own examples have 10. Built in stage 4.6.
 
 44. **Limits in the About screen (owner, 2026-12-16):** About says in plain words what the app checks, what it does not check, and what it cannot do yet, with the number of checked drawings. Update it in every phase that changes one of these.
+45. **Boundaries can be placed (owner, 2026-12-16):** 25:110100. Table A-32 marks it "for training or hierarchical purposes only", but Chapter 8 (pp. 396 to 399) gives it a template and draw rules under that code. Name this contradiction in the rules document and the Phase 5 report.
+46. **Scope of tactical graphics (owner, 2026-12-16):** all lines and areas of set 25, common land ones first, then airspace and maritime.
+47. **Checking lines and areas (owner, 2026-12-16):** automatic scoring does not work for shapes that stretch. Claude compares every pair with the standard's pictures and lists the differences; the owner judges the flagged ones plus the common ones. The rest stays "not yet checked".
+48. **Curves (owner, 2026-12-16):** a "Smooth" switch per graphic where the shape is free. Straight is the default.
 
 ### Still open (ask the owner)
 
