@@ -35,7 +35,7 @@ fits their templates. **Reading by eye can go wrong.** The comparison in stages 
 | 260200 Coordinated Fire Line | The text puts the information once in the middle; template and example show it twice | As in the template |
 | 271500, 271600 Ford | The draw-rule cell is empty (p. 582) | Three points, read from the template |
 | 290101 Mineline | Its template has "Modifier 1"; the remark in Table A-33 names only minefields and mined areas | The mine types can be used |
-| 260300 and others, field T2 | Table 1-5 allows 7 characters; the standard's own example "II CORPS" (p. 520) has 8 | **7 for now; a question for the owner** |
+| 260300 and others, field T2 | Table 1-5 allows 7 characters; the standard's own example "II CORPS" (p. 520) has 8 | Up to 30, as for other designations (owner, decision 49) |
 
 ## Our own choices
 

@@ -199,7 +199,7 @@ Read this file first in every session.
     - Geometry (point/line/area) comes from the libraries, not from Annex A.
     - Run the extractor with `tools/app6_oracle/.venv/Scripts/python` and `PYTHONIOENCODING=utf8`.
 - **Phase 5 is IN PROGRESS: tactical graphics (lines and areas).** The owner approved the plan on 2026-12-16: `docs/phase5/plan.md`. Seven stages (5.1 to 5.7), one per session, each tested and committed. Decisions 45 to 48 come from the owner's answers.
-  - **5.1 DONE (2026-12-16).** `data/app6e-v1/graphics.json` (all 302 lines and areas: points, texts with their places, page), `src/symbols/graphics.ts`, `validateGraphic()` in `validate.ts`, `graphicLibrary.ts` (mil-sym-ts-web 2.11.3, loaded on demand, precached). Rules, contradictions in the standard and choices: `docs/phase5/graphics-rules.md`. Nothing is visible in the app yet. 499 unit tests, 23 code list tests and 214/214 e2e checks pass. **Next: 5.2 (drawing on sketches).**
+  - **5.1 DONE (2026-12-16).** `data/app6e-v1/graphics.json` (all 302 lines and areas: points, texts with their places, page), `src/symbols/graphics.ts`, `validateGraphic()` in `validate.ts`, `graphicLibrary.ts` (mil-sym-ts-web 2.11.3, loaded on demand, precached). Rules, contradictions in the standard and choices: `docs/phase5/graphics-rules.md`. Nothing is visible in the app yet. 500 unit tests, 24 code list tests and 214/214 e2e checks pass. **Next: 5.2 (drawing on sketches).**
   - Stage 5.1 notes:
     - All 302 were read at once, so 5.6 has no fields or draw rules left to read. The plan's count of 301 left out 142000.
     - 25:142000 is a line and 25:213800 a point, read from their templates; both are placeholders. 842 point codes can be placed now. Boundary keeps `trainingOnly` and has `hasTemplate`; use `isHeading()`, not `trainingOnly`.
@@ -303,10 +303,10 @@ Read this file first in every session.
 46. **Scope of tactical graphics (owner, 2026-12-16):** all lines and areas of set 25, common land ones first, then airspace and maritime.
 47. **Checking lines and areas (owner, 2026-12-16):** automatic scoring does not work for shapes that stretch. Claude compares every pair with the standard's pictures and lists the differences; the owner judges the flagged ones plus the common ones. The rest stays "not yet checked".
 48. **Curves (owner, 2026-12-16):** a "Smooth" switch per graphic where the shape is free. Straight is the default.
+49. **Controlling headquarters, field T2 (owner, 2026-12-16):** up to 30 characters, not the 7 of Table 1-5, because the standard's own example "II CORPS" (p. 520) has 8. A country can be typed in it, as in "2 ABB (DEU)".
 
 ### Still open (ask the owner)
 
-- Field T2 (controlling headquarters) on fire support lines and areas: Table 1-5 allows 7 characters, but the standard's own example "II CORPS" (p. 520) has 8. Accept more, as with field Y (decision 43)? Until then 7 (2026-12-16).
 - 25:212902 "Q": the standard prints a Y. The owner thinks it is an error in the standard; left as it is (Q) for now (2026-12-16).
 
 ## 4. Standard and symbol sources

@@ -244,6 +244,11 @@ test('a location (Y) has 10 to 22 characters (decision 43)', () => {
   assert.deepEqual([min, max], [10, 22]);
 });
 
+test('a controlling headquarters (T2) has up to 30 characters (decision 49)', () => {
+  const { min, max } = cl.textFields.find((f) => f.id === 'T2');
+  assert.deepEqual([min, max], [1, 30]);
+});
+
 test('generator is deterministic: a fresh run reproduces the committed file', () => {
   const before = crypto.createHash('sha256').update(codelistText).digest('hex');
   execFileSync(process.execPath, [new URL('../generate.mjs', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')], { stdio: 'ignore' });

@@ -31,6 +31,7 @@ The About screen shows a short version of these lists (`about.can.*` and `about.
 | Field T1 at most 7 characters on a point symbol | Table 1-5 (p. 32) |
 | Format of C, J, Q, W, W1, X, Z, AE, AM, AN, AP, AP1, AT | Table 1-5 |
 | Location (Y) 10 to 22 characters. The table prints 12 to 22, but the standard's own examples on p. 589 have 10 ("HS10211948") | Table 1-5 (p. 35); 10 characters: owner, decision 43 |
+| Controlling headquarters (T2) up to 30 characters. The table prints 7, but the standard's own example on p. 520 has 8 ("II CORPS"). Only lines and areas have this field | Table 1-5; 30 characters: owner, decision 49 |
 | Date-time groups (W, W1) with a year of four digits, as printed, or of two digits, e.g. `151700ADEC26` | Table 1-5; two digits: owner, decision 34 |
 | Fixed values of F, K, L, AD, AR, AX | Table 1-5 |
 | Reinforced/reduced (F) only at division level and below | 1.2.13 (p. 57) |

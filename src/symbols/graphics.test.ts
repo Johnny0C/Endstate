@@ -164,6 +164,12 @@ describe('the rules', () => {
     expect(textProblem(t1, '326 EN BN (USA)')).toBeUndefined();
   });
 
+  it('a controlling headquarters (T2) has up to 30 characters (decision 49)', () => {
+    for (const T2 of ['II CORPS', '2 ABB (DEU)', 'W'.repeat(30)])
+      expect(problems('260300', 2, { T2 })).toEqual([]);
+    expect(problems('260300', 2, { T2: 'W'.repeat(31) })).toEqual(['symbol.invalid.textLength']);
+  });
+
   it('planned is allowed, an operational condition or headquarters is not', () => {
     expect(problems('140300', 2, {}, { status: '1' })).toEqual([]);
     expect(problems('140300', 2, {}, { status: '3' })).toEqual(['symbol.invalid.notForSet']);

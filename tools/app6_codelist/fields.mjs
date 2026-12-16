@@ -69,7 +69,7 @@ const DTG = `^((0[1-9]|[12]\\d|3[01])([01]\\d|2[0-3])[0-5]\\d([0-5]\\d)?[A-Z](${
  * How the formats of Table 1-5 are checked. `values`: a closed list in the table's remarks.
  * `pattern`: the printed format as a regular expression, with `example` in that format.
  * `max`/`min` replace the printed length only where the table splits it over two parts (AT), or where
- * its own examples are shorter (Y).
+ * its own examples do not fit it (Y, T2).
  * Fields not listed here are only checked for length.
  */
 const RULES = {
@@ -78,6 +78,8 @@ const RULES = {
   J: { pattern: '^[A-F][1-6]$', example: 'A1' },
   K: { values: [['FO', 'Fully operational'], ['SO', 'Substantially operational'], ['MO', 'Marginally operational'], ['NO', 'Not operational'], ['UNK', 'Unknown']] },
   L: { values: [['!', 'Detectable electronic signature']] },
+  // The table prints 7, but the standard's own example "II CORPS" (p. 520) has 8 (CLAUDE.md decision 49).
+  T2: { max: 30 },
   W: { pattern: DTG, example: '151700ADEC2026' },
   W1: { pattern: DTG, example: '151900ADEC2026' },
   // The table prints 12 to 22, but the standard's own examples (p. 589) have 10 (CLAUDE.md decision 43).
