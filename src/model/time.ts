@@ -39,3 +39,19 @@ export function formatDateTime(iso: string, zone = 'Europe/Amsterdam'): string {
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
   return `${get('day')}-${get('month')}-${get('year')} ${get('hour')}${get('minute')}`;
 }
+
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+/**
+ * A stored time as a date-time group with a four-digit year, as in APP-6(E) field W: "161705ADEC2026".
+ * It is the time in the Netherlands: zone letter A in winter (UTC+1), B in summer (UTC+2).
+ * Returns "" for text that is not a time.
+ */
+export function formatDtg(iso: string): string {
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return '';
+  const local = isoInAmsterdam(new Date(ms));
+  const [year, month, day] = local.slice(0, 10).split('-');
+  const zone = local.endsWith('+02:00') ? 'B' : 'A';
+  return `${day}${local.slice(11, 13)}${local.slice(14, 16)}${zone}${MONTHS[Number(month) - 1]}${year}`;
+}

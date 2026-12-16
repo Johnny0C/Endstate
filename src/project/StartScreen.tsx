@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { t } from '../i18n/t';
 import { describePaper } from '../model/paper';
-import { formatDateTime } from '../model/time';
+import { formatDateTime, formatDtg } from '../model/time';
 import { BrandBlock } from '../shell/BrandBlock';
 import { ConfirmDialog } from '../shell/ConfirmDialog';
 import { hrefFor } from '../shell/router';
@@ -89,6 +89,7 @@ export function StartScreen() {
             <tr>
               <th scope="col">{t('home.col.title')}</th>
               <th scope="col">{t('home.col.paper')}</th>
+              <th scope="col">{t('home.col.created')}</th>
               <th scope="col">{t('home.col.modified')}</th>
               <th scope="col">
                 <span className="visually-hidden">{t('home.open')}</span>
@@ -111,6 +112,7 @@ export function StartScreen() {
                   )}
                 </td>
                 <td>{p.paper ? describePaper(p.paper, orientationLabel) : ''}</td>
+                <td className="project-list__time">{p.createdAt ? formatDtg(p.createdAt) : ''}</td>
                 <td className="project-list__time">{p.modifiedAt ? formatDateTime(p.modifiedAt) : ''}</td>
                 <td className="project-list__actions">
                   {!p.damaged && (

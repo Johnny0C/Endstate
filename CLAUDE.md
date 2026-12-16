@@ -164,6 +164,7 @@ Read this file first in every session.
     - Validity is checked each time it is shown, so a later rule change marks a favourite instead of changing it.
     - Reordering is with the buttons or Alt+arrows; dragging a favourite places it on a sketch.
     - Two favourites may have the same name. Changing a saved one means saving a new one and deleting the old.
+  - **Start screen: creation time DONE (2026-12-16, owner's request).** Column "Created (DTG)" from the stored `createdAt`, e.g. `161705ADEC2026`: Dutch time, zone letter A in winter and B in summer (`formatDtg` in `src/model/time.ts`).
   - **Next: 4.7 (check and close the phase).** See `docs/phase4/plan.md`.
   - **Owner's review DONE (2026-12-15) and applied as given:** 208 pairs judged: 201 same, 6 different (now placeholders: 15:210200, 15:210500, 25:281902, 25:281903, 27:110212, 27:110312), 1 unsure (25:131500). 602 drawings are still not checked.
   - **35 more drawings were marked "different" with the owner's approval (2026-12-15)** (29 had been judged same, 6 not judged), so 41 are placeholders now, to be corrected in 4.2c. What differs:

@@ -22,6 +22,7 @@ export const en = {
   'home.loadError': 'Your projects could not be read from browser storage: {error}',
   'home.col.title': 'Title',
   'home.col.paper': 'Paper',
+  'home.col.created': 'Created (DTG)',
   'home.col.modified': 'Last changed',
   'home.open': 'Open',
   'home.delete': 'Delete',

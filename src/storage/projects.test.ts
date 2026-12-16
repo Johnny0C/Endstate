@@ -126,8 +126,8 @@ describe('list and delete', () => {
     await saveProject(db, older);
     await saveProject(db, newer);
     expect(await listProjects(db)).toEqual([
-      { id: newer.id, title: 'Nieuw', paper: newer.paper, modifiedAt: newer.modifiedAt, damaged: false },
-      { id: older.id, title: 'Oud', paper: older.paper, modifiedAt: older.modifiedAt, damaged: false },
+      { id: newer.id, title: 'Nieuw', paper: newer.paper, createdAt: newer.createdAt, modifiedAt: newer.modifiedAt, damaged: false },
+      { id: older.id, title: 'Oud', paper: older.paper, createdAt: older.createdAt, modifiedAt: older.modifiedAt, damaged: false },
     ]);
   });
 

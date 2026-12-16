@@ -2138,13 +2138,15 @@ async function suite(kind, port) {
     const row = rows.filter({ hasText: 'Oefening Noord' });
     const rowText = (await row.first().textContent()) ?? '';
     check(
-      'start screen lists all projects, the last changed first, with paper and dd-mm-yyyy time',
+      'start screen lists all projects, the last changed first, with paper, creation DTG and dd-mm-yyyy time',
       (await rows.count()) === 3 &&
         ((await rows.first().textContent()) ?? '').includes('Groot') &&
         rowText.includes('A4 portrait') &&
+        /\d{6}[AB][A-Z]{3}\d{4}/.test(rowText) &&
         /\d{2}-\d{2}-\d{4} \d{4}/.test(rowText),
       (await rows.allTextContents()).join(' | '),
     );
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(repo, `out/${kind}-start.png`) });
     await row.first().getByRole('button', { name: 'Delete' }).click();
     await page.locator('dialog[open]').getByRole('button', { name: 'Cancel' }).click();
     const keptAfterCancel = (await rows.count()) === 3;

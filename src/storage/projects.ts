@@ -68,6 +68,7 @@ export interface ProjectSummary {
   id: string;
   title: string;
   paper?: Paper;
+  createdAt?: string;
   modifiedAt?: string;
   /** The record does not even have a readable title, paper and date. It cannot be opened. */
   damaged: boolean;
@@ -76,6 +77,8 @@ export interface ProjectSummary {
 const SummarySchema = z.object({
   title: z.string(),
   paper: PaperSchema,
+  // Only shown: without it the project is still listed normally.
+  createdAt: z.iso.datetime({ offset: true }).optional().catch(undefined),
   modifiedAt: z.iso.datetime({ offset: true }),
 });
 
@@ -93,6 +96,7 @@ export async function listProjects(db: SketchDb): Promise<ProjectSummary[]> {
       id: r.id,
       title: s.data.title,
       paper: s.data.paper,
+      ...(s.data.createdAt === undefined ? {} : { createdAt: s.data.createdAt }),
       modifiedAt: s.data.modifiedAt,
       damaged: false,
     };
