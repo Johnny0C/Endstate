@@ -83,8 +83,11 @@ function Placeholder({ code, name, note }: { code: string; name: string; note: s
   );
 }
 
-/** A drawing in drawing units with the symbol's point at 0, 0. Also for previews outside a sketch. */
-export function SymbolGraphic({ drawing }: { drawing: SymbolDrawing }) {
+/**
+ * A drawing in drawing units with the symbol's point at 0, 0. Also for previews outside a sketch.
+ * Memoised: the engine gives equal symbols the same drawing, so a resize does not build the parts again.
+ */
+export const SymbolGraphic = memo(function SymbolGraphic({ drawing }: { drawing: SymbolDrawing }) {
   if (drawing.state === 'placeholder') {
     return (
       <Placeholder
@@ -99,7 +102,7 @@ export function SymbolGraphic({ drawing }: { drawing: SymbolDrawing }) {
       <Parts parts={drawing.parts} />
     </g>
   );
-}
+});
 
 /** Everything drawn, in drawing units around the symbol's point. */
 export function drawingBounds(drawing: SymbolDrawing) {

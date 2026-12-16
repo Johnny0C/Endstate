@@ -2,8 +2,8 @@
 // the Select tool is active.
 // - Click selects the topmost object under the pointer; Shift-click adds or removes one; dragging on
 //   empty paper draws a marquee (Shift adds); Ctrl+A selects all; Esc clears.
-// - Dragging the selection moves it in the drag layer (SketchScene's `lifted`, moved by CSS
-//   variables, no re-render) and commits once on release. Arrow keys move 1 mm, Shift 10 mm.
+// - Dragging the selection moves it in the drag layer (SketchScene's `lifted`, moved by a CSS
+//   transform, no re-render) and commits once on release. Arrow keys move 1 mm, Shift 10 mm.
 // - Handles resize around the opposite corner or edge (Shift keeps proportions); the drag shows live
 //   previews and becomes one undo step.
 // - Ctrl+D duplicates (+5 mm), Delete or Backspace deletes.
@@ -13,7 +13,7 @@
 // Hit testing is done by the browser on an invisible copy of each selectable object, drawn in the
 // same order, so the topmost one wins (master prompt §8.5); thin lines get a few pixels of slack.
 // Locked and hidden objects, and objects on locked or hidden layers, are not in that copy.
-import { memo, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import type { Sketch } from '../model/schema';
 import type { ProjectStore } from '../project/store';
 import { useSymbolEngine } from '../symbols/useSymbolEngine';
@@ -97,6 +97,7 @@ export function SelectionEditor(props: Props) {
   // Text boxes change when the bundled fonts finish loading: re-render then.
   useFontsVersion();
   const svgRef = useRef<SVGSVGElement>(null);
+  const boxRef = useRef<SVGGElement>(null);
   const gestureRef = useRef<Gesture | null>(null);
   /** The object under the last press, for double-click (pointer capture hides it from that event). */
   const pressedRef = useRef<string | undefined>(undefined);
@@ -119,21 +120,24 @@ export function SelectionEditor(props: Props) {
   const locate = (e: { clientX: number; clientY: number }): Point =>
     screenToSketch(e, (svgRef.current as SVGSVGElement).getBoundingClientRect(), sketch).p;
 
-  /** The canvas element (SketchCanvas): the drag layer's CSS variables are set on it, for the scene and this overlay. */
+  /**
+   * Moves the drag layer and the selection box. Set on those two elements themselves: as CSS variables
+   * on the canvas element, every element of the scene inherited them, and the browser worked out the
+   * style of them all again in every frame (a symbol has about 8 elements).
+   */
   const setLift = (d: Point | null) => {
-    const page = svgRef.current?.parentElement;
-    if (!page) return;
-    const values = {
-      '--lift-x': d?.x,
-      '--lift-y': d?.y,
-      '--lift-px-x': d && d.x * scale,
-      '--lift-px-y': d && d.y * scale,
+    const move = (el: HTMLElement | SVGElement | null | undefined, k: number) => {
+      if (el) el.style.transform = d ? `translate(${d.x * k}px, ${d.y * k}px)` : '';
     };
-    for (const [name, v] of Object.entries(values)) {
-      if (typeof v === 'number') page.style.setProperty(name, `${v}px`);
-      else page.style.removeProperty(name);
-    }
+    move(svgRef.current?.parentElement?.querySelector<SVGElement>('.sketch-drag-layer > svg'), scale);
+    // Inside this overlay's SVG, px in a CSS transform are user units, here mm.
+    move(boxRef.current, 1);
   };
+  // The drag layer is only there after the first movement has rendered it.
+  useLayoutEffect(() => {
+    const g = gestureRef.current;
+    if (lifted && g?.kind === 'move') setLift(g.d);
+  });
 
   const commitReplace = (objects: Selectable[]) => store.commit(replaceObjects(sketch.id, objects));
 
@@ -333,7 +337,7 @@ export function SelectionEditor(props: Props) {
     >
       <HitLayer objects={hitsDuringResize ?? selectable} minWidth={hitW} symbolBox={symbolBox} />
       {box && !editingText && (
-        <g className={lifted ? 'sketch-lifted' : undefined} data-testid="selection-box">
+        <g ref={boxRef} className={lifted ? 'sketch-lifted' : undefined} data-testid="selection-box">
           {boxes.length > 1 && (
             // One path for all the boxes: thousands of elements would slow a drag down.
             <path

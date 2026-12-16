@@ -17,6 +17,9 @@ never committed or shipped.
 3. **New drawings**: our own drawings (`data/app6e-v1/own-drawings.json`, decision 35) for the
    symbols judged different. Each one is used in the app only after it is marked "same". The verdict
    belongs to that very drawing: when the drawing changes, it must be judged again.
+   Six of them are marked `refines` (decision 37): the library has the right symbol, but lines that run
+   to the frame, where the standard keeps them in the main sector. Until ours is approved, the library's
+   drawing stays in use instead of a placeholder.
    Judge the other pairs under "To check": same, different or unsure. They are sorted by type (the headings of
    the standard), the most different first; the Type menu shows one type at a time. When only equal
    pairs are left in a type, "Mark the other … as same" finishes it. Each choice is saved at once in

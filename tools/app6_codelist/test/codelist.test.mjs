@@ -118,6 +118,15 @@ test('our own drawing is used only when that very drawing was approved', () => {
   assert.deepEqual(verdictsFor(judged, [{ key: 'a+fields', fields: 'x1' }]), { 'a+fields': 'unsure' });
   assert.deepEqual(verdictsFor(judged, [{ key: 'a+fields', fields: 'x2' }]), {});
 
+  // Decision 37: the library's drawing stays until ours is approved, whatever was said about the library's.
+  const refining = { refines: true, ...drawing };
+  const refined = (verdict, codes) => withVerdict(drawn, codes, { drawing: refining, review: verdict && { verdict, drawing: drawingId(refining) } });
+  assert.deepEqual(refined(undefined, undefined), drawn);
+  assert.deepEqual(refined(undefined, 'same'), { ...drawn, checked: true });
+  assert.deepEqual(refined('different', undefined), drawn);
+  for (const v of ['same', undefined]) assert.deepEqual(refined('same', v), { engine: 'own', checked: true });
+  assert.doesNotThrow(() => checkOwn({ library: 'm 1', drawings: { b: refining } }, 'm 1', review));
+
   assert.throws(() => checkOwn({ library: 'm 0', drawings: {} }, 'm 1', review), /made for m 0/);
   assert.throws(() => checkOwn({ library: 'm 1', drawings: { b: drawing } }, 'm 1', review), /not judged different/);
 });
@@ -125,7 +134,12 @@ test('our own drawing is used only when that very drawing was approved', () => {
 test('every symbol judged different has a drawing of our own', () => {
   const { codes } = JSON.parse(read('data/app6e-v1/drawing-review.json'));
   const own = JSON.parse(read('data/app6e-v1/own-drawings.json')).drawings;
-  assert.deepEqual(Object.keys(own), Object.keys(codes).filter((k) => codes[k] === 'different'));
+  const refining = Object.keys(own).filter((k) => own[k].refines);
+  assert.deepEqual(refining, ['11:110500', '11:110600', '27:110213', '27:110214', '27:110215', '40:110108']);
+  assert.deepEqual(
+    Object.keys(own).filter((k) => !refining.includes(k)),
+    Object.keys(codes).filter((k) => codes[k] === 'different'),
+  );
 });
 
 test('size corrections are only for land symbols that the library draws', () => {

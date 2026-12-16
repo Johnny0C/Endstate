@@ -78,7 +78,7 @@ describe('icons at the size of the standard', () => {
 
 describe('our own drawings', () => {
   it('can all be drawn, for every identity, and differ from the library only in the icon', () => {
-    expect(Object.keys(ownDrawings)).toHaveLength(41);
+    expect(Object.keys(ownDrawings)).toHaveLength(47);
     for (const key of Object.keys(ownDrawings)) {
       for (const standardIdentity of ['0', '3', '4', '6'] as const) {
         const c = config(key, { standardIdentity });
@@ -89,6 +89,19 @@ describe('our own drawings', () => {
         expect(own.parts[0], key).toEqual(library.parts[0]);
         expect([own.anchor, own.bounds], key).toEqual([library.anchor, library.bounds]);
       }
+    }
+  });
+
+  it('do not follow the frame where the standard keeps the lines in the main sector (decision 37)', () => {
+    const refining = Object.keys(ownDrawings).filter((key) => ownDrawings[key]?.refines);
+    expect(refining).toHaveLength(6);
+    for (const key of refining) {
+      const icon = (standardIdentity: '3' | '6') => {
+        const own = ownDrawings[key] as { parts: unknown[] };
+        const { parts } = ownRenderer.draw(config(key, { standardIdentity }));
+        return JSON.stringify(parts.slice(-own.parts.length));
+      };
+      expect(icon('3'), key).toBe(icon('6'));
     }
   });
 

@@ -45,8 +45,8 @@ Sketches: how they are drawn, and (from stage 3.2) how they are drawn on.
 - `SelectionEditor.tsx`: the Select tool's overlay. Hit testing by the browser on an invisible copy
   of each selectable object, in draw order (topmost wins; thin lines get 8 px of slack; unfilled
   shapes are picked by their outline). Moving uses the drag layer: `SketchSvg` moves the
-  `lifted` objects to an SVG of their own on top, which follows the CSS variables `--lift-px-x/-y` on
-  the canvas element with no re-render; the move is one commit on release, back in the old z-order.
+  `lifted` objects to an SVG of their own on top, and `setLift` sets a transform on that SVG and on the
+  selection box, with no re-render (not CSS variables on a parent: every symbol part would inherit them); the move is one commit on release, back in the old z-order.
   The hit shapes are hidden (not painted), memoised, and kept as they were during a resize. Resizing previews through the store and ends as one gesture. Keys: arrows
   (1 mm, Shift 10 mm, one undo step per press), Ctrl+A, Ctrl+D, Delete/Backspace, Esc.
 - `symbolBox.ts` (stage 4.3): the box around everything a symbol draws, labels included, from the symbol

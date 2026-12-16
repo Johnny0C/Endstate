@@ -7,7 +7,7 @@
 
 *Operational sketching with APP-6(E) symbology.* A browser app for drawing military operational sketches with NATO **APP-6(E)** symbols, and for building an operational planning sheet around them. It works fully offline and keeps all project data in your own browser.
 
-> **Status: in development (version 0.3.0).** You can make planning sheets, draw on them, find, fill in and place single APP-6(E) symbols, and save your own as favourites. **Tactical graphics, project files and export are not built yet** (see the [roadmap](#roadmap)). Until project files arrive in Phase 7, projects exist only in the browser you made them in, so do not rely on the app for real work yet.
+> **Status: in development (version 0.4.0).** You can make planning sheets, draw on them, find, fill in and place single APP-6(E) symbols, and save your own as favourites. **Tactical graphics, project files and export are not built yet** (see the [roadmap](#roadmap)). Until project files arrive in Phase 7, projects exist only in the browser you made them in, so do not rely on the app for real work yet.
 
 Endstate is an independent tool. It is not affiliated with, or endorsed by, NATO.
 
@@ -27,6 +27,8 @@ Endstate is an independent tool. It is not affiliated with, or endorsed by, NATO
 - **Offline:** installs as an app and runs without a network connection.
 
 ![Searching the symbol library for an abbreviation](docs/phase4/screenshots/01-library.png)
+
+![A placed symbol with its details, and the card that names its values](docs/phase4/screenshots/04-placed-symbol.png)
 
 The timeline, phases and tasks panels are visible, and each says which phase will build it.
 
@@ -68,7 +70,7 @@ npm run dev           # development server
 npm test              # unit tests (Vitest)
 npm run lint          # ESLint; npm run typecheck; npm run format:check
 npm run e2e           # offline, install and update checks in Edge, against `vite preview` and the zip launcher
-npm run perf          # frame rates with 2,000 and 5,000 objects in Edge (takes a few minutes)
+npm run perf          # frame rates with 2,000 and 5,000 objects in Edge (takes a few minutes; PERF_SYMBOLS=1 for symbols)
 npm run package       # builds out/endstate-<version>.zip (app/ + start.cmd)
 ```
 
@@ -80,7 +82,7 @@ npm run package       # builds out/endstate-<version>.zip (app/ + start.cmd)
 |---|---|
 | `docs/master-prompt.md` | Full product requirements |
 | `CLAUDE.md` | Decisions made since the requirements, and current status |
-| `PHASE0_REPORT.md` to `PHASE3_REPORT.md` | Phase reports: feasibility, design, interface, drawing |
+| `PHASE0_REPORT.md` to `PHASE4_REPORT.md` | Phase reports: feasibility, design, interface, drawing, symbols |
 | `brand/` | Endstate logo, icons, fonts and colours; rules in `brand/docs/BRAND.md`, report in `docs/endstate-report.md` |
 | `src/` | The app, one folder per module, each with a README |
 | `e2e/`, `launcher/`, `scripts/` | End-to-end tests, the zip launcher, build helpers |
@@ -105,7 +107,7 @@ TypeScript, React and Vite; the planning sheet in HTML at mm scale, and sketches
 | 1 | Requirements, data model, wireframes, symbol code list | Done |
 | 2 | App shell, new-project dialog, main panels | Done |
 | 3 | Drawing surface, tools, undo/redo, layers | Done |
-| 4 | Symbol library, builder and validation | In progress |
+| 4 | Symbol library, builder and validation | Built, waiting for approval |
 | 5 | Tactical graphics | |
 | 6 | Timeline, phases and tasks | |
 | 7 | Projects, autosave, import/export, installation | |

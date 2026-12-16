@@ -24,6 +24,7 @@ APP-6(E) Ver 1 symbols: codes, rules and drawings (Phase 4).
   `uncorrectedRenderer` (the library as it is, only for the comparison).
 - `corrections.ts`: what those two change, from `data/app6e-v1/icon-fit.json` (measured, decision 36) and
   `own-drawings.json` (decision 35). Only the main icon changes, never the frame, modifiers or labels.
+  Drawings marked `refines` (decision 37) replace a library drawing that stays in use until ours is approved.
 - `search.ts` (stage 4.4): the category tree and the search over the code list, pure. It also
   understands the NATO abbreviations in `data/aap15/search.json` (made by `tools/aap15/`).
 - `describe.ts` (stage 4.5): a symbol's own values in words, for the card over a placed symbol.

@@ -32,6 +32,8 @@ type OwnPart = Look &
 type IconEdit = { d: string; to?: string | null; fill?: boolean } | { text: string; to: string | null };
 
 export type OwnDrawing = {
+  /** The library has the right symbol, but lines that follow the frame: its drawing stays until ours is approved. */
+  refines?: boolean;
   /** The space it takes; only for control measures, which have no frame. */
   box?: [x1: number, y1: number, x2: number, y2: number];
 } & ({ parts: OwnPart[] } | { edit: IconEdit[] });

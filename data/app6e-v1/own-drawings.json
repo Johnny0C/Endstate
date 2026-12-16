@@ -1,5 +1,5 @@
 {
- "about": "Symbols whose milsymbol drawing differs from APP-6(E) Ver 1, drawn by us after the standard's picture (decisions 32 and 35). Drawing units: L = 100, the octagon is centred on 100, 100. \"parts\" replaces the icon; \"edit\" changes the library's icon (d or text must match exactly, to: null removes it). \"box\" is the space a control measure takes. Frames, modifiers and labels stay the library's. Used in the app only after the owner approved the drawing (drawing-review.json, \"own\").",
+ "about": "Symbols whose milsymbol drawing differs from APP-6(E) Ver 1, drawn by us after the standard's picture (decisions 32 and 35). Drawing units: L = 100, the octagon is centred on 100, 100. \"parts\" replaces the icon; \"edit\" changes the library's icon (d or text must match exactly, to: null removes it). \"box\" is the space a control measure takes. Frames, modifiers and labels stay the library's. \"refines\": the library has the right symbol, but lines that follow the frame; its drawing stays in use until ours is approved (decision 37). Used in the app only after the owner approved the drawing (drawing-review.json, \"own\").",
  "library": "milsymbol 3.0.6",
  "drawings": {
   "10:121801": {"parts":[{"d":"M81,66.2 C67.4,66.2 67.4,84 81,84 C87,84 95,78 102.3,75.1 C110,78 118,84 124,84 C137.4,84 137.4,66.2 124,66.2 C118,66.2 110,72 102.3,75.1 C95,72 87,66.2 81,66.2 Z","fill":true},{"d":"M73.9,98.5 H100.7 L115.2,83.9 V140.4 L100.7,125.8 H73.9 Z","fill":true},{"d":"M115,97.9 h9.7 M115,107.4 h9.7 M115,117 h9.7 M115,126.5 h9.7","stroke":4.2}]},
@@ -8,6 +8,8 @@
   "10:130900": {"parts":[{"d":"M92.6,80.6 V108.5 L118,94.6 Z","fill":true},{"d":"M82.4,118.6 L93.6,107.4 L104.8,118.6","stroke":2.5}]},
   "10:150400": {"edit":[{"d":"M 108,117 C 86,129 65,93 86.7,80.7 Z  M 97.2,99.1 118,88.7","fill":true}]},
   "10:161600": {"parts":[{"d":"M87.3,83.1 h25.1 v34.3 h-25.1 Z","stroke":3.4},{"d":"M100,86.5 V114.1 M90.7,94 H109.1","stroke":3.4}]},
+  "11:110500": {"refines":true,"parts":[{"circle":[100.2,89.7,6.8],"stroke":3.4},{"d":"M100.2,96.5 V119.3 M91.7,102 H108.7","stroke":3.4},{"d":"M61.6,83.4 L139.2,116.5","stroke":4}]},
+  "11:110600": {"refines":true,"parts":[{"circle":[79.4,89.7,6.8],"stroke":3.4},{"d":"M79.4,96.5 V119.3 M70.9,102 H87.9","stroke":3.4},{"circle":[100.2,89.7,6.8],"stroke":3.4},{"d":"M100.2,96.5 V119.3 M91.7,102 H108.7","stroke":3.4},{"circle":[121,89.7,6.8],"stroke":3.4},{"d":"M121,96.5 V119.3 M112.5,102 H129.5","stroke":3.4},{"d":"M61.6,83.4 L139.2,116.5","stroke":4}]},
   "15:160400": {"parts":[{"d":"M75.3,83.5 Q99.7,93 124.1,83.5 V117.7 H75.3 Z","stroke":2.9},{"text":"CIV","at":[99.7,110.8],"size":25}]},
   "15:201100": {"parts":[{"d":"M77.2,89.2 H102.9 L114.1,82.8 V118 L102.9,111.9 H77.2 Z","fill":true},{"d":"M114,90.1 h7.4 M114,96.6 h7.4 M114,103.6 h7.4 M114,110.8 h7.4","stroke":2.6}]},
   "15:210200": {"parts":[{"circle":[100,100,31.3],"fill":true},{"d":"M67.2,66.8 L80,79.6 M132.8,66.8 L120,79.6","stroke":4.7}]},
@@ -41,7 +43,11 @@
   "25:281902": {"parts":[{"d":"M60,100 L86.5,45 H113.5 L140,100","stroke":3}],"box":[60,45,140,100]},
   "25:281903": {"parts":[{"d":"M60,100 L85,51 H115 L140,100 Z","stroke":3}],"box":[60,51,140,100]},
   "27:110212": {"parts":[{"d":"M51.5,100 H148.5 M100,80.6 V119.4","stroke":3.9}]},
+  "27:110213": {"refines":true,"parts":[{"d":"M72.5,82 L98.9,104.1 L100.7,95.5 L127.6,118.2","stroke":3.3}]},
+  "27:110214": {"refines":true,"parts":[{"d":"M71.2,118.3 L128,81.7","stroke":2.8}]},
+  "27:110215": {"refines":true,"parts":[{"d":"M59.2,81.2 L140.4,118.3 M140.2,81.2 L59,118.3","stroke":2.9}]},
   "27:110312": {"parts":[{"d":"M100,120.3 V82.5 M89.4,87.8 L100,82.5 L110.6,87.8","stroke":2.1},{"circle":[100,92.1,4.7],"stroke":2.1},{"d":"M89.4,97.7 H110.9 M89.4,101.9 H110.9 M89.4,106 H110.9","stroke":2.1}]},
+  "40:110108": {"refines":true,"parts":[{"circle":[100.2,89.7,6.8],"stroke":3.4},{"d":"M100.2,96.5 V119.3 M91.7,102 H108.7","stroke":3.4},{"d":"M61.6,83.4 L139.2,116.5","stroke":4}]},
   "40:130200": {"parts":[{"d":"M77.2,89.2 H102.9 L114.1,82.8 V118 L102.9,111.9 H77.2 Z","fill":true},{"d":"M114,90.1 h7.4 M114,96.6 h7.4 M114,103.6 h7.4 M114,110.8 h7.4","stroke":2.6}]}
  }
 }

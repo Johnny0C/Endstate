@@ -213,8 +213,7 @@ export const SketchScene = memo(function SketchScene({
  * A sketch as a complete SVG: its page in mm, scaled to fill the element, content clipped.
  *
  * `lifted` objects are being dragged (plan choice 3, the drag layer): they move to an SVG of their
- * own on top, which follows the CSS variables `--lift-px-x` and `--lift-px-y` on the GPU, so a drag
- * renders nothing again. They show above the other objects during the drag and go back to their
+ * own on top, which SelectionEditor moves with a transform on the GPU, so a drag renders nothing again. They show above the other objects during the drag and go back to their
  * place in the z-order on drop. (Lifting them inside the one SVG kept the order visible, but made the
  * browser split and redraw everything above them in every frame: stage 3.7, PHASE3_REPORT.md.)
  */

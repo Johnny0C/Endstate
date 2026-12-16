@@ -707,8 +707,8 @@
 .sketch-hits [data-hit-id] {
   cursor: move;
 }
-/* The drag layer: the objects being moved, in an SVG of their own that follows --lift-px-x/-y (screen
-   px), set on the canvas element while dragging. The outer box clips it to the sketch's page. */
+/* The drag layer: the objects being moved, in an SVG of their own. SelectionEditor sets its
+   transform while dragging. The outer box clips it to the sketch's page. */
 .sketch-drag-layer {
   position: absolute;
   inset: 0;
@@ -719,13 +719,10 @@
   display: block;
   width: 100%;
   height: 100%;
-  transform: translate(var(--lift-px-x, 0px), var(--lift-px-y, 0px));
   will-change: transform;
 }
-/* The selection box follows along inside the overlay's SVG, where px in a CSS transform are user
-   units, here mm. */
+/* The selection box follows along inside the overlay's SVG. */
 .sketch-lifted {
-  transform: translate(var(--lift-x, 0px), var(--lift-y, 0px));
   will-change: transform;
 }
 .sketch-sel__box,

@@ -1,6 +1,6 @@
 # Which APP-6(E) rules the app enforces
 
-Phase 4, stage 4.1 · 2026-12-15 · Standard: APP-06 Edition E Version 1. Page numbers are the printed ones.
+Phase 4 · last checked 2026-12-16 · Standard: APP-06 Edition E Version 1. Page numbers are the printed ones.
 
 The rules are in `src/symbols/validate.ts`. Codes, names, lengths and symbol sets come from the
 standard's tables through `data/app6e-v1/codelist.json`. The formats and the "only with" lists were
