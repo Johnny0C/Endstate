@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { t } from '../i18n/t';
 import { describePaper } from '../model/paper';
 import { formatDateTime } from '../model/time';
+import { BrandBlock } from '../shell/BrandBlock';
 import { ConfirmDialog } from '../shell/ConfirmDialog';
 import { hrefFor } from '../shell/router';
 import { getDb } from '../storage/db';
@@ -61,6 +62,7 @@ export function StartScreen() {
 
   return (
     <section className="start" aria-labelledby="start-title">
+      <BrandBlock />
       <div className="start__header">
         <h1 id="start-title" className="page-title">
           {t('home.title')}

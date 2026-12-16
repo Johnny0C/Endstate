@@ -1,6 +1,7 @@
 // Browser storage (data model §10.1): IndexedDB through Dexie. Phase 2 has the projects and
-// sketches tables. The templates, journal and meta tables come with autosave and recovery in
-// Phase 7, as a new Dexie version. This Dexie version number is not the project schemaVersion.
+// sketches tables; meta came with the new database name (decision 39). The templates and journal
+// tables come with autosave and recovery in Phase 7, as a new Dexie version. This Dexie version
+// number is not the project schemaVersion.
 import Dexie, { type Table } from 'dexie';
 
 /** A project without its sketches' objects. Stored as written; validated only when read back. */
@@ -12,25 +13,62 @@ export interface StoredSketch {
   objects: unknown;
 }
 
-export const DB_NAME = 'nato-sketch-tool';
+export const DB_NAME = 'endstate-db';
+/** The database's name before the product was called Endstate. Copied once, never changed. */
+export const OLD_DB_NAME = 'nato-sketch-tool';
+/** The `meta` record that says the old database was dealt with. */
+const COPIED = 'copiedFromOldDatabase';
 
 export class SketchDb extends Dexie {
   projects!: Table<StoredProject, string>;
   sketches!: Table<StoredSketch, string>;
+  meta!: Table<{ key: string; value: unknown }, string>;
 
-  constructor(name: string = DB_NAME) {
+  /** `oldName`: a database whose projects are copied in before this one is first used. */
+  constructor(name: string = DB_NAME, oldName?: string) {
     super(name);
     this.version(1).stores({
       projects: 'id',
       sketches: 'id, projectId',
+      meta: 'key',
     });
+    // Dexie holds every query back until this has finished. If it fails, opening fails and the
+    // start screen says so: an empty list would look as if the projects were gone.
+    if (oldName !== undefined) this.on('ready', (db) => copyOldDatabase(db as SketchDb, oldName));
   }
+}
+
+/**
+ * Copies the projects of the old database, once. The mark is written together with the copy, so a
+ * copy that was interrupted starts again, and a project deleted afterwards does not come back.
+ */
+async function copyOldDatabase(db: SketchDb, oldName: string): Promise<void> {
+  if (await db.meta.get(COPIED)) return;
+  let projects: StoredProject[] = [];
+  let sketches: StoredSketch[] = [];
+  if (await Dexie.exists(oldName)) {
+    const old = new Dexie(oldName);
+    try {
+      await old.open();
+      const has = (table: string) => old.tables.some((t) => t.name === table);
+      if (has('projects')) projects = await old.table<StoredProject>('projects').toArray();
+      if (has('sketches')) sketches = await old.table<StoredSketch>('sketches').toArray();
+    } finally {
+      old.close();
+    }
+  }
+  await db.transaction('rw', db.projects, db.sketches, db.meta, async () => {
+    if (await db.meta.get(COPIED)) return; // another tab was first
+    await db.projects.bulkPut(projects);
+    await db.sketches.bulkPut(sketches);
+    await db.meta.put({ key: COPIED, value: { projects: projects.length } });
+  });
 }
 
 let shared: SketchDb | undefined;
 
 /** The app's database, opened on first use. */
 export function getDb(): SketchDb {
-  shared ??= new SketchDb();
+  shared ??= new SketchDb(DB_NAME, OLD_DB_NAME);
   return shared;
 }

@@ -8,7 +8,7 @@ Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force (Join-Path $stage 'app') | Out-Null
 Copy-Item -Recurse (Join-Path $repo 'dist\*') (Join-Path $stage 'app')
 Copy-Item (Join-Path $repo 'launcher\start.cmd'), (Join-Path $repo 'launcher\start.ps1') $stage
-$zip = Join-Path $repo "out\nato-sketch-tool-$version.zip"
+$zip = Join-Path $repo "out\endstate-$version.zip"
 Remove-Item $zip -ErrorAction SilentlyContinue
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip
 Write-Host "Wrote $zip ($((Get-Item $zip).Length) bytes)"

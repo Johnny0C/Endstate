@@ -1,6 +1,6 @@
 # Data model
 
-NATO Operational Sketch Tool · Phase 1 · 2026-12-14 · Status: **accepted by the owner, 2026-12-14**
+Endstate · Phase 1 · 2026-12-14 · Status: **accepted by the owner, 2026-12-14**
 
 This document defines what the app stores and how. Phase 2 turns it into TypeScript types and Zod schemas under `src/`. The type sketches below are a specification, not application code. The choices listed in section 12 were accepted by the owner on 2026-12-14.
 
@@ -321,11 +321,13 @@ interface ProjectTemplate {
 - **Amended in Phase 2 stage 2.2, approved by the owner on 2026-12-14 (CLAUDE.md decision 19):** template sketches have no ids, so `sheet.frames` items carry `sketchIndex: number` (an index into `sketches`) instead of `sketchId`, and `sheet.pageSketchIndex?: number` keeps a whole-page sketch. Without this a template could not say which sketch a frame shows, and a Blank canvas template would lose its page sketch. A project made from the template gives each sketch a new id and links the frames to it.
 - A template keeps the structure: mode, paper, sheet layout and labels, frame positions, phase names, and each sketch's layer and folder structure.
 - It never keeps content: no objects, no block text, no tasks, no timeline entries, no times. In stored layers, `objectIds` is empty.
-- Templates are stored in the browser next to projects and can be exported as a `.nsk` file with `"kind": "template"` in the manifest.
+- Templates are stored in the browser next to projects and can be exported as an `.endstate` file with `"kind": "template"` in the manifest.
 
 ## 10. Storage, file format and versioning
 
 ### 10.1 Browser storage (IndexedDB via Dexie)
+
+The database is `endstate-db`. Until 2026-12-16 it was `nato-sketch-tool`; the app copies that one in once, marks this in `meta`, and leaves the old one as it was (CLAUDE.md decision 39).
 
 | Table | Key | Content | Why separate |
 |---|---|---|---|
@@ -340,11 +342,14 @@ interface ProjectTemplate {
 - Everything is validated with Zod when loaded. Invalid data is never silently fixed: the project opens read-only with a report, and the user can export it.
 - Browser storage is unencrypted (decision 15), and may be cleared by the browser unless persistent storage is granted. The app asks for it and reminds users to export backups.
 
-### 10.2 Project file `.nsk`
+### 10.2 Project file `.endstate`
+
+Called `.nsk` until 2026-12-16 (CLAUDE.md decision 39); no such files were ever made.
 
 - A zip archive (fflate, deflate) containing:
-  - `manifest.json`: `{ "format": "nato-sketch", "kind": "project" | "template", "schemaVersion": n, "appVersion": "x.y.z", "createdAt": "..." }`
+  - `manifest.json`: `{ "format": "endstate", "kind": "project" | "template", "schemaVersion": n, "appVersion": "x.y.z", "createdAt": "..." }`
   - `project.json` (or `template.json`): the full object, sketches and objects included.
+- Possible later (CLAUDE.md decision 40): encrypted project files, and a restriction level for exports. Decide in the Phase 7 plan how `manifest.json` announces encryption, before the first files are made.
 - Exported files contain no symbol pictures and no fonts. They are rendered again on import from the stored codes.
 - Import always creates a new project id unless the user chooses to replace an existing project.
 

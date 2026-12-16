@@ -23,6 +23,7 @@ import '@fontsource/open-sans/latin-400-italic.css';
 import '@fontsource/open-sans/latin-ext-400-italic.css';
 import '@fontsource/open-sans/latin-700-italic.css';
 import '@fontsource/open-sans/latin-ext-700-italic.css';
+import '../brand/css/brand.css';
 import './shell/tokens.css';
 import './shell/shell.css';
 import './workspace/workspace.css';

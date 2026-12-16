@@ -26,7 +26,7 @@ const server = spawn(
   [path.join(repo, 'node_modules/vite/bin/vite.js'), 'preview', '--port', String(PORT), '--strictPort'],
   { cwd: repo, stdio: 'ignore' },
 );
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'nsk-perf-'));
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'endstate-perf-'));
 let ctx;
 
 /** Creates a project through the dialog and returns its address. */
@@ -51,7 +51,7 @@ const fill = (page, projectId, sketchIds, n) =>
   page.evaluate(
     async ([pid, ids, count, symbols]) => {
       const db = await new Promise((ok, fail) => {
-        const r = indexedDB.open('nato-sketch-tool');
+        const r = indexedDB.open('endstate-db');
         r.onsuccess = () => ok(r.result);
         r.onerror = () => fail(r.error);
       });
@@ -399,7 +399,7 @@ try {
     const sketchId = await page.evaluate(
       (pid) =>
         new Promise((ok) => {
-          const r = indexedDB.open('nato-sketch-tool');
+          const r = indexedDB.open('endstate-db');
           r.onsuccess = () => {
             const get = r.result.transaction('projects').objectStore('projects').get(pid);
             get.onsuccess = () => {

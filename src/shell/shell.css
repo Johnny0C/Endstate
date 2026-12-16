@@ -47,10 +47,9 @@ a {
   gap: var(--space-2);
   color: var(--color-text);
   text-decoration: none;
-  font-size: var(--font-size-sm);
-  font-weight: 700;
-  letter-spacing: var(--letter-spacing-caps);
-  text-transform: uppercase;
+  font-family: var(--font-heading);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
 }
 .topbar__slot {
   flex: 1;
@@ -95,8 +94,9 @@ a {
   padding: var(--space-6);
 }
 .page-title {
+  font-family: var(--font-heading);
   font-size: var(--font-size-xl);
-  font-weight: 500;
+  font-weight: 600;
   margin: 0 0 var(--space-4);
 }
 .note {
@@ -127,8 +127,9 @@ a {
 }
 .dialog__title {
   margin: 0;
+  font-family: var(--font-heading);
   font-size: var(--font-size-lg);
-  font-weight: 500;
+  font-weight: 600;
 }
 .dialog__body {
   padding: var(--space-4);
@@ -147,6 +148,9 @@ a {
 }
 .dialog__body p {
   margin: 0;
+}
+.dialog__body p + p {
+  margin-top: var(--space-2);
 }
 .dialog__footer {
   display: flex;
@@ -224,6 +228,31 @@ a.btn {
 .badge--danger {
   color: var(--color-danger);
   border: 1px solid var(--color-danger);
+}
+
+/* Brand block: the full logo, on the start screen and in About (at least 120 px wide) */
+.brand-block {
+  margin-bottom: var(--space-5);
+}
+.brand-block__logo {
+  display: block;
+  width: 220px;
+  height: auto;
+}
+.brand-block__descriptor {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+}
+.licence-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.licence-list li {
+  padding: 2px 0;
+}
+.licence-list span {
+  color: var(--color-text-muted);
 }
 
 /* Start screen */

@@ -444,7 +444,7 @@ const isOnSheet = (p: Project, id: string | undefined) =>
 // ---- Panel state: view state, remembered in this browser across projects ----
 
 type PanelsClosed = Record<PanelSide, boolean>;
-const PANELS_KEY = 'nsk.workspace.panelsClosed';
+const PANELS_KEY = 'endstate.workspace.panelsClosed';
 
 function loadPanels(): PanelsClosed {
   const none = { left: false, right: false, bottom: false };

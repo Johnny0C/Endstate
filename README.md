@@ -1,8 +1,12 @@
-# NATO Operational Sketch Tool
+![Endstate](brand/svg/lockup.svg)
 
-A browser app for drawing military operational sketches with NATO **APP-6(E)** symbols, and for building an operational planning sheet around them. It works fully offline and keeps all project data in your own browser.
+# Endstate
+
+*Operational sketching with APP-6(E) symbology.* A browser app for drawing military operational sketches with NATO **APP-6(E)** symbols, and for building an operational planning sheet around them. It works fully offline and keeps all project data in your own browser.
 
 > **Status: in development (version 0.3.0).** You can make planning sheets and draw on them with general drawing tools. **Placing APP-6 symbols, project files and export are not built yet** (see the [roadmap](#roadmap)). Until project files arrive in Phase 7, projects exist only in the browser you made them in, so do not rely on the app for real work yet.
+
+Endstate is an independent tool. It is not affiliated with, or endorsed by, NATO.
 
 ![A planning sheet with a sketch and its copy](docs/phase3/screenshots/03-duplicated-sketch.png)
 
@@ -32,7 +36,7 @@ The timeline, tasks and symbol panels are visible, and each says which phase wil
 - **Offline and private:**
   - installs as an app (PWA) and runs without a network connection
   - project data never leaves the browser
-  - projects are saved and shared as `.nsk` files
+  - projects are saved and shared as `.endstate` files
 
 ## Symbols
 
@@ -57,7 +61,7 @@ npm test              # unit tests (Vitest)
 npm run lint          # ESLint; npm run typecheck; npm run format:check
 npm run e2e           # offline, install and update checks in Edge, against `vite preview` and the zip launcher
 npm run perf          # frame rates with 2,000 and 5,000 objects in Edge (takes a few minutes)
-npm run package       # builds out/nato-sketch-tool-<version>.zip (app/ + start.cmd)
+npm run package       # builds out/endstate-<version>.zip (app/ + start.cmd)
 ```
 
 **Zip version:** extract it and double-click `start.cmd`. It serves the app on `http://localhost:8765` (always this port, because browser data belongs to that address). Once the app is opened or installed, it also starts without the launcher.
@@ -69,6 +73,7 @@ npm run package       # builds out/nato-sketch-tool-<version>.zip (app/ + start.
 | `docs/master-prompt.md` | Full product requirements |
 | `CLAUDE.md` | Decisions made since the requirements, and current status |
 | `PHASE0_REPORT.md` to `PHASE3_REPORT.md` | Phase reports: feasibility, design, interface, drawing |
+| `brand/` | Endstate logo, icons, fonts and colours; rules in `brand/docs/BRAND.md`, report in `docs/endstate-report.md` |
 | `src/` | The app, one folder per module, each with a README |
 | `e2e/`, `launcher/`, `scripts/` | End-to-end tests, the zip launcher, build helpers |
 | `docs/phase2/`, `docs/phase3/` | Plans and screenshots of those phases |

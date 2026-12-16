@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { APP_DESCRIPTOR, APP_NAME } from './src/i18n/en';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
   version: string;
@@ -19,26 +20,34 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(appVersion) },
   plugins: [
     react(),
+    {
+      // The product name lives in one place, src/i18n/en.ts; index.html has placeholders for it.
+      name: 'app-name',
+      transformIndexHtml: (html: string) =>
+        html.replaceAll('%APP_NAME%', APP_NAME).replaceAll('%APP_DESCRIPTOR%', APP_DESCRIPTOR),
+    },
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
       manifest: {
-        name: 'NATO Operational Sketch Tool',
-        short_name: 'Sketch Tool',
-        description: 'Operational sketches and planning sheets with APP-6(E) symbols. Works offline.',
+        name: APP_NAME,
+        short_name: APP_NAME,
+        description: APP_DESCRIPTOR,
         start_url: './',
         scope: './',
         display: 'standalone',
-        background_color: '#0f1418',
-        theme_color: '#0f1418',
+        // Dark, not the brand's Paper: the app is dark (decision 16), so it must not flash light.
+        background_color: '#1B2421',
+        theme_color: '#1B2421',
         icons: [
-          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icon-maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
           { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,woff,woff2,ttf,json,txt}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,ico,woff,woff2,ttf,json,txt}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },

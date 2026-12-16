@@ -13,7 +13,7 @@ import { addObject, drawTarget, symbolObject, type NewSymbol } from './objectOps
 import { SymbolShape } from './SymbolShape';
 
 /** The drag-and-drop type of a symbol from the library. Which symbol it is, is in the workspace. */
-export const SYMBOL_DRAG_TYPE = 'application/x-nsk-symbol';
+export const SYMBOL_DRAG_TYPE = 'application/x-endstate-symbol';
 
 /** A second press this soon and this near is the second half of a double-click, not another symbol. */
 const DOUBLE_MS = 400;

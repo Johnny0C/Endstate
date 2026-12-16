@@ -1,0 +1,35 @@
+/* Endstate brand tokens. Fonts are bundled (../fonts), nothing loads from the network. */
+@font-face{font-family:"Space Grotesk";font-weight:500;font-style:normal;font-display:swap;src:url("../fonts/space-grotesk-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Space Grotesk";font-weight:600;font-style:normal;font-display:swap;src:url("../fonts/space-grotesk-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-weight:400;font-style:normal;font-display:swap;src:url("../fonts/inter-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-weight:500;font-style:normal;font-display:swap;src:url("../fonts/inter-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;font-style:normal;font-display:swap;src:url("../fonts/inter-latin-600-normal.woff2") format("woff2")}
+
+:root{
+  /* palette */
+  --es-ink:#1B2421; --es-green:#2F5D50; --es-green-light:#7FB3A2; --es-amber:#C8892B;
+  --es-paper:#EEF0EC; --es-surface:#FAFBF9; --es-panel:#E2E6E0; --es-border:#CBD2CB; --es-muted:#4A5651;
+  /* semantic, light */
+  --bg:var(--es-paper); --surface:var(--es-surface); --panel:var(--es-panel);
+  --text:var(--es-ink); --text-muted:var(--es-muted); --border:var(--es-border);
+  --accent:var(--es-green); --objective:var(--es-amber); --focus:var(--es-green);
+  /* type */
+  --font-display:"Space Grotesk",Inter,system-ui,sans-serif;
+  --font-body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --radius:6px;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#1B2421; --surface:#232E2A; --panel:#2B3733;
+    --text:#EEF0EC; --text-muted:#C9D2CC; --border:#3A4741;
+    --accent:#7FB3A2; --objective:#C8892B; --focus:#7FB3A2;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1B2421; --surface:#232E2A; --panel:#2B3733;
+  --text:#EEF0EC; --text-muted:#C9D2CC; --border:#3A4741;
+  --accent:#7FB3A2; --objective:#C8892B; --focus:#7FB3A2;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body)}
+h1,h2,h3,.es-wordmark{font-family:var(--font-display);font-weight:600}
+/* Amber is for graphics and large accents only: it fails text contrast on light backgrounds. */

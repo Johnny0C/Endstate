@@ -12,7 +12,11 @@ The application frame around every screen.
   single-line field); Escape restores the old text. Used for every in-place edit.
 - `ConfirmDialog.tsx`: modal yes/no question.
 - `UpdateBanner.tsx`: offers a new version and never applies it unasked (spike c, finding 3).
-- `AboutDialog.tsx`: NATO acknowledgement (decision 9), printing (8) and storage (15) notes.
-- `tokens.css`: every UI colour, size and font as a CSS variable (decision 16). Components use only
+- `AboutDialog.tsx`: NATO acknowledgement (decision 9), printing (8) and storage (15) notes, and the
+  Licences view. `licences.ts` lists what is bundled; add every new dependency there, with its licence
+  text in `public/licences/` (`brand.test.ts` checks both).
+- `BrandBlock.tsx`: the full logo with the descriptor. Logos are imported from `brand/svg/`.
+- `tokens.css`: every UI colour, size and font as a CSS variable (decision 16), on top of the brand's
+  values in `brand/css/brand.css` (decision 38). Components use only
   these variables, so a light theme can be added by overriding them. The paper stays white (`--paper-*`).
 - `shell.css`: shared component styles (buttons, dialog, top bar).

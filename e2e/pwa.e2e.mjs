@@ -113,7 +113,7 @@ async function suite(kind, port) {
 
   build(V1);
   const server = startServer(kind, port);
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'nsk-e2e-'));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'endstate-e2e-'));
   let ctx;
   try {
     await waitForUrl(base);
@@ -139,6 +139,35 @@ async function suite(kind, port) {
       installabilityErrors.map((e) => e.errorId).join(', '),
     );
 
+    // The name and the icons (decision 38).
+    const branding = await page.evaluate(async () => {
+      const manifest = await (await fetch(document.querySelector('link[rel="manifest"]').href)).json();
+      const files = [
+        ...manifest.icons.map((i) => i.src),
+        ...[...document.querySelectorAll('link[rel*="icon"]')].map((l) => l.getAttribute('href')),
+      ];
+      const found = await Promise.all(
+        files.map(async (f) => {
+          const r = await fetch(f);
+          return r.ok && (r.headers.get('content-type') ?? '').startsWith('image/');
+        }),
+      );
+      return {
+        title: document.title,
+        header: document.querySelector('.topbar__brand')?.textContent,
+        names: [manifest.name, manifest.short_name],
+        theme: manifest.theme_color,
+        icons: files.length === 7 && found.every(Boolean),
+      };
+    });
+    check(
+      'the name is Endstate in the window title, the header and the manifest',
+      [branding.title, branding.header, ...branding.names].every((n) => n === 'Endstate') &&
+        branding.theme === '#1B2421',
+      JSON.stringify(branding),
+    );
+    check('the favicons and app icons are all served', branding.icons);
+
     // Network off.
     await ctx.setOffline(true);
     await page.reload();
@@ -152,13 +181,21 @@ async function suite(kind, port) {
           () => true,
         ),
         title: document.querySelector('.page-title')?.textContent ?? '',
-        roboto: [...document.fonts].some((f) => f.family.includes('Roboto') && f.status === 'loaded'),
+        brandFonts: ['Inter', 'Space Grotesk'].every((name) =>
+          [...document.fonts].some((f) => f.family.includes(name) && f.status === 'loaded'),
+        ),
+        favicon: await fetch('./favicon.ico').then(
+          (r) => r.ok,
+          () => false,
+        ),
+        logo: (document.querySelector('.brand-block__logo')?.naturalWidth ?? 0) > 0,
         icon: !!icon && icon.complete && icon.naturalWidth > 0,
       };
     });
     check('network really blocked (an uncached fetch fails)', offline.networkBlocked);
     check('offline: the app loads (start screen shown)', offline.title === 'Projects', offline.title);
-    check('offline: the bundled Roboto font is loaded', offline.roboto);
+    check('offline: the bundled Inter and Space Grotesk fonts are loaded', offline.brandFonts);
+    check('offline: the logo and the favicon load', offline.logo && offline.favicon);
     check('offline: the app icon loads', offline.icon);
 
     // About: NATO acknowledgement (decision 9) and the version.
@@ -171,6 +208,16 @@ async function suite(kind, port) {
         /acknowledgement to NATO/.test(ack ?? '') &&
         aboutText.includes(V1),
     );
+    await page.getByRole('button', { name: 'Licences' }).click();
+    const licences = await page.evaluate(() =>
+      Promise.all(
+        [...document.querySelectorAll('[data-testid="licences"] a')].map(async (a) => {
+          const r = await fetch(a.href);
+          return r.ok && (r.headers.get('content-type') ?? '').startsWith('text/plain');
+        }),
+      ),
+    );
+    check('offline: all 12 licence texts open', licences.length === 12 && licences.every(Boolean));
     await page.keyboard.press('Escape');
     check('About closes with Esc', !(await page.locator('dialog[open]').count()));
 
@@ -480,7 +527,7 @@ async function suite(kind, port) {
     await page.waitForTimeout(1500); // the debounced save
     const wrote = await page.evaluate(async (sketchId) => {
       const db = await new Promise((ok, fail) => {
-        const r = indexedDB.open('nato-sketch-tool');
+        const r = indexedDB.open('endstate-db');
         r.onsuccess = () => ok(r.result);
         r.onerror = () => fail(r.error);
       });
@@ -561,7 +608,7 @@ async function suite(kind, port) {
     await page.waitForTimeout(1500);
     await page.evaluate(async (sketchId) => {
       const db = await new Promise((ok, fail) => {
-        const r = indexedDB.open('nato-sketch-tool');
+        const r = indexedDB.open('endstate-db');
         r.onsuccess = () => ok(r.result);
         r.onerror = () => fail(r.error);
       });
@@ -633,7 +680,8 @@ async function suite(kind, port) {
         point: [...all[5].querySelectorAll('text')].map((t) => t.textContent).join('|'),
         // How wide the text inside the point is, against its box (80 of 100 units, so 16 mm).
         insideMm:
-          [...all[5].querySelectorAll('text')].find((t) => t.textContent === '2BDE').getBoundingClientRect().width / k,
+          [...all[5].querySelectorAll('text')].find((t) => t.textContent === '2BDE').getBoundingClientRect()
+            .width / k,
         rifleMm: rifle.height / k,
         wMm: frame.width / k,
         hMm: frame.height / k,
@@ -677,7 +725,7 @@ async function suite(kind, port) {
     // Put the sketch back, so the checks below find only the three drawings.
     await page.evaluate(async (sketchId) => {
       const db = await new Promise((ok) => {
-        const r = indexedDB.open('nato-sketch-tool');
+        const r = indexedDB.open('endstate-db');
         r.onsuccess = () => ok(r.result);
       });
       await new Promise((ok, fail) => {
@@ -865,7 +913,7 @@ async function suite(kind, port) {
     });
     const drawn = await page.evaluate(async (sketchId) => {
       const db = await new Promise((ok, fail) => {
-        const r = indexedDB.open('nato-sketch-tool');
+        const r = indexedDB.open('endstate-db');
         r.onsuccess = () => ok(r.result);
         r.onerror = () => fail(r.error);
       });
@@ -1379,7 +1427,7 @@ async function suite(kind, port) {
         return page.evaluate(
           async ([sid, oid]) => {
             const db = await new Promise((ok, fail) => {
-              const r = indexedDB.open('nato-sketch-tool');
+              const r = indexedDB.open('endstate-db');
               r.onsuccess = () => ok(r.result);
               r.onerror = () => fail(r.error);
             });
@@ -1618,7 +1666,9 @@ async function suite(kind, port) {
           .locator('[data-testid="paper"] [data-layer-id] [data-shape="symbol"]')
           .evaluateAll((els) => els.map((e) => e.dataset.objectId));
       const selectedIds = async () =>
-        (await page.getByTestId('selection-editor').getAttribute('data-selected-ids')).split(' ').filter(Boolean);
+        (await page.getByTestId('selection-editor').getAttribute('data-selected-ids'))
+          .split(' ')
+          .filter(Boolean);
       await library.getByTestId('symbol-tile').waitFor({ timeout: 8000 });
 
       await library.getByRole('button', { name: 'Place on sketch' }).click();
@@ -1708,7 +1758,9 @@ async function suite(kind, port) {
       await page.mouse.click(at(30, 44).x, at(30, 44).y);
       await details.getByLabel('Rotation (degrees)').selectOption('90');
       const event = await stored(symSketch, eventId);
-      const turnedInSvg = await page.locator(`[data-object-id="${eventId}"] > g[transform="rotate(90)"]`).count();
+      const turnedInSvg = await page
+        .locator(`[data-object-id="${eventId}"] > g[transform="rotate(90)"]`)
+        .count();
       await page.mouse.click(at(24, 22).x, at(24, 22).y);
       const unitRotates = await details.getByLabel('Rotation (degrees)').count();
       check(
@@ -1743,7 +1795,14 @@ async function suite(kind, port) {
           countLocked === count &&
           shownHidden === count - 1 &&
           countHidden === count,
-        JSON.stringify({ layer: !!layered?.layerId, lockedHint, ghostLocked, count, countLocked, countHidden }),
+        JSON.stringify({
+          layer: !!layered?.layerId,
+          lockedHint,
+          ghostLocked,
+          count,
+          countLocked,
+          countHidden,
+        }),
       );
 
       // Dragging the tile onto the full-size sketch, then into the frame on the sheet.
@@ -1785,7 +1844,9 @@ async function suite(kind, port) {
       await page.waitForSelector('[data-block-id="operatieschets"]', { timeout: 5000 });
       const fb = await symFrame.boundingBox();
       const inFrameIds = () =>
-        symFrame.locator('[data-layer-id] [data-shape="symbol"]').evaluateAll((e) => e.map((x) => x.dataset.objectId));
+        symFrame
+          .locator('[data-layer-id] [data-shape="symbol"]')
+          .evaluateAll((e) => e.map((x) => x.dataset.objectId));
       const frameHad = await inFrameIds();
       await dragTile({ x: fb.x + 50 * mmPx, y: fb.y + 10 * mmPx });
       const sheetId = (await inFrameIds()).find((id) => !frameHad.includes(id));
@@ -1806,11 +1867,14 @@ async function suite(kind, port) {
       );
       const idsBefore43 = await inFrameIds();
       await page.reload();
-      await page.waitForSelector(`[data-sketch-id="${symSketch}"] [data-symbol-state="drawn"]`, { timeout: 8000 });
+      await page.waitForSelector(`[data-sketch-id="${symSketch}"] [data-symbol-state="drawn"]`, {
+        timeout: 8000,
+      });
       check(
         'offline after a reload, the placed symbols are still there and drawn',
         (await inFrameIds()).join() === idsBefore43.join() &&
-          (await symFrame.locator('[data-layer-id] [data-symbol-state="drawn"]').count()) === idsBefore43.length,
+          (await symFrame.locator('[data-layer-id] [data-symbol-state="drawn"]').count()) ===
+            idsBefore43.length,
         `${idsBefore43.length} symbols`,
       );
       await page.context().setOffline(false);
@@ -1889,6 +1953,64 @@ async function suite(kind, port) {
     );
     check('offline: a hash-route deep link loads the app at that route', deepOk);
     await deep.close();
+
+    // Projects made before the app was called Endstate are copied from the old database (decision 39).
+    await ctx.setOffline(false);
+    const stored = await page.evaluate(async () => {
+      const db = await new Promise((ok, fail) => {
+        const r = indexedDB.open('endstate-db');
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => fail(r.error);
+      });
+      const all = (table) =>
+        new Promise((ok, fail) => {
+          const r = db.transaction(table).objectStore(table).getAll();
+          r.onsuccess = () => ok(r.result);
+          r.onerror = () => fail(r.error);
+        });
+      const result = { projects: await all('projects'), sketches: await all('sketches') };
+      db.close();
+      return result;
+    });
+    const other = await chromium.launch({ channel: 'msedge', headless: true });
+    try {
+      const oldUser = await other.newPage();
+      await oldUser.goto(base + 'favicon.svg'); // the same origin, without starting the app
+      await oldUser.evaluate(async (data) => {
+        const db = await new Promise((ok, fail) => {
+          const r = indexedDB.open('nato-sketch-tool', 10); // Dexie's version 1
+          r.onupgradeneeded = () => {
+            r.result.createObjectStore('projects', { keyPath: 'id' });
+            r.result.createObjectStore('sketches', { keyPath: 'id' }).createIndex('projectId', 'projectId');
+          };
+          r.onsuccess = () => ok(r.result);
+          r.onerror = () => fail(r.error);
+        });
+        const tx = db.transaction(['projects', 'sketches'], 'readwrite');
+        for (const p of data.projects) tx.objectStore('projects').put(p);
+        for (const s of data.sketches) tx.objectStore('sketches').put(s);
+        await new Promise((ok, fail) => {
+          tx.oncomplete = ok;
+          tx.onerror = () => fail(tx.error);
+        });
+        db.close();
+      }, stored);
+      await oldUser.goto(base);
+      await oldUser.waitForSelector('[data-testid="project-list"]', { timeout: 8000 });
+      const listed = await oldUser.locator('[data-project-id]').count();
+      await oldUser.locator('[data-project-id] .project-list__title a').first().click();
+      const opened = await oldUser.waitForSelector('.project-page', { timeout: 8000 }).then(
+        () => true,
+        () => false,
+      );
+      check(
+        'projects from before the new name are listed and open',
+        stored.projects.length > 0 && listed === stored.projects.length && opened,
+        `${listed} of ${stored.projects.length}`,
+      );
+    } finally {
+      await other.close();
+    }
 
     // Update: publish a newer build, go online; the app must offer it, not apply it.
     await ctx.setOffline(false);

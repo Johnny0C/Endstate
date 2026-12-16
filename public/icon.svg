@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- App icon: a planning sheet with a grid and a sketched route. Deliberately not an APP-6 symbol. -->
-  <rect width="64" height="64" rx="12" fill="#0e1317"/>
-  <rect x="12" y="15" width="40" height="34" rx="2" fill="#ffffff"/>
-  <path d="M12 26h40M12 38h40M25 15v34M39 15v34" stroke="#c9d2d9" stroke-width="1"/>
-  <path d="M16 44 C 24 40, 26 30, 34 29 S 44 22, 48 19" fill="none" stroke="#6fbf8e" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="48" cy="19" r="3" fill="#6fbf8e"/>
-</svg>

@@ -1,7 +1,13 @@
 // All user-visible UI strings (CLAUDE.md decision 5). Add another language as a file with the
 // same keys. Placeholders are written {name} and filled by t().
+/** The product name and descriptor, in this one place: also the window title and the PWA manifest
+    (vite.config.ts). See brand/docs/BRAND.md; "NATO" never goes into the name. */
+export const APP_NAME = 'Endstate';
+export const APP_DESCRIPTOR = 'Operational sketching with APP-6(E) symbology';
+
 export const en = {
-  'app.name': 'NATO Operational Sketch Tool',
+  'app.name': APP_NAME,
+  'app.descriptor': APP_DESCRIPTOR,
   'app.version': 'Version {version}',
 
   'nav.home': 'Projects',
@@ -417,7 +423,8 @@ export const en = {
     'Draw operational sketches and planning sheets with APP-6(E) symbols. Everything runs in your browser and works offline.',
   'about.nato.heading': 'NATO acknowledgement',
   'about.nato.body':
-    'Symbol codes, names and short meanings are derived from NATO APP-6(E) Version 1, NATO Joint Military Symbology (October 2023), STANAG 2019, published by the NATO Standardization Office. Reproduced with acknowledgement to NATO. This application is not produced or endorsed by NATO.',
+    'Symbol codes, names and short meanings are derived from NATO APP-6(E) Version 1, NATO Joint Military Symbology (October 2023), STANAG 2019, published by the NATO Standardization Office. Reproduced with acknowledgement to NATO.',
+  'about.independent': `${APP_NAME} is an independent tool. It is not affiliated with, or endorsed by, NATO.`,
   'about.print.heading': 'Printing',
   'about.print.body':
     'For exact paper size and scale, export to PDF and print the PDF. Printing from the browser cannot guarantee paper size or scale.',
@@ -427,10 +434,15 @@ export const en = {
   'about.symbols.heading': 'Symbol drawings',
   'about.symbols.body':
     'Single symbols are drawn with milsymbol, © Måns Beckman (spatialillusions.com), MIT License. The drawings are not yet checked one by one against the standard, so this app does not claim full APP-6(E) compliance.',
-  'about.symbols.licence': 'Licence text of milsymbol',
-  'about.fonts.heading': 'Fonts',
-  'about.fonts.body':
-    'Roboto, Open Sans and Arimo (all SIL Open Font License 1.1), bundled with the app. Arimo is shown as Arial: it has the same letter widths.',
+  'about.licences': 'Licences',
+
+  'licences.title': 'Licences',
+  'licences.intro':
+    'These open-source components and fonts are bundled with the app. Each name opens its licence text.',
+  'licences.components': 'Components',
+  'licences.fonts': 'Fonts',
+  'licences.arimo': 'Arimo is shown as Arial: it has the same letter widths.',
+  'licences.back': 'Back',
 
   'update.available': 'A new version is available.',
   'update.reload': 'Reload',

@@ -139,7 +139,7 @@ describe('schema round-trip', () => {
     const r = parseProject(richProject());
     expect(r.ok ? [] : r.issues).toEqual([]);
   });
-  it('survives JSON (the .nsk route) unchanged', () => {
+  it('survives JSON (the .endstate route) unchanged', () => {
     const p = richProject();
     const r = parseProject(JSON.parse(JSON.stringify(p)));
     expect(r).toEqual({ ok: true, project: p });

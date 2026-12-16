@@ -1,3 +1,4 @@
+import mark from '../../brand/svg/mark-tiny-dark.svg';
 import { t } from '../i18n/t';
 import { hrefFor } from './router';
 
@@ -11,7 +12,7 @@ export function TopBar({ onAbout, slotRef }: Props) {
   return (
     <header className="topbar">
       <a className="topbar__brand" href={hrefFor({ name: 'home' })}>
-        <img src="./icon.svg" alt="" width={20} height={20} />
+        <img src={mark} alt="" width={26} height={26} />
         {t('app.name')}
       </a>
       <div className="topbar__slot" ref={slotRef} />

@@ -1,31 +1,32 @@
-/* Design tokens (CLAUDE.md decision 16). All UI colours, sizes and fonts live here, so a light
-   theme can be added later by overriding these variables under another selector.
+/* Design tokens (CLAUDE.md decisions 16 and 38). All UI colours, sizes and fonts live here. The
+   brand's values come from brand/css/brand.css (loaded first); index.html sets data-theme="dark".
+   A light theme later needs light values for the colours written out here.
    The paper and everything printed stay white with the standard's colours: see --paper-*. */
 :root {
   color-scheme: dark;
 
   /* Surfaces, darkest to lightest */
-  --color-bg: #0e1317;
-  --color-surface: #151c22;
-  --color-surface-raised: #1c252d;
-  --color-surface-hover: #24303a;
-  --color-border: #2b3843;
-  --color-border-strong: #3b4b58;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--panel);
+  --color-surface-hover: #35433e;
+  --color-border: var(--border);
+  --color-border-strong: #52615b;
 
   /* Text */
-  --color-text: #dbe3e9;
-  --color-text-muted: #8d9ba6;
-  --color-text-faint: #63717c;
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-faint: #a3b0a9;
 
-  /* Accent: muted tactical green; also the focus ring */
-  --color-accent: #6fbf8e;
-  --color-accent-strong: #8fd6aa;
-  --color-accent-contrast: #0e1317;
-  --color-focus: #8fd6aa;
+  /* Accent: the brand's light green; also the focus ring */
+  --color-accent: var(--accent);
+  --color-accent-strong: #a5cdbf;
+  --color-accent-contrast: var(--es-ink);
+  --color-focus: var(--focus);
 
-  /* Status */
-  --color-warning: #d9ad4a;
-  --color-danger: #e06459;
+  /* Status. Text contrast is at least 4.5:1 on every surface above (brand.test.ts). */
+  --color-warning: #dfb05a;
+  --color-danger: #f08c80;
 
   /* Paper (as printed, never themed) */
   --paper-bg: #ffffff;
@@ -40,7 +41,9 @@
   --mark-warning: #e0a526; /* a sketch frame clipped by the sketch area */
 
   /* Type */
-  --font-ui: 'Roboto', system-ui, sans-serif;
+  /* Roboto after Inter: the brand's Inter has no Latin Extended letters (ş, ł). */
+  --font-ui: 'Inter', 'Roboto', system-ui, sans-serif;
+  --font-heading: 'Space Grotesk', 'Inter', 'Roboto', sans-serif;
   --font-size-xs: 11px;
   --font-size-sm: 12px;
   --font-size-md: 14px;
