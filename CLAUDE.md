@@ -144,7 +144,7 @@ Read this file first in every session.
     - The card shows the first 6 modifiers and fields and "and n more"; the builder lists all. It does not appear by touch; "About this symbol" does.
     - Only one item of the list is in the Tab order. `data-nav` holds its key; categories have the prefix "group ".
     - Search knows only the official names: no abbreviations or synonyms (e.g. "recce").
-  - **Next: 4.5 (builder and Symbol details).**
+  - **Next: 4.5 (builder, Symbol details, and the hover card for placed symbols, decision 41).**
   - **Owner's review DONE (2026-12-15) and applied as given:** 208 pairs judged: 201 same, 6 different (now placeholders: 15:210200, 15:210500, 25:281902, 25:281903, 27:110212, 27:110312), 1 unsure (25:131500). 602 drawings are still not checked.
   - **35 more drawings were marked "different" with the owner's approval (2026-12-15)** (29 had been judged same, 6 not judged), so 41 are placeholders now, to be corrected in 4.2c. What differs:
     - other symbol: 20:121004 (REL against church doors), 15:160400 (CIV against a truck), 25:213400 (plus against a cross; ours looks like a Waypoint); not changed: 25:212902, where the standard prints Y for "Q" (perhaps its own error, ask the owner);
@@ -254,6 +254,7 @@ Read this file first in every session.
 40. **Two possible features to keep in mind (owner, 2026-12-16; amends decision 15, which excluded both "in this stage"):** (a) choosing a NATO restriction level (classification marking) when exporting; (b) encryption of projects and/or exports. How is decided at the export stage, so do not build them yet.
     - Raise both in the plans for Phase 7 (project files) and Phase 8 (export). Encryption of project files touches the `.endstate` format, so settle it in the Phase 7 plan, before the first files exist.
     - Until then decision 15's documentation stays true: browser storage is not encrypted.
+41. **Hover card for placed symbols (owner, 2026-12-16):** resting the pointer on a symbol on the sheet or in a sketch shows its name, code, category and its own values in words. Built in stage 4.5; details in `docs/phase4/plan.md`. It gives no "meaning" beyond that, because the standard has none (plan 4, choice 8).
 
 ### Still open (ask the owner)
 

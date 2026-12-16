@@ -84,7 +84,8 @@ Lines and areas of symbol set 25 (Phase 5), export (Phase 8), favourites export 
 - One form for a new symbol and for a placed one, with live preview. Basic: identity, status, echelon or mobility, HQ/task force/dummy, unique designation, higher formation. Advanced: sector and common modifiers, context, and the other text fields.
 - Only fields the standard allows for that symbol set are shown. For control points, only the fields in the symbol's own template (4.3b). A field that still cannot be drawn is shown with a note that it is stored but not drawn.
 - Several symbols selected: shared fields can be changed together.
-- **Tests:** component (fields per symbol set, dropped attributes); e2e (edit a placed symbol, one undo step per change).
+- Hover card for placed symbols (owner, decision 41): after about half a second with the Select tool, on the sheet and full-size; not while drawing, dragging or placing. Official name, code, category, the symbol's own values in words (identity, status, echelon, designation, higher formation and so on), whether the drawing is checked, and any rule it breaks. Reuses the card from 4.4, without the lists of possible modifiers. Never in exports.
+- **Tests:** component (fields per symbol set, dropped attributes); e2e (edit a placed symbol, one undo step per change; the hover card on the sheet and full-size, and not during a drag).
 
 ### 4.6 Favourites
 - Save the current configuration with a name, then place, rename, reorder or delete it. New `favorites` table as Dexie version 2, with existing projects untouched. Validated on load; an invalid one is shown as such and cannot be placed.
