@@ -101,6 +101,16 @@ judged by the owner yet (stages 5.5 and 5.6).
 - 242200: the angles (AN) are not written; they are not in our data either.
 - 110100, 190100, 190200 and 218400 have no picture to compare with; see the pages of the standard.
 
+**Attack arrows that bend** (owner's question, 2026-12-16; for the "Smooth" switch in 5.4)
+
+- The standard allows it: axes of advance, Counter-Attack, Counterattack by Fire and Advance to Contact have 3 to 50
+  points, directions of attack 2 or more. It prints the axes and Advance to Contact (342900) curved, the two
+  counterattacks with corners and the directions of attack straight. Attack by Fire (152000) has exactly 3 points and
+  its arrow must be perpendicular to its base, so it cannot bend.
+- Tried with 4 points and with a curve of 14: the body follows both. With many points close together, the texts of the
+  axes pile up at the rear, and the crossing of 151401 and 151402 is squeezed against the arrowhead. So smoothing must
+  not simply hand more points to the drawing: texts and crossing have to be placed from the points of the user.
+
 ## The library
 
 `@armyc2.c5isr.renderer/mil-sym-ts-web` 2.11.3 (Apache-2.0), loaded only when a sketch has a line or area, and kept for
