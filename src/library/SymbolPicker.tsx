@@ -184,9 +184,8 @@ function Picker({
       </button>
       <p className="panel-note">{t('library.hint')}</p>
       <SaveFavorite
+        list={list}
         symbol={symbol}
-        suggestion={[entity?.name, symbol.config.modifiers.T].filter(Boolean).join(' ')}
-        disabled={drawing.issues.length > 0}
         onSaved={() => onView({ ...view, favoritesOpen: true })}
       />
       {lost?.from === symbol.config && <DroppedNote dropped={lost.issues} />}

@@ -234,18 +234,22 @@ export function Favorites(props: Props) {
   );
 }
 
-/** "Save as favourite": asks for a name, with the symbol's own name filled in. */
+/**
+ * "Save as favourite": asks for a name, with the symbol's own name and designation filled in. For the
+ * symbol in the library, and in Symbol details for a placed one. Not for one that breaks a rule.
+ */
 export function SaveFavorite({
+  list,
   symbol,
-  suggestion,
-  disabled,
   onSaved,
 }: {
+  list: CodeList;
   symbol: NewSymbol;
-  suggestion: string;
-  disabled: boolean;
-  onSaved: () => void;
+  onSaved?: () => void;
 }) {
+  const { sidc, modifiers } = symbol.config;
+  const suggestion = [list.entity(sidc.symbolSet, sidc.entity)?.name, modifiers.T].filter(Boolean).join(' ');
+  const disabled = validateSymbol(list, symbol.config).length > 0;
   const [name, setName] = useState<string | undefined>(undefined);
   // The list is often out of view from here, so the result is said here too, until the symbol changes.
   const [saved, setSaved] = useState<{ name: string; symbol: NewSymbol } | undefined>(undefined);
@@ -256,7 +260,7 @@ export function SaveFavorite({
         <button type="button" className="btn" disabled={disabled} onClick={() => setName(suggestion)}>
           {t('favorites.save')}
         </button>
-        {saved?.symbol === symbol && (
+        {saved && sameSymbol(saved.symbol, symbol) && (
           <p className="panel-note" role="status">
             {t('favorites.saved', { name: saved.name })}
           </p>
@@ -279,7 +283,7 @@ export function SaveFavorite({
           () => {
             close();
             setSaved({ name: name.trim(), symbol });
-            onSaved();
+            onSaved?.();
           },
           (error: unknown) => {
             console.error('The favourite could not be saved:', error);

@@ -19,6 +19,7 @@ import type { SymbolEngine } from '../symbols/engine';
 import { useSymbolEngine } from '../symbols/useSymbolEngine';
 import { changeConfig, fitToEntity, type SymbolConfig, type SymbolIssue } from '../symbols/validate';
 import { common } from './shared';
+import { SaveFavorite } from './Favorites';
 import { DroppedNote, SymbolForm, type ConfigChange } from './SymbolForm';
 import { SymbolPreview } from './SymbolPreview';
 
@@ -146,6 +147,15 @@ function Details({
         moreOpen={moreOpen}
         onMoreOpen={onMoreOpen}
       />
+      {only && (
+        <SaveFavorite
+          list={list}
+          symbol={{
+            config: { sidc: only.sidc, modifiers: only.modifiers, rotation: only.rotation },
+            sizeMm: only.sizeMm,
+          }}
+        />
+      )}
       {base && baseEntity && !sameBase && (
         <button
           type="button"

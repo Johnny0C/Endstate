@@ -157,9 +157,10 @@ Read this file first in every session.
     - The card: 0.5 s rest, mouse only, also in sketches that are not being edited and for locked symbols. After a press it stays away until the pointer has left the symbol.
     - "Not drawn" notes are not worked out for more than 20 selected symbols.
     - `PERF_SYMBOLS=1 npm run perf` gave better numbers than in 4.3 (2,000 symbols: zoom 60, drag one 60, drag all 56, resize all 25 fps), with no work done on speed: the computer's load matters. Measure again in 4.7.
-  - **4.6 DONE (2026-12-16).** Decisions 42 and 43 are in the code list (`noOwnSymbol`, field Y from 10 characters). Favourites: `src/storage/favorites.ts` (Dexie version 2, table `favorites`), `src/library/Favorites.tsx` + `useFavorites.ts`. 481 unit tests, 20 code list tests and 208/208 e2e checks pass.
+  - **4.6 DONE (2026-12-16).** Decisions 42 and 43 are in the code list (`noOwnSymbol`, field Y from 10 characters). Favourites: `src/storage/favorites.ts` (Dexie version 2, table `favorites`), `src/library/Favorites.tsx` + `useFavorites.ts`. 483 unit tests, 20 code list tests and 210/210 e2e checks pass.
   - Stage 4.6 notes:
     - 841 point codes can be placed now (275 in set 25). `isHeading` covers both kinds of heading. A heading that was already placed is kept, gets the placeholder and the "!", and says why.
+    - "Save as favourite" is also in Symbol details, for one placed symbol that breaks no rule (owner's request, 2026-12-16).
     - A favourite holds the whole symbol: identity, fields, texts, rotation and size. Picking one replaces everything, so nothing is "left out" as with another base symbol.
     - Validity is checked each time it is shown, so a later rule change marks a favourite instead of changing it.
     - Reordering is with the buttons or Alt+arrows; dragging a favourite places it on a sketch.

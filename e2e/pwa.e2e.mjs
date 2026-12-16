@@ -2126,6 +2126,30 @@ async function suite(kind, port) {
       favPreview.includes('B/17') && placedFav.length === 1 && placedFav[0].includes('B/17'),
       JSON.stringify({ favPreview, placedFav }),
     );
+    // And from a symbol that is already placed, with another designation and size.
+    await page.keyboard.press('v');
+    const favBox = await onBlank.first().boundingBox(); // the editor lies over it, so by place
+    await page.mouse.click(favBox.x + favBox.width / 2, favBox.y + favBox.height / 2);
+    const placedDetails = page.getByTestId('symbol-details');
+    await placedDetails.getByLabel('Unique Designation (T) of the selected symbols').fill('C/42');
+    await placedDetails.getByLabel('Size of the selected symbols (mm)').fill('25');
+    await page.keyboard.press('Enter');
+    await placedDetails.getByRole('button', { name: 'Save as favourite' }).click();
+    await page.keyboard.press('Enter');
+    const fromPlaced = page.getByTestId('favorite').filter({ hasText: 'Infantry C/42' });
+    await fromPlaced.waitFor({ timeout: 5000 });
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(repo, `out/${kind}-fav-placed.png`) });
+    await fromPlaced.click();
+    const pickedSize = await page.getByTestId('library').getByLabel('Size (mm)').inputValue();
+    check(
+      'a placed symbol is saved as a favourite from Symbol details, with its designation and size',
+      pickedSize === '25' && (await page.getByTestId('symbol-tile').textContent()).includes('C/42'),
+      pickedSize,
+    );
+    await page.getByTestId('favorites').getByRole('button', { name: 'Delete' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Delete' }).click();
+    await fromPlaced.waitFor({ state: 'detached', timeout: 3000 });
+    await favorite.click();
     await page.getByTestId('favorites').getByRole('button', { name: 'Delete' }).click();
     await page.locator('dialog[open]').getByRole('button', { name: 'Delete' }).click();
     await favorite.waitFor({ state: 'detached', timeout: 3000 });

@@ -4,11 +4,14 @@ import 'fake-indexeddb/auto';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import type { NewSymbol } from '../canvas/objectOps';
+import { addObjects, symbolObject, type NewSymbol } from '../canvas/objectOps';
+import { createProjectStore, useProject } from '../project/store';
 import { getDb } from '../storage/db';
-import { addFavorite } from '../storage/favorites';
+import { addFavorite, listFavorites } from '../storage/favorites';
 import { plainSidc } from '../symbols/sidc';
 import { loadSymbolEngine } from '../symbols/useSymbolEngine';
+import { SymbolDetails } from './SymbolDetails';
+import { richProject } from '../test/fixtures';
 import { DEFAULT_SYMBOL, INITIAL_LIBRARY_VIEW, SymbolPicker } from './SymbolPicker';
 
 beforeAll(() => {
@@ -88,6 +91,31 @@ it('Cancel saves nothing, and an empty name cannot be saved', async () => {
   fireEvent.click(within(screen.getByRole('form')).getByRole('button', { name: 'Cancel' }));
   expect(screen.queryByRole('form')).toBeNull();
   expect(await getDb().favorites.count()).toBe(0);
+});
+
+it('saves a symbol that is already on a sketch, with its designation, echelon and size', async () => {
+  const store = createProjectStore(richProject());
+  const sketchId = store.getState().sketches[0]!.id;
+  const heading = { config: { sidc: plainSidc('25', '160200'), modifiers: {} }, sizeMm: 10 };
+  const placed = [company, heading].map((s) => symbolObject(s, { x: 10, y: 10 }, undefined));
+  store.commit(addObjects(sketchId, placed));
+  function Details({ ids }: { ids: string[] }) {
+    const sketch = useProject(store).sketches.find((s) => s.id === sketchId);
+    return <SymbolDetails store={store} sketch={sketch} selectedIds={ids} />;
+  }
+  const [first, second] = placed.map((o) => o.id) as [string, string];
+  const { rerender } = render(<Details ids={[first]} />);
+  fireEvent.click(button('Save as favourite'));
+  const name = screen.getByLabelText('Name of the favourite') as HTMLInputElement;
+  expect(name.value).toMatch(/A\/11$/);
+  fireEvent.click(button('Save'));
+  await screen.findByText(/Saved in the favourites as/);
+  expect((await listFavorites(getDb())).map((f) => f.symbol)).toEqual([company]);
+  // One that breaks a rule cannot be saved; several at once have no button.
+  rerender(<Details ids={[second]} />);
+  expect((button('Save as favourite') as HTMLButtonElement).disabled).toBe(true);
+  rerender(<Details ids={[first, second]} />);
+  expect(screen.queryByRole('button', { name: 'Save as favourite' })).toBeNull();
 });
 
 it('renames, reorders and deletes', async () => {
