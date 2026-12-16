@@ -16,6 +16,7 @@
     "e2e": "node e2e/pwa.e2e.mjs",
     "perf": "node e2e/perf.mjs",
     "compare": "node tools/app6_compare/serve.mjs",
+    "abbreviations": "node tools/aap15/serve.mjs",
     "codelist": "npm --prefix tools/app6_codelist run generate",
     "package": "vite build && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package.ps1"
   },
