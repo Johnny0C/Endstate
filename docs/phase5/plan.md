@@ -11,7 +11,7 @@ Already there: the codes and names, the stored shape (`TacticalGraphicObjectSche
 - **45 Boundaries can be placed** (25:110100). Table A-32 calls it a heading, but Chapter 8 (pp. 396 to 399) gives it a template and draw rules. The contradiction goes into the rules document and the report.
 - **46 Scope:** all lines and areas, common ones first: 262 land ones, then 21 airspace and 18 maritime (301 with Boundary).
 - **47 Checking:** I compare every pair and list the differences. You judge the flagged ones plus the common ones. The rest stays "not yet checked".
-- **48 Curves:** a "Smooth" switch per graphic where the shape is free; straight is the default.
+- **48 Curves:** a "Smooth" switch per graphic where the shape is free; straight is the default, except for the axes of advance and Advance to Contact, which start smooth (decision 51).
 
 ## What I tested for this plan
 - `mil-sym-ts` draws all 301 codes offline, in about 4 ms each (the first one about 0.9 s). Its coordinates are flat, so they can be mapped to our mm exactly. Hostile turns red, obstacles stay green, and "planned" turns the line dashed for 284 of 301. The other 17 must be checked: some are always dashed, others may be wrong.

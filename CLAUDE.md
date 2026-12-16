@@ -314,6 +314,7 @@ Read this file first in every session.
 48. **Curves (owner, 2026-12-16):** a "Smooth" switch per graphic where the shape is free. Straight is the default.
 49. **Controlling headquarters, field T2 (owner, 2026-12-16):** up to 30 characters, not the 7 of Table 1-5, because the standard's own example "II CORPS" (p. 520) has 8. A country can be typed in it, as in "2 ABB (DEU)".
 50. **Curved lines and arrows (owner, 2026-12-16):** the drawing tools Line and Arrow get a "bend" in degrees (0 straight, 90 a quarter circle, negative the other way). One small stage of its own, right after 5.3: an optional field in the schema, drawing, arrowhead direction, selection and resizing, a handle in the middle, and a field in Properties.
+51. **Attack arrows start smooth (owner, 2026-12-16; amends decision 48):** "Smooth" is on by default for the axes of advance (25:151401, 151402, 151403, 151404, 151406) and Advance to Contact (25:342900), because the standard prints them curved. All other graphics start straight. Built in 5.4; what to solve there: `docs/phase5/graphics-rules.md`, "Attack arrows that bend".
 
 ### Still open (ask the owner)
 
