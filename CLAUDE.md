@@ -313,10 +313,10 @@ Read this file first in every session.
 47. **Checking lines and areas (owner, 2026-12-16):** automatic scoring does not work for shapes that stretch. Claude compares every pair with the standard's pictures and lists the differences; the owner judges the flagged ones plus the common ones. The rest stays "not yet checked".
 48. **Curves (owner, 2026-12-16):** a "Smooth" switch per graphic where the shape is free. Straight is the default.
 49. **Controlling headquarters, field T2 (owner, 2026-12-16):** up to 30 characters, not the 7 of Table 1-5, because the standard's own example "II CORPS" (p. 520) has 8. A country can be typed in it, as in "2 ABB (DEU)".
+50. **Curved lines and arrows (owner, 2026-12-16):** the drawing tools Line and Arrow get a "bend" in degrees (0 straight, 90 a quarter circle, negative the other way). One small stage of its own, right after 5.3: an optional field in the schema, drawing, arrowhead direction, selection and resizing, a handle in the middle, and a field in Properties.
 
 ### Still open (ask the owner)
 
-- **Curved lines and arrows (asked by the owner, 2026-12-16; not decided):** a bend in degrees for the drawing tools Line and Arrow. Estimated as one small stage: an optional field in the schema, drawing, arrowhead direction, selection and resizing, a handle, and a field in Properties. Do not build it before the owner says so and says when.
 - 25:212902 "Q": the standard prints a Y. The owner thinks it is an error in the standard; left as it is (Q) for now (2026-12-16).
 
 ## 4. Standard and symbol sources
