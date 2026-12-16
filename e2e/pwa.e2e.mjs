@@ -2207,7 +2207,33 @@ async function suite(kind, port) {
       const points = async (id) =>
         (await stored(lineSketch, id)).points.map((p) => [Math.round(p.x), Math.round(p.y)]);
 
+      // The three parts of the left panel fold, and stay folded after a reload.
+      const tools = page.getByTestId('tools');
+      await tools.locator('summary').first().click();
+      const toolsFolded = !(await tools.getByRole('toolbar').isVisible());
+      await page.waitForTimeout(1500); // the new sketch is saved
+      await page.reload();
+      await page.waitForSelector('[data-testid="tools"]', { timeout: 8000 });
+      const stayedFolded = !(await tools.getByRole('toolbar').isVisible());
+      await tools.locator('summary').first().click();
+      check(
+        'offline, the drawing tools fold away and stay folded after a reload',
+        toolsFolded && stayedFolded && (await tools.getByRole('toolbar').isVisible()),
+        JSON.stringify({ toolsFolded, stayedFolded }),
+      );
       await line_graphics.locator('summary').click();
+      // A picked entry that the filter hides leaves nothing marked, so the first match can be clicked.
+      const entries = line_graphics.getByLabel('Lines and areas', { exact: true });
+      await entries.selectOption('150200');
+      await line_graphics.getByLabel('Filter lines and areas').fill('phase');
+      await entries.locator('option').first().click();
+      const pickedByClick = await page.getByTestId('graphic-picked').textContent();
+      await line_graphics.getByLabel('Filter lines and areas').fill('');
+      check(
+        'after filtering, a click on the first line or area picks it',
+        pickedByClick === 'Phase Line',
+        pickedByClick ?? '',
+      );
       await line_graphics.getByRole('button', { name: 'Draw on sketch' }).click();
       const line_firstHint = await line_hint();
       await line_click(10, 20);
@@ -2340,7 +2366,8 @@ async function suite(kind, port) {
       await page.getByTestId('back-to-sheet').click();
       const onSheetFrame = page.locator(`[data-sketch-id="${lineSketch}"][data-frame-id]`);
       await onSheetFrame.waitFor({ timeout: 5000 });
-      await page.getByTestId('graphics').locator('summary').click();
+      // Still open: the panel remembers which parts are folded.
+      const stillOpen = await page.getByTestId('graphics').locator('details').first().evaluate((d) => d.open);
       await page.getByTestId('graphics').getByRole('button', { name: 'Draw on sketch' }).click();
       const line_frameRect = await onSheetFrame.boundingBox();
       const line_sheetMm = await page
@@ -2354,7 +2381,7 @@ async function suite(kind, port) {
       await page.waitForTimeout(1500);
       check(
         'on the sheet, a line is drawn straight into a frame',
-        (await onSheetFrame.locator('[data-shape="graphic"]').count()) === 3,
+        stillOpen && (await onSheetFrame.locator('[data-shape="graphic"]').count()) === 3,
       );
       await page.keyboard.press('Escape');
       await page.keyboard.press('Escape');

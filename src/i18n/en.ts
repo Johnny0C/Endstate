@@ -269,6 +269,7 @@ export const en = {
   'builder.clear': 'Clear all fields',
   'card.notDrawn': '{value} (not drawn)',
   'panel.tools': 'Tools',
+  'panel.drawing': 'Drawing',
   'panel.tools.bar': 'Drawing tools',
 
   'tool.select': 'Select',
@@ -290,7 +291,6 @@ export const en = {
   'graphics.next': '{name}. Point {n}: {role}',
   'graphics.canFinish': 'Enter or double-click finishes.',
   'graphics.section': 'Tactical graphics',
-  'graphics.summary': 'Draw a line or area',
   'graphics.filter': 'Filter lines and areas',
   'graphics.list': 'Lines and areas',
   'graphics.field': '{name} of the line or area',

@@ -1,6 +1,6 @@
 // Picking the line or area to draw (plan 5, stage 5.3): a simple list with a filter, identity, status and,
 // where the template has one, the echelon. Stage 5.4 replaces this with the Tactical graphics panel.
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { NewGraphic } from '../canvas/objectOps';
 import { t } from '../i18n/t';
 import type { CodeList, Entity } from '../symbols/codelist';
@@ -41,6 +41,13 @@ function Picker({ graphic, onGraphic, placing, onPlacing, list }: Props & { list
     .map((e) => ({ code: e.code, name: nameOf(list, e) })) ?? [];
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
   const found = all.filter((g) => words.every((w) => `${g.name} ${g.code}`.toLowerCase().includes(w)));
+  // A list whose picked entry is filtered away would mark its first one, and a click on that one would
+  // then change nothing. So nothing is marked.
+  const listRef = useRef<HTMLSelectElement>(null);
+  const hidden = !found.some((g) => g.code === sidc.entity);
+  useLayoutEffect(() => {
+    if (hidden && listRef.current) listRef.current.selectedIndex = -1;
+  });
 
   const change = (part: Partial<NewGraphic['sidc']>) => onGraphic({ ...graphic, sidc: { ...sidc, ...part } });
   const pick = (code: string) => {
@@ -82,6 +89,7 @@ function Picker({ graphic, onGraphic, placing, onPlacing, list }: Props & { list
         <input className="input" type="search" value={filter} onChange={(e) => setFilter(e.target.value)} />
       </label>
       <select
+        ref={listRef}
         className="input graphic-picker__list"
         aria-label={t('graphics.list')}
         size={8}

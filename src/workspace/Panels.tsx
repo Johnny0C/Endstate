@@ -88,6 +88,66 @@ function Section({ title, children, testId }: { title: string; children: ReactNo
   );
 }
 
+// ---- The parts of the left panel that fold: remembered in this browser ----
+
+type FoldKey = 'drawing' | 'library' | 'graphics';
+const FOLD_KEY = 'endstate.workspace.sections';
+const FOLD_DEFAULT: Readonly<Record<FoldKey, boolean>> = { drawing: true, library: true, graphics: false };
+
+function loadFolds(): Record<FoldKey, boolean> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FOLD_KEY) ?? 'null') as Partial<Record<FoldKey, unknown>> | null;
+    const open = (k: FoldKey) => (typeof raw?.[k] === 'boolean' ? (raw[k] as boolean) : FOLD_DEFAULT[k]);
+    return { drawing: open('drawing'), library: open('library'), graphics: open('graphics') };
+  } catch {
+    return { ...FOLD_DEFAULT };
+  }
+}
+
+function useFold(key: FoldKey): [boolean, (open: boolean) => void] {
+  const [open, setOpen] = useState(() => loadFolds()[key]);
+  return [
+    open,
+    (next) => {
+      setOpen(next);
+      try {
+        localStorage.setItem(FOLD_KEY, JSON.stringify({ ...loadFolds(), [key]: next }));
+      } catch {
+        // Storage full or blocked: it still folds, it is just not remembered.
+      }
+    },
+  ];
+}
+
+/** A section whose title opens and closes it. Its content stays in place, so nothing typed is lost. */
+function Fold({
+  title,
+  open,
+  onOpen,
+  children,
+}: {
+  title: string;
+  open: boolean;
+  onOpen: (open: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <details
+      className="panel-fold"
+      open={open}
+      onToggle={(e) => {
+        // Not the toggle of a list inside it.
+        if (e.target === e.currentTarget && e.currentTarget.open !== open) onOpen(e.currentTarget.open);
+      }}
+    >
+      <summary className="panel-fold__summary">
+        <h3 className="panel-section__title">{title}</h3>
+      </summary>
+      {children}
+    </details>
+  );
+}
+
 function Later({ text }: { text: string }) {
   return <p className="panel-note">{text}</p>;
 }
@@ -275,22 +335,28 @@ interface ToolsProps {
   editing?: { name: string; onDone: () => void } | undefined;
 }
 
-const LibrarySection = ({ children }: { children: ReactNode }) => (
-  <Section title={t('panel.library')} testId="library">
-    {children}
-  </Section>
-);
-
-/** Closed until it is wanted: the list is long. */
-function GraphicsSection({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+function LibrarySection({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useFold('library');
   return (
-    <Section title={t('graphics.section')} testId="graphics">
-      <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-        <summary>{t('graphics.summary')}</summary>
-        {open && children}
-      </details>
-    </Section>
+    <section className="panel-section" data-testid="library">
+      <Fold title={t('panel.library')} open={open} onOpen={setOpen}>
+        {children}
+      </Fold>
+    </section>
+  );
+}
+
+/** Closed until it is wanted: the list is long. Its list is only made when first opened. */
+function GraphicsSection({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useFold('graphics');
+  const [opened, setOpened] = useState(open);
+  if (open && !opened) setOpened(true);
+  return (
+    <section className="panel-section" data-testid="graphics">
+      <Fold title={t('graphics.section')} open={open} onOpen={setOpen}>
+        {opened && children}
+      </Fold>
+    </section>
   );
 }
 
@@ -317,8 +383,14 @@ export function ToolsSection({
   idle = false,
   editing,
 }: ToolsProps) {
+  const [open, setOpen] = useFold('drawing');
+  const status = (
+    <p className={message ? 'panel-note panel-note--warn' : 'panel-note'} role="status" data-testid="tool-hint">
+      {message ?? hint ?? t(idle ? 'tool.hint.sheet' : `tool.hint.${tool}`)}
+    </p>
+  );
   return (
-    <Section title={t('panel.tools')} testId="tools">
+    <section className="panel-section" data-testid="tools">
       {editing && (
         <p className="tools-editing" data-testid="editing-sketch">
           <span>{t('tool.editing', { name: editing.name })}</span>
@@ -332,6 +404,7 @@ export function ToolsSection({
           </button>
         </p>
       )}
+      <Fold title={t('panel.drawing')} open={open} onOpen={setOpen}>
       <div className="tool-bar" role="toolbar" aria-label={t('panel.tools.bar')}>
         {TOOLS.map(({ id, key }) => {
           const name = t(`tool.${id}`);
@@ -351,9 +424,7 @@ export function ToolsSection({
           );
         })}
       </div>
-      <p className={message ? 'panel-note panel-note--warn' : 'panel-note'} role="status" data-testid="tool-hint">
-        {message ?? hint ?? t(idle ? 'tool.hint.sheet' : `tool.hint.${tool}`)}
-      </p>
+      {open && status}
       {tool === 'select' && !idle && (
         <p className="panel-note" data-testid="selection-count">
           {selectedCount === 0
@@ -362,7 +433,10 @@ export function ToolsSection({
         </p>
       )}
       {tool !== 'select' && tool !== 'symbol' && tool !== 'graphic' && <p className="panel-note">{t('tool.style')}</p>}
-    </Section>
+      </Fold>
+      {/* Closed, it still says why nothing can be drawn and what the next click does. */}
+      {!open && (message ?? hint) && status}
+    </section>
   );
 }
 
