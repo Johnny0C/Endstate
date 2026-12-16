@@ -37,8 +37,8 @@ export default defineConfig({
         scope: './',
         display: 'standalone',
         // Dark, not the brand's Paper: the app is dark (decision 16), so it must not flash light.
-        background_color: '#1B2421',
-        theme_color: '#1B2421',
+        background_color: '#1B2329',
+        theme_color: '#1B2329',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

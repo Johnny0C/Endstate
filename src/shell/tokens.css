@@ -9,18 +9,18 @@
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-raised: var(--panel);
-  --color-surface-hover: #35433e;
+  --color-surface-hover: #35414c;
   --color-border: var(--border);
-  --color-border-strong: #52615b;
+  --color-border-strong: #51606d;
 
   /* Text */
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
-  --color-text-faint: #a3b0a9;
+  --color-text-faint: #a3adb7;
 
-  /* Accent: the brand's light green; also the focus ring */
+  /* Accent: the brand's light steel blue; also the focus ring */
   --color-accent: var(--accent);
-  --color-accent-strong: #a5cdbf;
+  --color-accent-strong: #a9ccd8;
   --color-accent-contrast: var(--es-ink);
   --color-focus: var(--focus);
 
@@ -36,8 +36,8 @@
   --paper-faint: #6b6b6b; /* frame outlines and names on the sheet */
 
   /* Editor marks drawn over the paper (never printed) */
-  --mark-selection: #1d8a52;
-  --mark-handle: rgb(29 138 82 / 35%);
+  --mark-selection: #1f7a96;
+  --mark-handle: rgb(31 122 150 / 35%);
   --mark-warning: #e0a526; /* a sketch frame clipped by the sketch area */
 
   /* Type */

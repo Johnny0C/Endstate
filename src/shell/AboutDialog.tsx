@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n/t';
 import { loadCodeList } from '../symbols/codelist';
 import { drawingCounts, type DrawingCounts } from '../symbols/validate';
-import { BrandBlock } from './BrandBlock';
+import { BrandBlock, BrandLine } from './BrandBlock';
 import { COMPONENT_LICENCES, FONT_LICENCES, type Licence } from './licences';
 
 interface Props {
@@ -139,6 +139,7 @@ function About() {
       <p>{t('about.print.body')}</p>
       <h3>{t('about.storage.heading')}</h3>
       <p>{t('about.storage.body')}</p>
+      <BrandLine />
     </div>
   );
 }

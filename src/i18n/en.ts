@@ -1,13 +1,15 @@
 // All user-visible UI strings (CLAUDE.md decision 5). Add another language as a file with the
 // same keys. Placeholders are written {name} and filled by t().
-/** The product name and descriptor, in this one place: also the window title and the PWA manifest
+/** The product name, tagline and footer line, in this one place (brand/snippets/strings.json): also the window title and the PWA manifest
     (vite.config.ts). See brand/docs/BRAND.md; "NATO" never goes into the name. */
 export const APP_NAME = 'Endstate';
 export const APP_DESCRIPTOR = 'Operational sketching with APP-6(E) symbology';
+export const APP_TAGLINE = 'From mission to end state.';
 
 export const en = {
   'app.name': APP_NAME,
   'app.descriptor': APP_DESCRIPTOR,
+  'app.tagline': APP_TAGLINE,
   'app.version': 'Version {version}',
 
   'footer.madeIn': 'Made in NL',

@@ -1,8 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Endstate mark">
-<title>Endstate mark</title>
-<circle cx="66" cy="54" r="44" fill="none" stroke="#1B2421" stroke-width="5"/>
-<circle cx="66" cy="54" r="26" fill="none" stroke="#1B2421" stroke-width="5"/>
-<circle cx="66" cy="54" r="9" fill="#1B2421"/>
-<path d="M10 108 Q22 70 50 62" fill="none" stroke="#1B2421" stroke-width="5" stroke-linecap="round"/>
-<polygon points="56,54 40,56 52,70" fill="#1B2421"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Endstate">
+<title>Endstate</title>
+<defs><mask id="es-mask-1" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120"><rect width="120" height="120" fill="#fff"/><polygon points="27.30,103.30 59.83,70.78 49.22,60.17 16.70,92.70" fill="#000"/><polygon points="67.96,78.91 73.62,46.38 41.09,52.04" fill="#000"/><rect x="78" y="18" width="24" height="24" fill="#000"/><rect x="84" y="24" width="12" height="12" fill="#fff"/></mask></defs>
+<rect x="6" y="6" width="108" height="108" rx="5" fill="#1B2329" mask="url(#es-mask-1)"/>
 </svg>

@@ -325,6 +325,7 @@ Read this file first in every session.
 51. **Attack arrows start smooth (owner, 2026-12-16; amends decision 48):** "Smooth" is on by default for the axes of advance (25:151401, 151402, 151403, 151404, 151406) and Advance to Contact (25:342900), because the standard prints them curved. All other graphics start straight. Built in 5.4; what to solve there: `docs/phase5/graphics-rules.md`, "Attack arrows that bend".
 52. **Rotating drawings (owner, 2026-12-16):** general drawing objects can be rotated. A stage of its own after 5.4, before 5.5 (`docs/phase5/plan.md`). Symbols stay as in decision 31.
 53. **Names and the tactical assembly area (owner, 2026-12-16):** a selected line or area whose template has field T gets a "Name" field. An assembly area (25:150200) has a switch "Tactical assembly area (TAA)" that writes "TAA" instead of "AA". APP-6(E) Ver 1 has no TAA symbol: the code stays 150200, the template's text differs by the owner's choice (stored as `tactical`, off by default). Name it in the Phase 5 report and keep it in the rules document.
+54. **Brand v2 (owner, 2026-12-16; amends decision 38):** new logo, cool blue-gray colours, tagline and footer line, from `docs/Endstate brief for Claude Code v2.md`. Differences from the brief, keeping earlier decisions: dark only; About keeps its fuller texts; icon links stay relative. The editor's selection marks on the paper are blue (`#1f7a96`) instead of green. Section 8 has the rules. Older reports and screenshots show the v1 look.
 
 ### Still open (ask the owner)
 
@@ -381,12 +382,13 @@ See master prompt section 17. Nothing is complete until it has been tested, incl
 
 ## 8. Name and brand
 
-- Product name: **Endstate** (one word). Descriptor: "Operational sketching with APP-6(E) symbology". The master prompt's title "NATO Operational Sketch Tool" was a working title; do not use "NATO" in the product name, logo, icons or window title.
-- Brand package: `brand/` (logo SVGs, icons, fonts, `css/brand.css`, `docs/BRAND.md`). Read `brand/docs/BRAND.md` before touching any branding.
-- The product name lives in ONE constant, `APP_NAME` in `src/i18n/en.ts` (also used by `vite.config.ts` for the title and manifest). Never hard-code it elsewhere.
-- Use the logo SVG variant that matches the display size (full / small / tiny). Do not edit or recolour the SVGs.
-- Brand colours apply to the app interface only. APP-6(E) symbols and tactical graphics keep the standard's colours.
+- Product name: **Endstate** (one word). Tagline: "From mission to end state." Footer line / descriptor: "Operational sketching with APP-6(E) symbology". The master prompt's title "NATO Operational Sketch Tool" was a working title; do not use "NATO" in the product name, logo, icons or window title.
+- Brand package v2: `brand/` (logo SVGs, icons, fonts, `css/brand.css`, `docs/BRAND.md`). Read `brand/docs/BRAND.md` before touching any branding. The v1 rings-and-arrow files are gone and must not be referenced.
+- Name, tagline and footer line live in ONE place: `APP_NAME`, `APP_TAGLINE` and `APP_DESCRIPTOR` in `src/i18n/en.ts` (also used by `vite.config.ts`). Never hard-code them elsewhere.
+- One mark at every size, no size variants. The header has the lockup at 32 px high. Use the `-on-dark` or `-on-light` SVG that matches the background. Do not edit or recolour the SVGs.
+- Colours: cool blue-gray interface (`brand/css/brand.css`; derived shades in `src/shell/tokens.css`). Signal orange `#E2572B` is `--objective`, for graphics only, never text. Brand colours apply to the app interface only; APP-6(E) symbols and tactical graphics keep the standard's colours.
+- The app stays dark only (decision 16), so the install splash is dark (`#1B2329`), not the package's paper colour. The package's light theme is not used and not reviewed.
 - Fonts (Space Grotesk, Inter) are bundled from `brand/fonts/`. Nothing loads from Google Fonts or any CDN.
-- About screen text: the opening lines come from `brand/snippets/about-text.md`; the fuller NATO acknowledgement and the note that the drawings are not all checked stay (owner, 2026-12-16).
+- About screen text: the opening lines follow `brand/snippets/about-text.md` (proposed wording, the owner confirms); the fuller NATO acknowledgement and the note that the drawings are not all checked stay (owner, 2026-12-16).
 - Open item: no trademark, domain or app-store search for "Endstate" has been done. Remind the owner before any public release.
 - Project files will be `.endstate` (decision 39).

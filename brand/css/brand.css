@@ -1,4 +1,6 @@
-/* Endstate brand tokens. Fonts are bundled (../fonts), nothing loads from the network. */
+/* Endstate brand tokens (v2, cool blue-gray). Fonts are bundled (../fonts); nothing loads from the network.
+   Semantic names (--bg, --surface, ...) are unchanged from v1, so existing rules keep working.
+   Primitives were renamed: --es-green -> --es-steel, --es-green-light -> --es-steel-light, --es-amber -> --es-orange. */
 @font-face{font-family:"Space Grotesk";font-weight:500;font-style:normal;font-display:swap;src:url("../fonts/space-grotesk-latin-500-normal.woff2") format("woff2")}
 @font-face{font-family:"Space Grotesk";font-weight:600;font-style:normal;font-display:swap;src:url("../fonts/space-grotesk-latin-600-normal.woff2") format("woff2")}
 @font-face{font-family:"Inter";font-weight:400;font-style:normal;font-display:swap;src:url("../fonts/inter-latin-400-normal.woff2") format("woff2")}
@@ -7,12 +9,13 @@
 
 :root{
   /* palette */
-  --es-ink:#1B2421; --es-green:#2F5D50; --es-green-light:#7FB3A2; --es-amber:#C8892B;
-  --es-paper:#EEF0EC; --es-surface:#FAFBF9; --es-panel:#E2E6E0; --es-border:#CBD2CB; --es-muted:#4A5651;
+  --es-ink:#1B2329; --es-plate:#2B3A47; --es-steel:#2C5A68; --es-steel-light:#7DAFBF; --es-orange:#E2572B;
+  --es-paper:#EBF0F4; --es-surface:#F7F9FB; --es-panel:#DFE6EC; --es-border:#C8D1D9; --es-muted:#4A545E;
   /* semantic, light */
   --bg:var(--es-paper); --surface:var(--es-surface); --panel:var(--es-panel);
   --text:var(--es-ink); --text-muted:var(--es-muted); --border:var(--es-border);
-  --accent:var(--es-green); --objective:var(--es-amber); --focus:var(--es-green);
+  --accent:var(--es-steel); --objective:var(--es-orange); --focus:var(--es-steel);
+  --brand-plate:var(--es-plate);
   /* type */
   --font-display:"Space Grotesk",Inter,system-ui,sans-serif;
   --font-body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -20,16 +23,28 @@
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --bg:#1B2421; --surface:#232E2A; --panel:#2B3733;
-    --text:#EEF0EC; --text-muted:#C9D2CC; --border:#3A4741;
-    --accent:#7FB3A2; --objective:#C8892B; --focus:#7FB3A2;
+    --bg:#1B2329; --surface:#232C35; --panel:#2B353E;
+    --text:#EBF0F4; --text-muted:#C9D0D7; --border:#39454F;
+    --accent:#7DAFBF; --objective:#E2572B; --focus:#7DAFBF;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#1B2421; --surface:#232E2A; --panel:#2B3733;
-  --text:#EEF0EC; --text-muted:#C9D2CC; --border:#3A4741;
-  --accent:#7FB3A2; --objective:#C8892B; --focus:#7FB3A2;
+  --bg:#1B2329; --surface:#232C35; --panel:#2B353E;
+  --text:#EBF0F4; --text-muted:#C9D0D7; --border:#39454F;
+  --accent:#7DAFBF; --objective:#E2572B; --focus:#7DAFBF;
 }
 body{background:var(--bg);color:var(--text);font-family:var(--font-body)}
 h1,h2,h3,.es-wordmark{font-family:var(--font-display);font-weight:600}
-/* Amber is for graphics and large accents only: it fails text contrast on light backgrounds. */
+/* Signal orange is for graphics (the objective square, markers) and never for text. */
+
+/* Optional helpers for the splash / About screen (see snippets/brand-block.html) */
+.es-tagline{font-family:var(--font-display);font-weight:500;font-size:24px;line-height:1.3;color:var(--text-muted);margin:24px 0 0 7px}
+.es-footer-line{font-family:var(--font-body);font-size:13px;line-height:1.4;color:var(--text-muted);opacity:.75;letter-spacing:.02em;border-top:1px solid var(--border);padding:16px 0 0 7px}
+/* Show the logo variant that matches the active theme, with no JavaScript */
+.es-logo-dark{display:none}
+:root[data-theme="dark"] .es-logo-light{display:none}
+:root[data-theme="dark"] .es-logo-dark{display:block}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .es-logo-light{display:none}
+  :root:not([data-theme="light"]) .es-logo-dark{display:block}
+}

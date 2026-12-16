@@ -261,17 +261,28 @@ a.btn {
   border: 1px solid var(--color-danger);
 }
 
-/* Brand block: the full logo, on the start screen and in About (at least 120 px wide) */
+/* Brand block: the logo and tagline, on the start screen and in About */
 .brand-block {
   margin-bottom: var(--space-5);
 }
 .brand-block__logo {
   display: block;
-  width: 220px;
+  width: 273px;
   height: auto;
 }
-.brand-block__descriptor {
-  margin: var(--space-2) 0 0;
+/* Its left edge lines up with the logo's plate. */
+.brand-block__tagline {
+  margin: var(--space-3) 0 0 4px;
+  font-family: var(--font-heading);
+  font-weight: 500;
+  font-size: var(--font-size-lg);
+  color: var(--color-text-muted);
+}
+.brand-line {
+  margin: var(--space-6) 0 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  font-size: 13px;
   color: var(--color-text-muted);
 }
 .licence-list {

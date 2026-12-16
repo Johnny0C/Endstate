@@ -18,7 +18,7 @@ The application frame around every screen.
   text in `public/licences/` (`brand.test.ts` checks both).
 - `Footer.tsx`: the version, "Made in NL" and the Dutch and Ukrainian flags, drawn as pictures because Windows
   has no flag emoji.
-- `BrandBlock.tsx`: the full logo with the descriptor. Logos are imported from `brand/svg/`.
+- `BrandBlock.tsx`: the logo with the tagline, and the footer line. Logos are imported from `brand/svg/`.
 - `tokens.css`: every UI colour, size and font as a CSS variable (decision 16), on top of the brand's
   values in `brand/css/brand.css` (decision 38). Components use only
   these variables, so a light theme can be added by overriding them. The paper stays white (`--paper-*`).

@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="brand/svg/lockup-dark.svg">
-  <img src="brand/svg/lockup.svg" alt="Endstate" width="360">
+  <source media="(prefers-color-scheme: dark)" srcset="brand/svg/lockup-on-dark.svg">
+  <img src="brand/svg/lockup-on-light.svg" alt="Endstate" width="360">
 </picture>
 
 # Endstate

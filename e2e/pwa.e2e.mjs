@@ -154,7 +154,7 @@ async function suite(kind, port) {
       );
       return {
         title: document.title,
-        header: document.querySelector('.topbar__brand')?.textContent,
+        header: document.querySelector('.topbar__brand img')?.alt,
         names: [manifest.name, manifest.short_name],
         theme: manifest.theme_color,
         icons: files.length === 7 && found.every(Boolean),
@@ -163,7 +163,7 @@ async function suite(kind, port) {
     check(
       'the name is Endstate in the window title, the header and the manifest',
       [branding.title, branding.header, ...branding.names].every((n) => n === 'Endstate') &&
-        branding.theme === '#1B2421',
+        branding.theme === '#1B2329',
       JSON.stringify(branding),
     );
     check('the favicons and app icons are all served', branding.icons);
@@ -189,6 +189,8 @@ async function suite(kind, port) {
           () => false,
         ),
         logo: (document.querySelector('.brand-block__logo')?.naturalWidth ?? 0) > 0,
+        tagline: document.querySelector('.brand-block__tagline')?.textContent,
+        line: document.querySelector('.brand-line')?.textContent,
         icon: !!icon && icon.complete && icon.naturalWidth > 0,
       };
     });
@@ -197,6 +199,12 @@ async function suite(kind, port) {
     check('offline: the bundled Inter and Space Grotesk fonts are loaded', offline.brandFonts);
     check('offline: the logo and the favicon load', offline.logo && offline.favicon);
     check('offline: the app icon loads', offline.icon);
+    check(
+      'the start screen shows the tagline and the footer line',
+      offline.tagline === 'From mission to end state.' &&
+        offline.line === 'Operational sketching with APP-6(E) symbology',
+      JSON.stringify([offline.tagline, offline.line]),
+    );
 
     // About: NATO acknowledgement (decision 9) and the version.
     await page.getByRole('button', { name: 'About' }).click();
