@@ -2046,6 +2046,19 @@ async function suite(kind, port) {
           near(sheetMoved?.x, onSheet?.x + 1, 0.01),
         JSON.stringify({ x: onSheet?.x, y: onSheet?.y, frameEditing, sheetSelected }),
       );
+      // Stage 4.6: a favourite, saved offline in this project and used in another one further down.
+      const favorites = library.getByTestId('favorite');
+      await designation.fill('B/17');
+      await designation.press('Enter');
+      await library.getByRole('button', { name: 'Save as favourite' }).click();
+      const suggested = await library.getByLabel('Name of the favourite').inputValue();
+      await library.getByLabel('Name of the favourite').fill('B Company');
+      await page.keyboard.press('Enter');
+      await favorites.first().waitFor({ timeout: 3000 });
+      await favorites.first().scrollIntoViewIfNeeded();
+      await shot('favourites');
+      const savedAs = await favorites.allTextContents();
+
       const idsBefore43 = await inFrameIds();
       await page.reload();
       await page.waitForSelector(`[data-sketch-id="${symSketch}"] [data-symbol-state="drawn"]`, {
@@ -2057,6 +2070,15 @@ async function suite(kind, port) {
           (await symFrame.locator('[data-layer-id] [data-symbol-state="drawn"]').count()) ===
             idsBefore43.length,
         `${idsBefore43.length} symbols`,
+      );
+      await favorites.first().waitFor({ timeout: 5000 });
+      check(
+        'offline, a symbol is saved as a favourite under a name and is still there after a reload',
+        suggested === 'Infantry B/17' &&
+          savedAs.length === 1 &&
+          savedAs[0].includes('B Company') &&
+          (await favorites.allTextContents()).join() === savedAs.join(),
+        JSON.stringify({ suggested, savedAs }),
       );
       await page.context().setOffline(false);
     }
@@ -2088,6 +2110,29 @@ async function suite(kind, port) {
     );
     await page.getByTestId('back-to-sheet').click();
     await page.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
+
+    // The favourite saved in the other project (stage 4.6): picked here, then placed by a click.
+    const favorite = page.getByTestId('favorite').filter({ hasText: 'B Company' });
+    await favorite.click();
+    const favPreview = await page.getByTestId('symbol-tile').textContent();
+    await favorite.dblclick();
+    await page.mouse.click(blank.x + blank.width * 0.6, blank.y + blank.height * 0.8);
+    const onBlank = page.locator('[data-testid="page-sketch"] [data-layer-id] [data-shape="symbol"]');
+    await onBlank.first().waitFor({ timeout: 5000 });
+    const placedFav = await onBlank.allTextContents();
+    await page.keyboard.press('Escape');
+    check(
+      'a favourite can be used in another project, with its text',
+      favPreview.includes('B/17') && placedFav.length === 1 && placedFav[0].includes('B/17'),
+      JSON.stringify({ favPreview, placedFav }),
+    );
+    await page.getByTestId('favorites').getByRole('button', { name: 'Delete' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Delete' }).click();
+    await favorite.waitFor({ state: 'detached', timeout: 3000 });
+    check(
+      'a deleted favourite is gone, and the symbol placed from it stays',
+      (await page.getByTestId('favorite').count()) === 0 && (await onBlank.count()) === 1,
+    );
     await backToProjects(page);
     const rows = page.locator('[data-testid="project-list"] tbody tr');
     const row = rows.filter({ hasText: 'Oefening Noord' });

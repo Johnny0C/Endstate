@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // Component tests for the symbol library and the Symbol details panel (plan 4, stages 4.3 and 4.4).
+import 'fake-indexeddb/auto'; // the favourites
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

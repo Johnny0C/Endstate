@@ -34,6 +34,7 @@ import { SymbolTile } from './SymbolTile';
 export interface LibraryView {
   query: string;
   open: readonly string[];
+  favoritesOpen: boolean;
 }
 
 const RESULTS_STEP = 40;

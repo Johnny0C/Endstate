@@ -74,6 +74,12 @@ describe('every code', () => {
 });
 
 describe('a drawing', () => {
+  it('marks a placed symbol whose code became a heading (decision 42), and does not draw it', () => {
+    const d = draw(plainSidc('25', '212900'));
+    expect(d).toMatchObject({ state: 'placeholder', reason: 'symbol.placeholder.notSymbol' });
+    expect(d.issues.map((i) => i.message)).toEqual(['symbol.invalid.noOwnSymbol']);
+  });
+
   it('uses the fill colours of Table 1-15 for each identity', () => {
     const frameFill = (standardIdentity: string) =>
       flat(drawn(draw({ ...INFANTRY, standardIdentity } as Sidc)).parts)[0]?.attrs.fill;

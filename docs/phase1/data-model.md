@@ -335,6 +335,7 @@ The database is `endstate-db`. Until 2026-12-16 it was `nato-sketch-tool`; the a
 | `sketches` | id | one sketch's objects, plus `projectId` | autosave writes only the sketch that changed |
 | `templates` | id | ProjectTemplate | |
 | `journal` | auto | recent Immer patches since the last full save, with `projectId` and time | crash recovery (master prompt §11.3) |
+| `favorites` | id | saved symbols (name, order, SIDC fields, texts, rotation, size); Dexie version 2 | they are for all projects (decision 30) |
 | `meta` | key | app settings, last opened project, persistent-storage status | |
 
 - Autosave writes the changed records after a short quiet period and on page hide. After a successful save the journal for that project is cleared.

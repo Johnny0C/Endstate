@@ -68,7 +68,8 @@ const DTG = `^((0[1-9]|[12]\\d|3[01])([01]\\d|2[0-3])[0-5]\\d([0-5]\\d)?[A-Z](${
 /**
  * How the formats of Table 1-5 are checked. `values`: a closed list in the table's remarks.
  * `pattern`: the printed format as a regular expression, with `example` in that format.
- * `max`/`min` replace the printed length only where the table splits it over two parts (AT).
+ * `max`/`min` replace the printed length only where the table splits it over two parts (AT), or where
+ * its own examples are shorter (Y).
  * Fields not listed here are only checked for length.
  */
 const RULES = {
@@ -79,6 +80,8 @@ const RULES = {
   L: { values: [['!', 'Detectable electronic signature']] },
   W: { pattern: DTG, example: '151700ADEC2026' },
   W1: { pattern: DTG, example: '151900ADEC2026' },
+  // The table prints 12 to 22, but the standard's own examples (p. 589) have 10 (CLAUDE.md decision 43).
+  Y: { min: 10 },
   X: { pattern: '^(MSL|GL|FL\\d{3}|\\d{1,6} ?(FT|M|KM|SM) ?(AGL|AMSL|BMSL|HAE))$', example: '9000FTAMSL' },
   Z: { pattern: '^\\d{1,5} (KPH|KPS|MPH|NMH|KTS)$', example: '40 KPH' },
   AD: { values: [['ELNOT', 'ELNOT'], ['CENOT', 'CENOT']] },
@@ -123,6 +126,15 @@ export function textFields(oracle, scope) {
   for (const id of Object.keys(RULES)) if (!out.some((f) => f.id === id)) throw new Error(`Rule for unknown field ${id}`);
   return out;
 }
+
+/**
+ * Codes the standard gives no symbol of their own, with the page that says so (CLAUDE.md decision 42).
+ * They become headings, apart from the rows Annex A itself marks as such (`trainingOnly`).
+ */
+export const NO_OWN_SYMBOL = {
+  '25:160200': 428, // Observation Post/Outpost (specified): "Templates follow"
+  '25:212900': 480, // Harbour Entrance Point: "no associated symbol"
+};
 
 /** The entities each "only with" remark in Annex A names: a code, or a prefix for a whole family. */
 const ONLY_WITH = {

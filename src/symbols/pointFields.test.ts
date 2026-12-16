@@ -49,7 +49,9 @@ describe('the data', () => {
       ...Object.values(pointFieldData.noFields).flat(),
       ...Object.keys(pointFieldData.notRead),
     ];
-    expect([...listed].sort()).toEqual([...points].sort());
+    // The two headings of decision 42 stay listed as "not read": they have no template.
+    const headings = list.data.symbolSets.flatMap((s) => s.entities.filter((e) => e.noOwnSymbol));
+    expect([...listed].sort()).toEqual([...points, ...headings.map((e) => e.code)].sort());
     const ids = new Set(points.flatMap(pointFieldIds));
     expect([...ids].filter((id) => !list.textField(id))).toEqual([]);
     const layouts = new Set(Object.values(pointFieldData.points).map((p) => p.layout));

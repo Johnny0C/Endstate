@@ -7,7 +7,7 @@
 
 *Operational sketching with APP-6(E) symbology.* A browser app for drawing military operational sketches with NATO **APP-6(E)** symbols, and for building an operational planning sheet around them. It works fully offline and keeps all project data in your own browser.
 
-> **Status: in development (version 0.3.0).** You can make planning sheets, draw on them, and find, fill in and place single APP-6(E) symbols. **Favourites, tactical graphics, project files and export are not built yet** (see the [roadmap](#roadmap)). Until project files arrive in Phase 7, projects exist only in the browser you made them in, so do not rely on the app for real work yet.
+> **Status: in development (version 0.3.0).** You can make planning sheets, draw on them, find, fill in and place single APP-6(E) symbols, and save your own as favourites. **Tactical graphics, project files and export are not built yet** (see the [roadmap](#roadmap)). Until project files arrive in Phase 7, projects exist only in the browser you made them in, so do not rely on the app for real work yet.
 
 Endstate is an independent tool. It is not affiliated with, or endorsed by, NATO.
 

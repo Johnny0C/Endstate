@@ -23,6 +23,8 @@ export interface Entity {
   parent?: string;
   /** A heading in the standard: shown in the tree, never placed as a symbol. */
   trainingOnly: boolean;
+  /** The standard gives it no symbol of its own, so it is a heading too (decision 42). */
+  noOwnSymbol?: { page: number };
   page: number;
   /** Missing when no source gives it (two codes). Not yet checked against Chapter 8. */
   geometry?: { kind: 'point' | 'line' | 'area'; minPoints: number; maxPoints: number };

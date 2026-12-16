@@ -898,6 +898,34 @@
   height: 44px;
 }
 
+/* ---- Favourites (stage 4.6) ---- */
+.lib-favorites {
+  max-height: max(160px, 28vh);
+  margin: var(--space-2) 0;
+  padding: 3px; /* room for the focus outline */
+  overflow-y: auto;
+  list-style: none;
+}
+.lib-favorites > li + li {
+  margin-top: var(--space-1);
+}
+.lib-favorites .lib-tile {
+  width: 100%;
+}
+/* The one the buttons work on; "picked" is the symbol that is placed next. */
+.lib-tile--chosen {
+  background: var(--color-surface-hover);
+}
+.lib-tile--unusable {
+  cursor: pointer;
+  border-style: dashed;
+}
+.lib-tile__problem {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-warning);
+}
+
 .lib-abbreviation {
   display: block;
 }

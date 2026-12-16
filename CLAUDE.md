@@ -157,7 +157,14 @@ Read this file first in every session.
     - The card: 0.5 s rest, mouse only, also in sketches that are not being edited and for locked symbols. After a press it stays away until the pointer has left the symbol.
     - "Not drawn" notes are not worked out for more than 20 selected symbols.
     - `PERF_SYMBOLS=1 npm run perf` gave better numbers than in 4.3 (2,000 symbols: zoom 60, drag one 60, drag all 56, resize all 25 fps), with no work done on speed: the computer's load matters. Measure again in 4.7.
-  - **Next: 4.6 (first the two small rule changes of decisions 42 and 43, then favourites).** See `docs/phase4/plan.md`.
+  - **4.6 DONE (2026-12-16).** Decisions 42 and 43 are in the code list (`noOwnSymbol`, field Y from 10 characters). Favourites: `src/storage/favorites.ts` (Dexie version 2, table `favorites`), `src/library/Favorites.tsx` + `useFavorites.ts`. 481 unit tests, 20 code list tests and 208/208 e2e checks pass.
+  - Stage 4.6 notes:
+    - 841 point codes can be placed now (275 in set 25). `isHeading` covers both kinds of heading. A heading that was already placed is kept, gets the placeholder and the "!", and says why.
+    - A favourite holds the whole symbol: identity, fields, texts, rotation and size. Picking one replaces everything, so nothing is "left out" as with another base symbol.
+    - Validity is checked each time it is shown, so a later rule change marks a favourite instead of changing it.
+    - Reordering is with the buttons or Alt+arrows; dragging a favourite places it on a sketch.
+    - Two favourites may have the same name. Changing a saved one means saving a new one and deleting the old.
+  - **Next: 4.7 (check and close the phase).** See `docs/phase4/plan.md`.
   - **Owner's review DONE (2026-12-15) and applied as given:** 208 pairs judged: 201 same, 6 different (now placeholders: 15:210200, 15:210500, 25:281902, 25:281903, 27:110212, 27:110312), 1 unsure (25:131500). 602 drawings are still not checked.
   - **35 more drawings were marked "different" with the owner's approval (2026-12-15)** (29 had been judged same, 6 not judged), so 41 are placeholders now, to be corrected in 4.2c. What differs:
     - other symbol: 20:121004 (REL against church doors), 15:160400 (CIV against a truck), 25:213400 (plus against a cross; ours looks like a Waypoint); not changed: 25:212902, where the standard prints Y for "Q" (perhaps its own error, ask the owner);

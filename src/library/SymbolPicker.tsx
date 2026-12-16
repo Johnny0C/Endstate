@@ -1,6 +1,7 @@
 // The symbol library (plan 4, stages 4.3 to 4.5): find a symbol in the tree or by searching, fill in its
 // fields (SymbolForm) with a live preview, then place it with "Place on sketch" (click, several in a row)
-// or by dragging its tile onto a sketch. Picking another symbol keeps the fields that still apply.
+// or by dragging its tile onto a sketch. Picking another symbol keeps the fields that still apply; picking
+// a favourite (stage 4.6) replaces them all.
 import { useState, type DragEvent } from 'react';
 import type { NewSymbol } from '../canvas/objectOps';
 import { MAX_SYMBOL_MM, MIN_SYMBOL_MM } from '../canvas/selection';
@@ -19,6 +20,7 @@ import {
   type SymbolConfig,
   type SymbolIssue,
 } from '../symbols/validate';
+import { Favorites, SaveFavorite } from './Favorites';
 import { LibraryBrowser, type LibraryView } from './LibraryBrowser';
 import { DroppedNote, SymbolForm, type ConfigChange } from './SymbolForm';
 import { SymbolInfo } from './SymbolInfo';
@@ -29,7 +31,7 @@ export const DEFAULT_SYMBOL: NewSymbol = {
   config: { sidc: plainSidc('10', '121100'), modifiers: {} },
   sizeMm: 10,
 };
-export const INITIAL_LIBRARY_VIEW: LibraryView = { query: '', open: ['10'] };
+export const INITIAL_LIBRARY_VIEW: LibraryView = { query: '', open: ['10'], favoritesOpen: true };
 
 interface Props {
   symbol: NewSymbol;
@@ -89,16 +91,23 @@ function Picker({
     sidcToString(cleared) === sidcToString(sidc) &&
     Object.keys(symbol.config.modifiers).length === 0 &&
     !symbol.config.rotation;
+  // Fields with a text that was not applied start afresh when the whole symbol is replaced.
+  const [formNo, setFormNo] = useState(0);
+  const replace = (next: NewSymbol) => {
+    onSymbol(next);
+    setFormNo((n) => n + 1);
+  };
   const pick = ({ key, set, entity: { code } }: LibraryEntry) => {
     if (key === pickedKey) return;
     setConfig(fitToEntity(list, symbol.config, set, code));
   };
-  const startDrag = (e: DragEvent, entry?: LibraryEntry) => {
-    e.dataTransfer.setData(SYMBOL_DRAG_TYPE, entry?.key ?? pickedKey);
+  /** `pickIt` makes the dragged tile the picked symbol, which is the one that is dropped. */
+  const startDrag = (e: DragEvent, key: string, pickIt?: () => void) => {
+    e.dataTransfer.setData(SYMBOL_DRAG_TYPE, key);
     e.dataTransfer.effectAllowed = 'copy';
     e.dataTransfer.setDragImage(noImage, 0, 0);
     // Not at once: a page that changes during dragstart makes the browser cancel the drag.
-    if (entry) setTimeout(() => pick(entry), 0);
+    if (pickIt) setTimeout(pickIt, 0);
     onDragStart();
   };
   return (
@@ -123,6 +132,17 @@ function Picker({
           ))}
         </select>
       </label>
+      <Favorites
+        list={list}
+        engine={engine}
+        symbol={symbol}
+        onPick={replace}
+        onPlace={() => onPlacing(true)}
+        onDragStart={(e, favorite) => startDrag(e, 'favorite', () => replace(favorite))}
+        onDragEnd={onDragEnd}
+        open={view.favoritesOpen}
+        onOpen={(favoritesOpen) => onView({ ...view, favoritesOpen })}
+      />
       <LibraryBrowser
         list={list}
         engine={engine}
@@ -133,7 +153,7 @@ function Picker({
         onView={onView}
         onPick={pick}
         onPlace={() => onPlacing(true)}
-        onDragStart={startDrag}
+        onDragStart={(e, entry) => startDrag(e, entry.key, () => pick(entry))}
         onDragEnd={onDragEnd}
       />
       <p className="panel-line" data-testid="picked-name">
@@ -144,7 +164,7 @@ function Picker({
         draggable
         title={t('library.dragHint')}
         data-testid="symbol-tile"
-        onDragStart={(e) => startDrag(e)}
+        onDragStart={(e) => startDrag(e, pickedKey)}
         onDragEnd={onDragEnd}
       >
         <SymbolPreview drawing={typing ? engine.drawing(typing.change(symbol.config)) : drawing} />
@@ -163,6 +183,12 @@ function Picker({
         {t('library.place')}
       </button>
       <p className="panel-note">{t('library.hint')}</p>
+      <SaveFavorite
+        symbol={symbol}
+        suggestion={[entity?.name, symbol.config.modifiers.T].filter(Boolean).join(' ')}
+        disabled={drawing.issues.length > 0}
+        onSaved={() => onView({ ...view, favoritesOpen: true })}
+      />
       {lost?.from === symbol.config && <DroppedNote dropped={lost.issues} />}
       {entity && (
         <details className="symbol-about" data-testid="symbol-about">
@@ -178,7 +204,7 @@ function Picker({
         onCommit={(sizeMm) => onSymbol({ ...symbol, sizeMm })}
       />
       <SymbolForm
-        key={pickedKey}
+        key={`${pickedKey}:${formNo}`}
         list={list}
         configs={[symbol.config]}
         undrawn={engine.undrawn(symbol.config)}
@@ -192,7 +218,7 @@ function Picker({
         type="button"
         className="btn btn--small"
         disabled={isClear}
-        onClick={() => onSymbol({ ...symbol, config: { sidc: cleared, modifiers: {} } })}
+        onClick={() => replace({ ...symbol, config: { sidc: cleared, modifiers: {} } })}
       >
         {t('builder.clear')}
       </button>

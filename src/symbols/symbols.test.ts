@@ -116,8 +116,24 @@ describe('validateSymbol', () => {
       for (const e of s.entities) {
         const messages = messagesOf(plainSidc(s.code, e.code));
         if (e.trainingOnly) expect(messages).toEqual(['symbol.invalid.heading']);
+        else if (e.noOwnSymbol) expect(messages).toEqual(['symbol.invalid.noOwnSymbol']);
         else if (e.geometry?.kind !== 'point') expect(messages).toEqual(['symbol.invalid.notPoint']);
       }
+    }
+  });
+
+  it('a location (Y) has 10 to 22 characters (decision 43)', () => {
+    const withY = (n: number) =>
+      validateSymbol(list, { sidc: INFANTRY, modifiers: { Y: 'H'.repeat(n) } }).map((i) => i.message);
+    for (const n of [10, 12, 22]) expect(withY(n)).toEqual([]);
+    for (const n of [9, 23]) expect(withY(n)).toEqual(['symbol.invalid.textLength']);
+  });
+
+  it('the two codes without a symbol of their own cannot be placed, and have no fields (decision 42)', () => {
+    for (const code of ['160200', '212900']) {
+      expect(isPlaceable(list.entity('25', code)!)).toBe(false);
+      expect(allowedTextFields(list, plainSidc('25', code))).toEqual([]);
+      expect(isPlaceable(list.entity('25', code.slice(0, 5) + '1')!)).toBe(true);
     }
   });
 

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // The symbol builder and the card of a placed symbol (plan 4, stage 4.5).
+import 'fake-indexeddb/auto'; // the favourites
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

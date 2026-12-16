@@ -13,6 +13,7 @@ and areas follow in Phase 5. **Passing these rules is not a claim of full compli
 |---|---|
 | The symbol exists in its symbol set | Annex A entity tables |
 | Rows marked for training or hierarchy only are headings, never placed | Annex A remarks |
+| Two control points without a symbol of their own are headings too: 25:160200 and 25:212900 | pp. 428 and 480; owner, decision 42 |
 | A line or area is not placed as a single symbol | Geometry in the code list, see the note below |
 | Context, identity, status, headquarters/task force/dummy and amplifier are existing codes | Tables A-2, A-6, A-7, A-8 |
 | Operational condition (status 2 to 5) only for units, equipment and installations (sets 10, 15, 20) | Table 1-5, field AL |
@@ -27,6 +28,7 @@ and areas follow in Phase 5. **Passing these rules is not a claim of full compli
 | "ENY" (field N) is not typed in: it appears by itself on a hostile symbol whose template has N | Templates in Chapter 8 |
 | Field T1 at most 7 characters on a point symbol | Table 1-5 (p. 32) |
 | Format of C, J, Q, W, W1, X, Z, AE, AM, AN, AP, AP1, AT | Table 1-5 |
+| Location (Y) 10 to 22 characters. The table prints 12 to 22, but the standard's own examples on p. 589 have 10 ("HS10211948") | Table 1-5 (p. 35); 10 characters: owner, decision 43 |
 | Date-time groups (W, W1) with a year of four digits, as printed, or of two digits, e.g. `151700ADEC26` | Table 1-5; two digits: owner, decision 34 |
 | Fixed values of F, K, L, AD, AR, AX | Table 1-5 |
 | Reinforced/reduced (F) only at division level and below | 1.2.13 (p. 57) |
@@ -41,10 +43,8 @@ of 90°, p. 498), Chemical Event (281300) and Toxic Industrial Material (281301)
 
 - **Geometry** (point, line or area) is not in Annex A. It comes from the rendering libraries and is not
   yet checked against Chapter 8. Codes 25:142000 and 25:213800 have no known geometry and cannot be placed.
-- **Y** (location) needs 12 to 22 characters (Table 1-5, p. 35), yet the standard's own examples on p. 589 have 10
-  ("HS10211948"). The app follows the table.
-- **Text fields of 16 point codes** are not known: they have no template, or it was not found ("notRead" in
-  `point-fields.json`: 160200, 212900, 212904 and headings and space debris). No fields are offered for them.
+- **Text fields of 14 point codes** are not known: they have no template, or it was not found ("notRead" in
+  `point-fields.json`, without the two headings above: 212904 and headings and space debris). No fields are offered for them.
 - **P** (IFF/SIF/AIS), **Y** (location) and **AO** (engagement bar): only the length is checked.
 - **Dates:** the day is checked as 01 to 31, not against the month.
 - **US-only codes:** exercise, simulation, Joker and Faker are allowed, with the standard's note in the code list.

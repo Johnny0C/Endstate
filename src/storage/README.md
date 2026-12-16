@@ -3,10 +3,13 @@
 IndexedDB through Dexie (`docs/phase1/data-model.md` §10.1).
 
 - `db.ts`: tables `projects` (project without objects) and `sketches` (one sketch's objects, with
-  `projectId`) and `meta`. `templates` and `journal` come in Phase 7 as a new Dexie version. On first
+  `projectId`) and `meta`. `favorites` came with Dexie version 2. `templates` and `journal`
+  come in Phase 7 as another Dexie version. On first
   use, the projects of the old database `nato-sketch-tool` are copied in, once (decision 39); the old
   database is not changed.
 - `projects.ts`: save (one transaction; removes records of deleted sketches), load (reassembles,
   then `parseProject`), list (summary fields only; damaged records are listed as damaged), delete.
+- `favorites.ts` (stage 4.6): saved symbols for all projects, in the user's order. Never in a project file.
+  Damaged records are listed as such.
 
 Browser storage is unencrypted (decision 15). Tests use `fake-indexeddb`.

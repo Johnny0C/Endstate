@@ -201,6 +201,16 @@ test('only the four point symbols the standard lets rotate have a rotation', () 
   assert.deepEqual(got, [['25:130400', null], ['25:218600', 90], ['25:281300', 90], ['25:281301', 90]]);
 });
 
+test('only the two codes without a symbol of their own are headings by our decision (42)', () => {
+  const got = entities.filter((e) => e.noOwnSymbol).map((e) => [`${e.ss}:${e.code}`, e.noOwnSymbol.page, e.trainingOnly]);
+  assert.deepEqual(got, [['25:160200', 428, false], ['25:212900', 480, false]]);
+});
+
+test('a location (Y) has 10 to 22 characters (decision 43)', () => {
+  const { min, max } = cl.textFields.find((f) => f.id === 'Y');
+  assert.deepEqual([min, max], [10, 22]);
+});
+
 test('generator is deterministic: a fresh run reproduces the committed file', () => {
   const before = crypto.createHash('sha256').update(codelistText).digest('hex');
   execFileSync(process.execPath, [new URL('../generate.mjs', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')], { stdio: 'ignore' });

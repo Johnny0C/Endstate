@@ -23,7 +23,8 @@
     "sidcFields and textFields say for which symbol sets a value or field applies (Tables 1-5 and A-1 to A-8).",
     "onlyWith lists the entities a modifier may be used with, read from its remark in Annex A.",
     "rotation marks the only single-point symbols whose draw rules allow rotation (Chapter 8); all others may not be rotated.",
-    "trainingOnly rows are marked in the standard \"for training or hierarchical purposes only\"."
+    "trainingOnly rows are marked in the standard \"for training or hierarchical purposes only\".",
+    "noOwnSymbol: the standard gives this code no symbol of its own, on the page named; it is a heading too (decision 42)."
   ],
   "reasons": {
     "milsymbol-rejects": "milsymbol 3.0.6 does not accept this code",
@@ -143,7 +144,7 @@
     {"id":"W","name":"Date-Time Group (DTG)","min":3,"max":16,"pattern":"^((0[1-9]|[12]\\d|3[01])([01]\\d|2[0-3])[0-5]\\d([0-5]\\d)?[A-Z](JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(\\d{2}|\\d{4})|O/O)$","example":"151700ADEC2026","symbolSets":["10","15","20","25","27","40"],"page":33},
     {"id":"W1","name":"Date-Time Group (DTG) (Period)","min":3,"max":16,"pattern":"^((0[1-9]|[12]\\d|3[01])([01]\\d|2[0-3])[0-5]\\d([0-5]\\d)?[A-Z](JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(\\d{2}|\\d{4})|O/O)$","example":"151900ADEC2026","symbolSets":["25"],"page":34},
     {"id":"X","name":"Altitude/Depth","min":2,"max":14,"pattern":"^(MSL|GL|FL\\d{3}|\\d{1,6} ?(FT|M|KM|SM) ?(AGL|AMSL|BMSL|HAE))$","example":"9000FTAMSL","symbolSets":["10","15","20","25","27"],"page":35},
-    {"id":"Y","name":"Location","min":12,"max":22,"symbolSets":["10","15","20","25","27","40"],"page":35},
+    {"id":"Y","name":"Location","min":10,"max":22,"symbolSets":["10","15","20","25","27","40"],"page":35},
     {"id":"Z","name":"Speed","min":5,"max":9,"pattern":"^\\d{1,5} (KPH|KPS|MPH|NMH|KTS)$","example":"40 KPH","symbolSets":["10","15","27"],"page":36},
     {"id":"AA","name":"Named Command and Control Headquarters","min":1,"max":9,"symbolSets":["10"],"page":36},
     {"id":"AD","name":"Platform Type","min":5,"max":5,"values":[{"code":"ELNOT","name":"ELNOT"},{"code":"CENOT","name":"CENOT"}],"symbolSets":["10","15"],"page":37},
@@ -960,7 +961,7 @@
         {"code":"152500","name":"Severely Restricted Terrain","level":"type","parent":"150000","trainingOnly":false,"page":745,"geometry":{"kind":"area","minPoints":3,"maxPoints":1.7976931348623157e+308,"source":"mil-sym-ts 2.11.1","verified":false},"render":{"engine":"mil-sym-ts"}},
         {"code":"160000","name":"Manoeuvre Points","remarks":"For training or hierarchical purposes only","level":"entity","trainingOnly":true,"page":745,"geometry":{"kind":"point","minPoints":0,"maxPoints":0,"source":"mil-sym-ts 2.11.1","verified":false},"render":{"engine":"placeholder","reason":"milsymbol-rejects"}},
         {"code":"160100","name":"Observation Post/Outpost (unspecified)","level":"type","parent":"160000","trainingOnly":false,"page":745,"geometry":{"kind":"point","minPoints":1,"maxPoints":1,"source":"mil-sym-ts 2.11.1","verified":false},"render":{"engine":"milsymbol","checked":true}},
-        {"code":"160200","name":"Observation Post/Outpost (specified)","level":"type","parent":"160000","trainingOnly":false,"page":745,"geometry":{"kind":"point","minPoints":0,"maxPoints":0,"source":"mil-sym-ts 2.11.1","verified":false},"render":{"engine":"milsymbol"}},
+        {"code":"160200","name":"Observation Post/Outpost (specified)","level":"type","parent":"160000","trainingOnly":false,"noOwnSymbol":{"page":428},"page":745,"geometry":{"kind":"point","minPoints":0,"maxPoints":0,"source":"mil-sym-ts 2.11.1","verified":false},"render":{"engine":"milsymbol"}},
         {"code":"160201","name":"Reconnaissance Outpost","level":"subtype","parent":"160200","trainingOnly":false,"page":745,"geometry":{"kind":"point","minPoints":1,"maxPoints":1,"source":"mil-sym-ts 2.11.1","verified":false},"render":{"engine":"milsymbol"}},
         {"code":"160202","name":"Forward Observer Outpost","level":"subtype","parent":"160200","trainingOnly":false,"page":745,"geometry":{"kind":"point","minPoints":1,"maxPoints":1,"source":"mil-sym-ts 2.11.1","verified":false},"render":{"engine":"milsymbol"}},
         {"code":"160203","name":"CBRN Observation Outpost","level":"subtype","parent":"160200","trainingOnly":false,"page":745,"geometry":{"kind":"point","minPoints":1,"maxPoints":1,"source":"mil-sym-ts 2.11.1","verified":false},"render":{"engine":"milsymbol"}},
@@ -1061,7 +1062,7 @@
         {"code":"212600","name":"Optical Fix","level":"type","parent":"210000","trainingOnly":false,"page":749,"geometry":{"kind":"point","minPoints":1,"maxPoints":1,"source":"mil-sym-ts 2.11.1","verified":false},"render":{"engine":"milsymbol"}},
         {"code":"212700","name":"Formation","level":"type","parent":"210000","trainingOnly":false,"page":749,"geometry":{"kind":"point","minPoints":1,"maxPoints":1,"source":"mil-sym-ts 2.11.1","verified":false},"render":{"engine":"milsymbol","checked":true}},
         {"code":"212800","name":"Harbour","level":"type","parent":"210000","trainingOnly":false,"page":749,"geometry":{"kind":"point","minPoints":1,"maxPoints":1,"source":"mil-sym-ts 2.11.1","verified":false},"render":{"engine":"milsymbol","checked":true}},
-        {"code":"212900","name":"Harbour Entrance Point","level":"type","parent":"210000","trainingOnly":false,"page":749,"geometry":{"kind":"point","minPoints":0,"maxPoints":0,"source":"mil-sym-ts 2.11.1","verified":false},"render":{"engine":"milsymbol"}},
+        {"code":"212900","name":"Harbour Entrance Point","level":"type","parent":"210000","trainingOnly":false,"noOwnSymbol":{"page":480},"page":749,"geometry":{"kind":"point","minPoints":0,"maxPoints":0,"source":"mil-sym-ts 2.11.1","verified":false},"render":{"engine":"milsymbol"}},
         {"code":"212901","name":"A","level":"subtype","parent":"212900","trainingOnly":false,"page":749,"geometry":{"kind":"point","minPoints":1,"maxPoints":1,"source":"mil-sym-ts 2.11.1","verified":false},"render":{"engine":"milsymbol","checked":true}},
         {"code":"212902","name":"Q","level":"subtype","parent":"212900","trainingOnly":false,"page":749,"geometry":{"kind":"point","minPoints":1,"maxPoints":1,"source":"mil-sym-ts 2.11.1","verified":false},"render":{"engine":"milsymbol","checked":true}},
         {"code":"212903","name":"X","level":"subtype","parent":"212900","trainingOnly":false,"page":749,"geometry":{"kind":"point","minPoints":1,"maxPoints":1,"source":"mil-sym-ts 2.11.1","verified":false},"render":{"engine":"milsymbol","checked":true}},

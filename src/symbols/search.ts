@@ -1,7 +1,7 @@
 // Finding symbols (plan 4, stage 4.4): the category tree and the search, both from the official code
 // list. Only symbols that can be placed are in them; headings of the standard become categories.
 import type { CodeList, Entity, SymbolSetCode } from './codelist';
-import { isPlaceable } from './validate';
+import { isHeading, isPlaceable } from './validate';
 
 export interface LibraryEntry {
   /** "10:121100" */
@@ -107,7 +107,7 @@ const plain = (text: string) =>
     .trim();
 
 const isLineOrArea = (e: Entity) =>
-  !e.trainingOnly && (e.geometry?.kind === 'line' || e.geometry?.kind === 'area');
+  !isHeading(e) && (e.geometry?.kind === 'line' || e.geometry?.kind === 'area');
 
 export function searchIndex(list: CodeList, abbreviations: readonly Abbreviation[] = []): SearchIndex {
   const byText = new Map<string, Abbreviation[]>();

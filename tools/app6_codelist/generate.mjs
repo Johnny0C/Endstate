@@ -17,7 +17,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import ms from 'milsymbol';
 import * as R from '@armyc2.c5isr.renderer/mil-sym-ts';
-import { onlyWithFor, sidcFields, textFields } from './fields.mjs';
+import { NO_OWN_SYMBOL, onlyWithFor, sidcFields, textFields } from './fields.mjs';
 import { checkOwn, checkReview, withVerdict } from './drawing.mjs';
 
 const GENERATOR_VERSION = '2.0.0';
@@ -134,6 +134,7 @@ function entityRow(ss, r) {
   const parent = parentOf(r.code, r.level);
   if (parent) out.parent = parent;
   out.trainingOnly = r.for_training_only;
+  if (NO_OWN_SYMBOL[key]) out.noOwnSymbol = { page: NO_OWN_SYMBOL[key] };
   out.page = r.page;
   if (geometry) out.geometry = geometry;
   const turn = ss === '25' && oracle.rotatable.find((x) => x.code === r.code);
@@ -209,6 +210,7 @@ const codelist = {
     'onlyWith lists the entities a modifier may be used with, read from its remark in Annex A.',
     'rotation marks the only single-point symbols whose draw rules allow rotation (Chapter 8); all others may not be rotated.',
     'trainingOnly rows are marked in the standard "for training or hierarchical purposes only".',
+    'noOwnSymbol: the standard gives this code no symbol of its own, on the page named; it is a heading too (decision 42).',
   ],
   reasons: REASONS,
   crossReferences: oracle.cross_references,
@@ -248,15 +250,16 @@ fs.writeFileSync(p('data/app6e-v1/codelist.json'), text);
 // ---------- reports ----------
 const ents = symbolSets.flatMap((s) => s.entities.map((e) => ({ ss: s.code, setName: s.name, ...e })));
 const count = (xs, f) => xs.filter(f).length;
+const usable = (x) => !x.trainingOnly && !x.noOwnSymbol;
 const rows = symbolSets.map((s) => {
-  const e = s.entities, use = e.filter((x) => !x.trainingOnly);
+  const e = s.entities, use = e.filter(usable);
   const geo = (k) => count(use, (x) => x.geometry?.kind === k);
-  return `| ${s.code} ${s.name} | ${e.length} | ${count(e, (x) => x.trainingOnly)} | ${geo('point')} | ${geo('line') + geo('area')} | ` +
+  return `| ${s.code} ${s.name} | ${e.length} | ${count(e, (x) => x.trainingOnly)} | ${count(e, (x) => x.noOwnSymbol)} | ${geo('point')} | ${geo('line') + geo('area')} | ` +
     `${count(use, (x) => x.render.engine === 'milsymbol')} | ${count(use, (x) => x.render.engine === 'own')} | ${count(use, (x) => x.render.engine === 'mil-sym-ts')} | ` +
     `${count(use, (x) => x.render.engine === 'placeholder')} |`;
 });
-const use = ents.filter((x) => !x.trainingOnly);
-const total = `| **Total** | ${ents.length} | ${count(ents, (x) => x.trainingOnly)} | ${count(use, (x) => x.geometry?.kind === 'point')} | ` +
+const use = ents.filter(usable);
+const total = `| **Total** | ${ents.length} | ${count(ents, (x) => x.trainingOnly)} | ${count(ents, (x) => x.noOwnSymbol)} | ${count(use, (x) => x.geometry?.kind === 'point')} | ` +
   `${count(use, (x) => x.geometry && x.geometry.kind !== 'point')} | ${count(use, (x) => x.render.engine === 'milsymbol')} | ${count(use, (x) => x.render.engine === 'own')} | ` +
   `${count(use, (x) => x.render.engine === 'mil-sym-ts')} | ${count(use, (x) => x.render.engine === 'placeholder')} |`;
 const allMods = [...symbolSets.flatMap((s) => [s.sector1, s.sector2].filter(Boolean).map((m) => ({ ss: s.code, ...m }))),
@@ -276,10 +279,10 @@ Source: ${oracle.source.edition} (SHA-256 \`${oracle.source.sha256}\`). Librarie
 
 ## Entities per symbol set
 
-"Usable" leaves out the rows the standard marks "for training or hierarchical purposes only". Those rows are still in the code list, marked \`trainingOnly\`.
+"Usable" leaves out the rows the standard marks "for training or hierarchical purposes only". Those rows are still in the code list, marked \`trainingOnly\`. It also leaves out the codes that the standard gives no symbol of their own, marked \`noOwnSymbol\` (decision 42).
 
-| Symbol set | Codes | Training only | Usable: point | Usable: line/area | Drawn by milsymbol | Own drawing | Drawn by mil-sym-ts | Placeholder |
-|---|---|---|---|---|---|---|---|---|
+| Symbol set | Codes | Training only | No symbol of its own | Usable: point | Usable: line/area | Drawn by milsymbol | Own drawing | Drawn by mil-sym-ts | Placeholder |
+|---|---|---|---|---|---|---|---|---|---|
 ${rows.join('\n')}
 ${total}
 

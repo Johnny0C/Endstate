@@ -6,7 +6,14 @@ import type { StringKey } from '../i18n/en';
 import type { CodeField, CodeList, RenderInfo, Sector } from './codelist';
 import { sidcToString } from './sidc';
 import type { SvgPart } from './svgParts';
-import { modifierOf, validateSymbol, withModifier, type SymbolConfig, type SymbolIssue } from './validate';
+import {
+  isPlaceable,
+  modifierOf,
+  validateSymbol,
+  withModifier,
+  type SymbolConfig,
+  type SymbolIssue,
+} from './validate';
 
 /** Drawing units: the standard's basic symbol size L (the octagon) is this many units. */
 export const UNITS_PER_L = 100;
@@ -69,7 +76,7 @@ export function createSymbolEngine(list: CodeList, renderers: readonly SymbolRen
   const pick = ({ sidc }: SymbolConfig): SymbolRenderer | StringKey => {
     const entity = list.entity(sidc.symbolSet, sidc.entity);
     if (!entity) return 'symbol.placeholder.unknown';
-    if (entity.trainingOnly || entity.geometry?.kind !== 'point') return 'symbol.placeholder.notSymbol';
+    if (!isPlaceable(entity)) return 'symbol.placeholder.notSymbol';
     const renderer = renderers.find((r) => r.name === entity.render.engine);
     if (!renderer) return 'symbol.placeholder.entity';
     // A library given a code the standard does not have might draw something for it.

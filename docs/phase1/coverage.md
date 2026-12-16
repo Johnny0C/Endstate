@@ -6,18 +6,18 @@ Source: APP-6 Edition E Version 1 (SHA-256 `74D11BB630C2A76F003F95E7D023AB49D163
 
 ## Entities per symbol set
 
-"Usable" leaves out the rows the standard marks "for training or hierarchical purposes only". Those rows are still in the code list, marked `trainingOnly`.
+"Usable" leaves out the rows the standard marks "for training or hierarchical purposes only". Those rows are still in the code list, marked `trainingOnly`. It also leaves out the codes that the standard gives no symbol of their own, marked `noOwnSymbol` (decision 42).
 
-| Symbol set | Codes | Training only | Usable: point | Usable: line/area | Drawn by milsymbol | Own drawing | Drawn by mil-sym-ts | Placeholder |
-|---|---|---|---|---|---|---|---|---|
-| 10 LAND UNIT | 192 | 8 | 184 | 0 | 171 | 6 | 0 | 7 |
-| 11 LAND CIVILIAN UNIT/ORGANIZATION | 12 | 1 | 11 | 0 | 11 | 0 | 0 | 0 |
-| 15 LAND EQUIPMENT | 184 | 9 | 175 | 0 | 169 | 4 | 0 | 2 |
-| 20 LAND INSTALLATIONS | 86 | 9 | 77 | 0 | 73 | 1 | 0 | 3 |
-| 25 CONTROL MEASURES | 636 | 57 | 277 | 300 | 237 | 27 | 297 | 18 |
-| 27 DISMOUNTED INDIVIDUAL | 49 | 6 | 43 | 0 | 39 | 2 | 0 | 2 |
-| 40 STABILITY AND CIVIL SUPPORT ACTIVITIES SYMBOLS | 91 | 15 | 76 | 0 | 73 | 1 | 0 | 2 |
-| **Total** | 1250 | 105 | 843 | 300 | 773 | 41 | 297 | 34 |
+| Symbol set | Codes | Training only | No symbol of its own | Usable: point | Usable: line/area | Drawn by milsymbol | Own drawing | Drawn by mil-sym-ts | Placeholder |
+|---|---|---|---|---|---|---|---|---|---|
+| 10 LAND UNIT | 192 | 8 | 0 | 184 | 0 | 171 | 6 | 0 | 7 |
+| 11 LAND CIVILIAN UNIT/ORGANIZATION | 12 | 1 | 0 | 11 | 0 | 11 | 0 | 0 | 0 |
+| 15 LAND EQUIPMENT | 184 | 9 | 0 | 175 | 0 | 169 | 4 | 0 | 2 |
+| 20 LAND INSTALLATIONS | 86 | 9 | 0 | 77 | 0 | 73 | 1 | 0 | 3 |
+| 25 CONTROL MEASURES | 636 | 57 | 2 | 275 | 300 | 235 | 27 | 297 | 18 |
+| 27 DISMOUNTED INDIVIDUAL | 49 | 6 | 0 | 43 | 0 | 39 | 2 | 0 | 2 |
+| 40 STABILITY AND CIVIL SUPPORT ACTIVITIES SYMBOLS | 91 | 15 | 0 | 76 | 0 | 73 | 1 | 0 | 2 |
+| **Total** | 1250 | 105 | 2 | 841 | 300 | 771 | 41 | 297 | 34 |
 
 ## Why codes get the placeholder (usable codes)
 

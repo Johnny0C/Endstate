@@ -23,7 +23,7 @@ const add = (kind, name, key) => names.push({ kind, name, key, plain: ` ${plain(
 for (const set of list.symbolSets) {
   for (const e of set.entities) {
     const point = e.geometry?.kind === 'point';
-    add(e.trainingOnly ? 'category' : point ? 'symbol' : 'line or area', e.name, `${set.code}:${e.code}`);
+    add(e.trainingOnly || e.noOwnSymbol ? 'category' : point ? 'symbol' : 'line or area', e.name, `${set.code}:${e.code}`);
   }
   for (const s of ['sector1', 'sector2']) for (const m of set[s]?.modifiers ?? []) add('modifier', m.name);
 }

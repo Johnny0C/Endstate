@@ -37,8 +37,11 @@ const NONE: Readonly<Record<CodeField, string>> = {
 /** "Unspecified": only a frame. The standard then wants all sector digits zero (A.11). */
 const isUnspecified = (entity: string) => entity === '000000';
 
+/** A category in the tree, never a symbol: marked so by the standard, or without a symbol of its own (decision 42). */
+export const isHeading = (e: Entity) => e.trainingOnly || e.noOwnSymbol !== undefined;
+
 /** A single-point symbol that may be placed: not a heading, and not a line or area (Phase 5). */
-export const isPlaceable = (e: Entity) => !e.trainingOnly && e.geometry?.kind === 'point';
+export const isPlaceable = (e: Entity) => !isHeading(e) && e.geometry?.kind === 'point';
 
 /** The values of a code field that apply to a symbol set. */
 export function allowedValues(list: CodeList, field: CodeField, symbolSet: Sidc['symbolSet']): FieldValue[] {
@@ -99,7 +102,8 @@ export function withModifier(sidc: Sidc, sector: Sector, choice: ModifierChoice 
  */
 export function allowedTextFields(list: CodeList, sidc: Sidc): TextField[] {
   const entity = list.entity(sidc.symbolSet, sidc.entity);
-  if (sidc.symbolSet === '25' && entity && isPlaceable(entity)) {
+  // Also for a code that became a heading (decision 42): it has no template, so no fields.
+  if (sidc.symbolSet === '25' && entity && (isPlaceable(entity) || entity.noOwnSymbol)) {
     return pointFieldIds(sidc.entity).flatMap((id) => list.textField(id) ?? []);
   }
   return list.data.textFields.filter(
@@ -155,6 +159,8 @@ export function validateSymbol(list: CodeList, config: SymbolConfig): SymbolIssu
     });
   } else if (entity.trainingOnly) {
     issues.push({ field: 'entity', message: 'symbol.invalid.heading', params: { name } });
+  } else if (entity.noOwnSymbol) {
+    issues.push({ field: 'entity', message: 'symbol.invalid.noOwnSymbol', params: { name } });
   } else if (!isPlaceable(entity)) {
     issues.push({ field: 'entity', message: 'symbol.invalid.notPoint', params: { name } });
   }
