@@ -130,7 +130,7 @@ Read this file first in every session.
     - The templates are pictures without text, so they were read from the cut-outs in `tools/app6_compare/out/icons` on contact sheets, not from the PDF.
     - Field G (staff comments) is in the templates of CBRN events, though Table 1-5 does not list it for set 25: the template wins.
     - 213502: the template prints the example "HOT" where its neighbours have H, so it is read as H.
-    - Found: the standard gives 25:160200 ("Templates follow") and 25:212900 ("no associated symbol") no symbol of their own, but the code list lets them be placed. Ask the owner.
+    - Found: the standard gives 25:160200 ("Templates follow") and 25:212900 ("no associated symbol") no symbol of their own, but the code list lets them be placed. Decided: decision 42, built in 4.6.
   - **Endstate name and brand DONE (2026-12-16), between 4.3b and 4.4.** Report: `docs/endstate-report.md`. Decisions 38 and 39, section 8. 426 unit tests and 182/182 e2e checks pass.
     - The brand files in `public/` and the licence texts are copies; `src/shell/brand.test.ts` fails when they drift, when a dependency has no licence entry, or when an interface colour falls below 4.5:1.
     - Do not run Prettier over the whole of `src`: many committed files are not formatted with it, so it changes files you did not touch.
@@ -157,7 +157,7 @@ Read this file first in every session.
     - The card: 0.5 s rest, mouse only, also in sketches that are not being edited and for locked symbols. After a press it stays away until the pointer has left the symbol.
     - "Not drawn" notes are not worked out for more than 20 selected symbols.
     - `PERF_SYMBOLS=1 npm run perf` gave better numbers than in 4.3 (2,000 symbols: zoom 60, drag one 60, drag all 56, resize all 25 fps), with no work done on speed: the computer's load matters. Measure again in 4.7.
-  - **Next: 4.6 (favourites).**
+  - **Next: 4.6 (first the two small rule changes of decisions 42 and 43, then favourites).** See `docs/phase4/plan.md`.
   - **Owner's review DONE (2026-12-15) and applied as given:** 208 pairs judged: 201 same, 6 different (now placeholders: 15:210200, 15:210500, 25:281902, 25:281903, 27:110212, 27:110312), 1 unsure (25:131500). 602 drawings are still not checked.
   - **35 more drawings were marked "different" with the owner's approval (2026-12-15)** (29 had been judged same, 6 not judged), so 41 are placeholders now, to be corrected in 4.2c. What differs:
     - other symbol: 20:121004 (REL against church doors), 15:160400 (CIV against a truck), 25:213400 (plus against a cross; ours looks like a Waypoint); not changed: 25:212902, where the standard prints Y for "Q" (perhaps its own error, ask the owner);
@@ -268,11 +268,11 @@ Read this file first in every session.
     - Raise both in the plans for Phase 7 (project files) and Phase 8 (export). Encryption of project files touches the `.endstate` format, so settle it in the Phase 7 plan, before the first files exist.
     - Until then decision 15's documentation stays true: browser storage is not encrypted.
 41. **Hover card for placed symbols (owner, 2026-12-16):** resting the pointer on a symbol on the sheet or in a sketch shows its name, code, category and its own values in words. Built in stage 4.5; details in `docs/phase4/plan.md`. It gives no "meaning" beyond that, because the standard has none (plan 4, choice 8).
+42. **Two control points become headings (owner, 2026-12-16):** 25:160200 and 25:212900 cannot be placed, because the standard gives them no symbol of their own. They stay in the tree as headings. Built in stage 4.6.
+43. **Location, field Y (owner, 2026-12-16):** 10 characters or more are accepted, up to the table's 22. The table's minimum of 12 is not used, because the standard's own examples have 10. Built in stage 4.6.
 
 ### Still open (ask the owner)
 
-- 25:160200 and 25:212900 have no symbol of their own in the standard (stage 4.3b notes). Make them headings that cannot be placed?
-- Field Y: the table asks for at least 12 characters, the standard's own examples have 10. Keep the table's rule?
 - 25:212902 "Q": the standard prints a Y. The owner thinks it is an error in the standard; left as it is (Q) for now (2026-12-16).
 
 ## 4. Standard and symbol sources

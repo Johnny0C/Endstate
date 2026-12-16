@@ -88,9 +88,13 @@ Lines and areas of symbol set 25 (Phase 5), export (Phase 8), favourites export 
 - Hover card for placed symbols (owner, decision 41): after about half a second with the Select tool, on the sheet and full-size; not while drawing, dragging or placing. Official name, code, category, the symbol's own values in words (identity, status, echelon, designation, higher formation and so on), whether the drawing is checked, and any rule it breaks. Reuses the card from 4.4, without the lists of possible modifiers. Never in exports.
 - **Tests:** component (fields per symbol set, dropped attributes); e2e (edit a placed symbol, one undo step per change; the hover card on the sheet and full-size, and not during a drag).
 
-### 4.6 Favourites
+### 4.6 Two rule changes, then favourites
+- First, two small rule changes (owner, 2026-12-16), both through `tools/app6_codelist` and `npm run codelist`, never by hand in `codelist.json`:
+  - **Decision 42:** 25:160200 and 25:212900 become headings that cannot be placed. Keep them apart from the standard's own "training or hierarchical only" rows (`trainingOnly`), so that the source stays clear; `isPlaceable`, `validateSymbol`, the engine and the library must all follow. One that was already placed is kept and marked, never removed.
+  - **Decision 43:** field Y accepts 10 to 22 characters instead of 12 to 22 (`fields.mjs`).
+  - Update `docs/phase4/validation-rules.md`, the counts in `docs/phase1/coverage.md`, and the tests.
 - Save the current configuration with a name, then place, rename, reorder or delete it. New `favorites` table as Dexie version 2, with existing projects untouched. Validated on load; an invalid one is shown as such and cannot be placed.
-- **Tests:** unit (upgrade from version 1 keeps projects); e2e (save, use in another project, reload).
+- **Tests:** unit (the two headings cannot be placed or found as symbols; Y with 9, 10, 22 and 23 characters; upgrade from version 1 keeps projects); e2e (save, use in another project, reload).
 
 ### 4.7 Check and close the phase
 - Redraw the six icons with lines that follow the frame, after the standard (owner, decision 37); they wait for approval like the other own drawings.
