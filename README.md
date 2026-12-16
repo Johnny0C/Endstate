@@ -7,7 +7,7 @@
 
 *Operational sketching with APP-6(E) symbology.* A browser app for drawing military operational sketches with NATO **APP-6(E)** symbols, and for building an operational planning sheet around them. It works fully offline and keeps all project data in your own browser.
 
-> **Status: in development (version 0.4.0).** You can make planning sheets, draw on them, find, fill in and place single APP-6(E) symbols, and save your own as favourites. **Tactical graphics, project files and export are not built yet** (see the [roadmap](#roadmap)). Until project files arrive in Phase 7, projects exist only in the browser you made them in, so do not rely on the app for real work yet.
+> **Status: in development (version 0.4.0).** You can make planning sheets, draw on them, find, fill in and place single APP-6(E) symbols, save your own as favourites, and draw the lines and areas of the standard. **Tactical graphics are only partly built (no text fields yet), and project files and export are not built yet** (see the [roadmap](#roadmap)). Until project files arrive in Phase 7, projects exist only in the browser you made them in, so do not rely on the app for real work yet.
 
 Endstate is an independent tool. It is not affiliated with, or endorsed by, NATO.
 
@@ -18,10 +18,11 @@ Endstate is an independent tool. It is not affiliated with, or endorsed by, NATO
 - **Projects:** an operational planning sheet or a blank canvas, on A0 to A6 or a custom size in mm. Projects are saved automatically in the browser.
 - **Planning sheet:** blocks with editable text, renamable labels and movable dividers.
 - **Sketches:** any number per project, in frames you can move and resize, or across the whole page. Draw on them directly on the sheet or opened full-size, and duplicate them.
-- **Drawing:** freehand, lines, arrows, polylines, rectangles, circles, ellipses, polygons, filled areas and text, with colours, line styles and transparency. Select, move, resize, duplicate and delete one or many objects.
+- **Drawing:** freehand, lines, arrows, polylines, rectangles, circles, ellipses, polygons, filled areas and text, with colours, line styles and transparency. Lines and arrows can be bent into an arc. Select, move, resize, duplicate and delete one or many objects.
 - **APP-6(E) symbols:** place land units, equipment, installations, individuals, activities and single control points by clicking or dragging. Move, resize and duplicate them; rotate only the few that the standard lets rotate.
 - **Symbol builder:** set identity, status, echelon or mobility, headquarters, modifiers and text fields, with a live preview. Only what the standard allows for that symbol is offered. Placed symbols are edited in the same way, also several at once. Rest the pointer on a symbol to read its details.
 - **Symbol library:** browse the standard's own categories, or search by name, code or NATO abbreviation ("APC", "CIMIC", "MSR"). A card shows each symbol's official name, code, category and possible modifiers, and whether its drawing has been checked.
+- **Lines and areas (tactical graphics):** boundaries, phase lines, areas, attack arrows, obstacles and more, 298 of the 302 in the standard's control measures. Pick one from the list and click its points; move, add and delete points afterwards, as friendly or hostile, present or planned. Their drawings are **not yet checked** against the standard.
 - **Layers and folders:** up to 10 layers per sketch; show, hide, lock, reorder, set transparency and tag with a colour.
 - **Undo and redo** for every change.
 - **Offline:** installs as an app and runs without a network connection.
@@ -52,9 +53,9 @@ The timeline, phases and tasks panels are visible, and each says which phase wil
 
 Symbols follow **APP-6 Edition E Version 1** (STANAG 2019), and only land-domain symbol sets are in scope for now. Symbols are stored as codes, never as pictures.
 
-Two open-source libraries draw the symbols (the second from Phase 5):
+Two open-source libraries draw the symbols:
 - [milsymbol](https://github.com/spatialillusions/milsymbol) for single symbols
-- [mil-sym-ts](https://github.com/missioncommand/mil-sym-ts) for lines and areas
+- [mil-sym-ts](https://github.com/missioncommand/mil-sym-ts) for the shapes of lines and areas
 
 The list of valid codes and official names (`data/app6e-v1/codelist.json`) comes from the standard itself, not from those libraries. Our drawings are being compared with the pictures in the standard. Where a library differs, the drawing is corrected or replaced by our own; codes without a correct drawing appear as a clearly marked placeholder, never as a wrong symbol. **Not every drawing has been checked yet**, and the app says so for each symbol.
 
@@ -87,7 +88,7 @@ npm run package       # builds out/endstate-<version>.zip (app/ + start.cmd)
 | `src/` | The app, one folder per module, each with a README |
 | `e2e/`, `launcher/`, `scripts/` | End-to-end tests, the zip launcher, build helpers |
 | `docs/phase2/`, `docs/phase3/` | Plans and screenshots of those phases |
-| `docs/phase5/` | Plan for the tactical graphics |
+| `docs/phase5/` | Plan for the tactical graphics, and which rules the app enforces for them (`graphics-rules.md`) |
 | `docs/phase4/` | Plan, screenshots, and which APP-6(E) rules the app enforces (`validation-rules.md`) |
 | `docs/phase1/` | Data model, planning-sheet template, wireframes (`wireframes/index.html`), symbol coverage |
 | `data/app6e-v1/` | Generated APP-6(E) Ver 1 code list, reviews of names and drawings, corrected and own drawings |
@@ -109,7 +110,7 @@ TypeScript, React and Vite; the planning sheet in HTML at mm scale, and sketches
 | 2 | App shell, new-project dialog, main panels | Done |
 | 3 | Drawing surface, tools, undo/redo, layers | Done |
 | 4 | Symbol library, builder and validation | Done |
-| 5 | Tactical graphics | In progress |
+| 5 | Tactical graphics | In progress: drawing, placing and editing done; panel, fields and checking to come |
 | 6 | Timeline, phases and tasks | |
 | 7 | Projects, autosave, import/export, installation | |
 | 8 | Export and printing | |
