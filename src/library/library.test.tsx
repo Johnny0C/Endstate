@@ -125,11 +125,11 @@ describe('symbol library', () => {
     expect(screen.getAllByTestId('library-tile')).toHaveLength(80);
   });
 
-  it('lists no lines, areas or headings, and says that lines and areas come later', () => {
+  it('lists no lines, areas or headings, and says where lines and areas are', () => {
     render(<Harness />);
     search('light line');
     expect(screen.queryByRole('button', { name: 'Light Line (110200)' })).toBeNull();
-    expect(screen.getByTestId('library-count').textContent).toContain('Phase 5');
+    expect(screen.getByTestId('library-count').textContent).toContain('Tactical graphics');
   });
 
   it('a symbol without a checked drawing can be picked, and says so', () => {

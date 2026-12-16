@@ -116,3 +116,14 @@ judged by the owner yet (stages 5.5 and 5.6).
 `@armyc2.c5isr.renderer/mil-sym-ts-web` 2.11.3 (Apache-2.0), loaded only when a sketch has a line or area, and kept for
 offline use. Its network function, `SVGLookup.getData()`, is not called anywhere in the library. A test draws all
 301 codes that it has and fails if it tries to use the network.
+
+## Placing and editing (stage 5.3)
+
+- A graphic is placed point by point, in the order of its draw rule. With a fixed number of points the last click
+  places it; otherwise Enter or a double-click. Backspace takes back a point, Esc drops the graphic in progress.
+- Points can be added and deleted only where the shape between them is free: lines, areas, attack arrows, corridors.
+  The number never goes below the draw rule's minimum. The point that sets an arrow's or corridor's width stays.
+- "Reverse direction" is offered for plain lines (rules `line` and `span`), where it moves the marks to the other side.
+- Resizing moves the points. Texts and marks keep their size (`labelMm`).
+- A graphic is picked by its lines and texts, not by the inside of an area.
+- Not yet there (stage 5.4): text fields, label size, "Smooth", the hover card, favourites, and dragging from a list.

@@ -4,6 +4,7 @@
 // - With a drawing tool picked, SketchEditor draws on it. On the sheet every sketch then has one, so
 //   a press in a frame that is not being edited yet draws at once.
 // - With a symbol picked in the library, SymbolPlacer places it, also by drag and drop.
+// - With a line or area picked in the Tactical graphics panel, GraphicPlacer places its points.
 // - With the Select tool, SelectionEditor selects and edits, but only in the sketch being edited
 //   (`active`). Otherwise it is a static picture and the parent handles the pointer.
 // - With the Select tool, resting on a symbol shows its card, in a static picture too (stage 4.5).
@@ -12,8 +13,9 @@ import type { DrawStyle } from '../drawing/presets';
 import { useSymbolCard } from '../library/useSymbolCard';
 import type { Sketch } from '../model/schema';
 import type { ProjectStore } from '../project/store';
+import { GraphicPlacer } from './GraphicPlacer';
 import { preloadTextFonts } from './measure';
-import type { NewSymbol } from './objectOps';
+import type { NewGraphic, NewSymbol } from './objectOps';
 import { selectableObjects } from './selection';
 import { SelectionEditor } from './SelectionEditor';
 import { SketchEditor } from './SketchEditor';
@@ -28,6 +30,9 @@ export interface EditorState {
   style: DrawStyle;
   /** What the 'symbol' tool places. */
   symbol: NewSymbol;
+  /** What the 'graphic' tool places, and how many of its points are placed. */
+  graphic: NewGraphic;
+  onGraphicProgress: (count: number) => void;
   /** A symbol dragged from the library was dropped on a sketch. */
   onDropped: (sketchId: string, objectId: string) => void;
   activeLayerOf: (sketch: Sketch) => string | undefined;
@@ -105,6 +110,17 @@ export function SketchCanvas({ sketch, store, scale, editor, active, sceneClass 
           symbol={editor.symbol}
           activeLayerId={editor.activeLayerOf(sketch)}
           onDropped={(id) => editor.onDropped(sketch.id, id)}
+        />
+      ) : tool === 'graphic' ? (
+        // Keyed: another graphic or another sketch drops the points in progress.
+        <GraphicPlacer
+          key={`${editor.graphic.sidc.entity}:${epoch}`}
+          sketch={sketch}
+          store={store}
+          graphic={editor.graphic}
+          activeLayerId={editor.activeLayerOf(sketch)}
+          scale={scale}
+          onProgress={editor.onGraphicProgress}
         />
       ) : tool !== 'select' ? (
         // Keyed by tool: switching tools drops a shape in progress.

@@ -261,7 +261,7 @@ export function sampleOf(tool: ToolId, style: DrawStyle, measure: TextMeasure): 
   const a = { x: 0, y: 0 };
   const corners = [a, { x: 10, y: 0 }, { x: 10, y: 10 }];
   let shape: NewShape | null;
-  if (tool === 'select' || tool === 'symbol') return undefined;
+  if (tool === 'select' || tool === 'symbol' || tool === 'graphic') return undefined;
   if (tool === 'text') shape = makeText(a, 'Text', style, measure);
   else if (tool === 'freehand' || tool === 'area') shape = pathShape(tool, corners, style, 1);
   else if (tool === 'polyline' || tool === 'polygon') shape = pointsShape(tool, corners, style);

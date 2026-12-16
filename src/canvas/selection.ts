@@ -3,7 +3,8 @@
 // SelectionEditor.tsx does the pointer and key handling.
 //
 // Drawings have no rotation handles and are stored with rotation 0, so their boxes ignore it. Symbols
-// (stage 4.3) join through `SymbolBox`: only the symbol engine knows how large a drawn symbol is.
+// (stage 4.3) join through `SymbolBox` and lines and areas (stage 5.3) through `GraphicBox`: only their
+// engines know how large a drawing is. Moving and resizing a line or area changes its points.
 import type { Sketch, SketchObject } from '../model/schema';
 import { uuidv7 } from '../model/ids';
 import { round2, type Box, type Point } from './geometry';
@@ -12,13 +13,18 @@ import { drawOrder, layoutText, type TextMeasure } from './render';
 
 type Drawing = Extract<SketchObject, { kind: 'drawing' }>;
 export type SymbolObject = Extract<SketchObject, { kind: 'symbol' }>;
-/** What can be selected and edited. Tactical graphics join in Phase 5. */
-export type Selectable = Drawing | SymbolObject;
+export type GraphicObject = Extract<SketchObject, { kind: 'tacticalGraphic' }>;
+/** What can be selected and edited. */
+export type Selectable = Drawing | SymbolObject | GraphicObject;
 /** The box around everything a symbol draws, in the sketch's mm (symbolBox.ts). */
 export type SymbolBox = (o: SymbolObject) => Box;
 
+/** The box around everything a line or area draws, in the sketch's mm (graphicBox.ts). */
+export type GraphicBox = (o: GraphicObject) => Box;
+
 export const isDrawing = (o: Selectable): o is Drawing => o.kind === 'drawing';
 export const isSymbol = (o: Selectable): o is SymbolObject => o.kind === 'symbol';
+export const isGraphicObject = (o: Selectable): o is GraphicObject => o.kind === 'tacticalGraphic';
 
 /** A symbol's basic size L can be set and resized between these. */
 export const MIN_SYMBOL_MM = 2;
@@ -28,7 +34,6 @@ export const clampSymbolMm = (mm: number) => Math.min(MAX_SYMBOL_MM, Math.max(MI
 /**
  * The objects that can be selected, in draw order (bottom first): shown, not locked, and on the base
  * level or on a layer that is visible and unlocked through all its folders (master prompt §8.5).
- * Tactical graphics (Phase 5) are left out: they are not drawn yet.
  */
 export function selectableObjects(sketch: Sketch): Selectable[] {
   const out: Selectable[] = [];
@@ -37,12 +42,13 @@ export function selectableObjects(sketch: Sketch): Selectable[] {
       const layer = layerState(sketch.layerTree, group.key);
       if (!layer || !layer.visible || layer.locked) continue;
     }
-    for (const o of group.objects) if (o.kind !== 'tacticalGraphic' && !o.hidden && !o.locked) out.push(o);
+    for (const o of group.objects) if (!o.hidden && !o.locked) out.push(o);
   }
   return out;
 }
 
-const boxOfPoints = (points: readonly Point[]): Box => {
+/** The box around the points themselves. */
+export const boxOfPoints = (points: readonly Point[]): Box => {
   let x0 = Infinity;
   let y0 = Infinity;
   let x1 = -Infinity;
@@ -57,8 +63,14 @@ const boxOfPoints = (points: readonly Point[]): Box => {
 };
 
 /** An object's geometric box (without line width): what the handles and the marquee use. */
-export function objectBounds(o: Selectable, measure: TextMeasure, symbolBox: SymbolBox): Box {
+export function objectBounds(
+  o: Selectable,
+  measure: TextMeasure,
+  symbolBox: SymbolBox,
+  graphicBox: GraphicBox = (g) => boxOfPoints(g.points),
+): Box {
   if (o.kind === 'symbol') return symbolBox(o);
+  if (o.kind === 'tacticalGraphic') return graphicBox(o);
   switch (o.shape) {
     case 'line':
     case 'polyline':
@@ -91,11 +103,12 @@ export function marqueeHits(
   marquee: Box,
   measure: TextMeasure,
   symbolBox: SymbolBox,
+  graphicBox?: GraphicBox,
 ): string[] {
   const eps = 1e-9;
   return objects
     .filter((o) => {
-      const b = objectBounds(o, measure, symbolBox);
+      const b = objectBounds(o, measure, symbolBox, graphicBox);
       return (
         b.x >= marquee.x - eps &&
         b.y >= marquee.y - eps &&
@@ -113,6 +126,7 @@ const movePoint = (p: Point, dx: number, dy: number): Point => ({ x: round2(p.x 
 /** The object moved by dx, dy mm. */
 export function translateObject<O extends Selectable>(o: O, dx: number, dy: number): O {
   if (o.kind === 'symbol') return { ...o, x: round2(o.x + dx), y: round2(o.y + dy) };
+  if (o.kind === 'tacticalGraphic') return { ...o, points: o.points.map((p) => movePoint(p, dx, dy)) };
   switch (o.shape) {
     case 'line':
       return { ...o, points: [movePoint(o.points[0], dx, dy), movePoint(o.points[1], dx, dy)] };
@@ -180,7 +194,7 @@ const atLeast = (n: number, min = 0.01) => Math.max(round2(n), min);
  * The object scaled from the box `from` to the box `to` (each point keeps its place relative to the
  * box). Line widths and arrowheads keep their size. Text scales its font by the mean of the two
  * factors (√(sx·sy)), and its box width (if any) by the horizontal factor. A symbol scales by the same
- * mean, so it is never stretched (decision 14).
+ * mean, so it is never stretched (decision 14). A line or area moves its points; its texts keep their size.
  */
 export function scaleObject<O extends Selectable>(o: O, from: Box, to: Box): O {
   const sx = from.w >= FLAT_MM ? to.w / from.w : 1;
@@ -192,6 +206,7 @@ export function scaleObject<O extends Selectable>(o: O, from: Box, to: Box): O {
   if (o.kind === 'symbol') {
     return { ...o, ...map({ x: o.x, y: o.y }), sizeMm: clampSymbolMm(o.sizeMm * Math.sqrt(sx * sy)) };
   }
+  if (o.kind === 'tacticalGraphic') return { ...o, points: o.points.map(map) };
   switch (o.shape) {
     case 'line':
       return { ...o, points: [map(o.points[0]), map(o.points[1])] };
@@ -224,7 +239,7 @@ export function scaleObject<O extends Selectable>(o: O, from: Box, to: Box): O {
 
 /** Text and symbols cannot be stretched: a selection of only those always keeps its proportions. */
 export const keepsProportions = (objects: readonly Selectable[]) =>
-  objects.length > 0 && objects.every((o) => o.kind === 'symbol' || o.shape === 'text');
+  objects.length > 0 && objects.every((o) => o.kind === 'symbol' || (o.kind === 'drawing' && o.shape === 'text'));
 
 // ---- Duplicating ----
 

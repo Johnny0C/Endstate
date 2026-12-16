@@ -36,9 +36,9 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-export function useGraphicEngine(): GraphicEngineState {
+export function useGraphicEngine(needed = true): GraphicEngineState {
   useEffect(() => {
-    void loadGraphicEngine();
-  }, []);
+    if (needed) void loadGraphicEngine();
+  }, [needed]);
   return useSyncExternalStore(subscribe, () => state);
 }

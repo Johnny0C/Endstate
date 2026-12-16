@@ -23,6 +23,7 @@ import type { Selection } from '../sheet/SheetView';
 import { ObjectStyle, type DrawingPanel } from '../drawing/ObjectStyle';
 import type { NewSymbol } from '../canvas/objectOps';
 import { TOOLS, type ToolId } from '../canvas/tools';
+import { GraphicDetails } from '../graphics/GraphicDetails';
 import { LayersPanel } from '../layers/LayersPanel';
 import { SymbolDetails } from '../library/SymbolDetails';
 import { CUSTOM_MAX_MM, pageSizeMm } from '../model/paper';
@@ -107,6 +108,7 @@ export function LeftPanelBody({
   onOpen,
   tools,
   library,
+  graphics,
 }: {
   project: Project;
   store: ProjectStore;
@@ -116,6 +118,8 @@ export function LeftPanelBody({
   /** The drawing tools (decision 24: drawing also works on the sheet). */
   tools?: ReactNode;
   library?: ReactNode;
+  /** Picking a line or area to draw. */
+  graphics?: ReactNode;
 }) {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<Sketch | null>(null);
@@ -143,6 +147,7 @@ export function LeftPanelBody({
     <>
       {tools}
       {library && <LibrarySection>{library}</LibrarySection>}
+      {graphics && <GraphicsSection>{graphics}</GraphicsSection>}
       <Section title={t('panel.sketches')} testId="sketch-list">
         {project.sketches.length === 0 ? (
           <p className="panel-note">{t('panel.sketches.empty')}</p>
@@ -260,6 +265,8 @@ interface ToolsProps {
   onTool: (tool: ToolId) => void;
   /** A refusal (e.g. the active layer is locked), shown instead of the tool's hint. */
   message?: string | undefined;
+  /** Instead of the tool\'s own hint. */
+  hint?: string | undefined;
   /** How many objects are selected (shown with the Select tool). */
   selectedCount?: number;
   /** On the sheet, with the Select tool and no sketch being edited: objects cannot be selected. */
@@ -274,11 +281,29 @@ const LibrarySection = ({ children }: { children: ReactNode }) => (
   </Section>
 );
 
-export function ToolsPanelBody({ library, ...props }: ToolsProps & { library?: ReactNode }) {
+/** Closed until it is wanted: the list is long. */
+function GraphicsSection({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Section title={t('graphics.section')} testId="graphics">
+      <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary>{t('graphics.summary')}</summary>
+        {open && children}
+      </details>
+    </Section>
+  );
+}
+
+export function ToolsPanelBody({
+  library,
+  graphics,
+  ...props
+}: ToolsProps & { library?: ReactNode; graphics?: ReactNode }) {
   return (
     <>
       <ToolsSection {...props} />
       {library && <LibrarySection>{library}</LibrarySection>}
+      {graphics && <GraphicsSection>{graphics}</GraphicsSection>}
     </>
   );
 }
@@ -287,6 +312,7 @@ export function ToolsSection({
   tool,
   onTool,
   message,
+  hint,
   selectedCount = 0,
   idle = false,
   editing,
@@ -326,7 +352,7 @@ export function ToolsSection({
         })}
       </div>
       <p className={message ? 'panel-note panel-note--warn' : 'panel-note'} role="status" data-testid="tool-hint">
-        {message ?? t(idle ? 'tool.hint.sheet' : `tool.hint.${tool}`)}
+        {message ?? hint ?? t(idle ? 'tool.hint.sheet' : `tool.hint.${tool}`)}
       </p>
       {tool === 'select' && !idle && (
         <p className="panel-note" data-testid="selection-count">
@@ -335,7 +361,7 @@ export function ToolsSection({
             : t(selectedCount === 1 ? 'select.one' : 'select.many', { n: selectedCount })}
         </p>
       )}
-      {tool !== 'select' && tool !== 'symbol' && <p className="panel-note">{t('tool.style')}</p>}
+      {tool !== 'select' && tool !== 'symbol' && tool !== 'graphic' && <p className="panel-note">{t('tool.style')}</p>}
     </Section>
   );
 }
@@ -422,12 +448,18 @@ export function RightPanelBody({
         )}
       </Section>
       <Section title={t('panel.symbol')} testId="symbol-details">
-        <SymbolDetails
+        <GraphicDetails
           store={store}
           sketch={drawing?.sketch}
           selectedIds={drawing?.tool === 'select' ? drawing.selectedIds : []}
-          picked={picked}
-        />
+        >
+          <SymbolDetails
+            store={store}
+            sketch={drawing?.sketch}
+            selectedIds={drawing?.tool === 'select' ? drawing.selectedIds : []}
+            picked={picked}
+          />
+        </GraphicDetails>
       </Section>
     </>
   );

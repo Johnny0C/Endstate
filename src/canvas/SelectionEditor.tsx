@@ -10,14 +10,22 @@
 // - Symbols (stage 4.3) are picked anywhere in the box around them, labels included, and only resized
 //   evenly.
 // - Double-click on a text, or Enter with one text selected, edits it in place (TextEditBox.tsx).
+// - Lines and areas (stage 5.3) are picked by their lines and texts. With one selected, its control
+//   points show: drag one, drag a + to add one, click one and press Delete to remove it, arrows move it.
 // Hit testing is done by the browser on an invisible copy of each selectable object, drawn in the
 // same order, so the topmost one wins (master prompt §8.5); thin lines get a few pixels of slack.
 // Locked and hidden objects, and objects on locked or hidden layers, are not in that copy.
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import type { Sketch } from '../model/schema';
 import type { ProjectStore } from '../project/store';
+import type { GraphicEngine } from '../symbols/graphicEngine';
+import { mmPerUnit } from '../symbols/graphicUnits';
+import { useGraphicEngine } from '../symbols/useGraphicEngine';
 import { useSymbolEngine } from '../symbols/useSymbolEngine';
 import { screenToSketch, type Box, type Point } from './geometry';
+import { graphicBoxFor } from './graphicBox';
+import { addPlaces, canDeletePoint, deletePoint, insertPoint, movePointTo } from './graphicEdit';
+import { HitParts } from './HitParts';
 import { measureText, useFontsVersion } from './measure';
 import { addObjects, deleteObjects, replaceObjects } from './objectOps';
 import { layoutText } from './render';
@@ -29,6 +37,7 @@ import {
   FLAT_MM,
   handlePoint,
   HANDLES,
+  isGraphicObject,
   keepsProportions,
   marqueeHits,
   objectBounds,
@@ -37,6 +46,7 @@ import {
   selectableObjects,
   translateObject,
   unionBox,
+  type GraphicObject,
   type Handle,
   type Selectable,
   type SymbolBox,
@@ -55,6 +65,8 @@ type Gesture =
       d: Point;
     }
   | { kind: 'resize'; handle: Handle; from: Box; originals: Selectable[]; keepRatio: boolean }
+  /** A control point of a line or area, moved or just added. */
+  | { kind: 'point'; index: number; original: GraphicObject; startPx: Point; moved: boolean; added: boolean }
   | { kind: 'marquee'; a: Point; startPx: Point; shift: boolean; base: string[]; active: boolean };
 
 /** A pointer movement shorter than this many screen pixels is a click, not a drag. */
@@ -107,14 +119,25 @@ export function SelectionEditor(props: Props) {
 
   const selectable = useMemo(() => selectableObjects(sketch), [sketch]);
   const symbolBox = symbolBoxFor(useSymbolEngine(selectable.some((o) => o.kind === 'symbol')));
+  const graphics = useGraphicEngine(selectable.some(isGraphicObject));
+  const graphicBox = graphicBoxFor(graphics);
+  const graphicEngine = graphics.status === 'ready' ? graphics.engine : undefined;
+  /** The control point that was pressed last: Delete and the arrows act on it. */
+  const [activeRaw, setActive] = useState<{ id: string; index: number } | null>(null);
   const selSet = new Set(selected);
   // The selection in draw order, without objects that are gone or can no longer be selected.
   const selObjects = selectable.filter((o) => selSet.has(o.id));
   const selIds = selObjects.map((o) => o.id);
-  const boxes = selObjects.map((o) => objectBounds(o, measureText, symbolBox));
+  const boxes = selObjects.map((o) => objectBounds(o, measureText, symbolBox, graphicBox));
   const box = unionBox(boxes);
   const proportional = keepsProportions(selObjects);
   const only = selObjects.length === 1 ? selObjects[0] : undefined;
+  const graphic = only && isGraphicObject(only) ? only : undefined;
+  // Forgotten when another object is selected or the point is gone.
+  const active =
+    activeRaw && graphic && activeRaw.id === graphic.id && activeRaw.index < graphic.points.length
+      ? activeRaw.index
+      : undefined;
 
   /** The pointer's position in the sketch's mm. */
   const locate = (e: { clientX: number; clientY: number }): Point =>
@@ -149,7 +172,7 @@ export function SelectionEditor(props: Props) {
     if (g.kind === 'move' && g.moved) {
       setLift(null);
       onLift(undefined);
-    } else if (g.kind === 'resize') {
+    } else if (g.kind === 'resize' || g.kind === 'point') {
       store.cancelGesture();
       setHitsDuringResize(null);
     } else if (g.kind === 'marquee') {
@@ -167,7 +190,8 @@ export function SelectionEditor(props: Props) {
       if (key === 'Escape') {
         if (!cancelGesture()) {
           if (!selIds.length) return;
-          onSelected([]);
+          if (active !== undefined) setActive(null);
+          else onSelected([]);
         }
       } else if (ctrl && key.toLowerCase() === 'a') {
         onSelected(selectable.map((o) => o.id));
@@ -182,6 +206,12 @@ export function SelectionEditor(props: Props) {
         }
       } else if (ctrl || hasOwnKeys(e.target)) {
         return;
+      } else if (graphic && active !== undefined && (key === 'Delete' || key === 'Backspace')) {
+        // With a point picked, Delete never removes the whole graphic.
+        if (canDeletePoint(graphic, active)) {
+          commitReplace([deletePoint(graphic, active)]);
+          setActive(null);
+        }
       } else if ((key === 'Delete' || key === 'Backspace') && selIds.length) {
         store.commit(deleteObjects(sketch.id, selIds));
         onSelected([]);
@@ -191,7 +221,10 @@ export function SelectionEditor(props: Props) {
         const step = e.shiftKey ? NUDGE_SHIFT_MM : NUDGE_MM;
         const dx = key === 'ArrowLeft' ? -step : key === 'ArrowRight' ? step : 0;
         const dy = key === 'ArrowUp' ? -step : key === 'ArrowDown' ? step : 0;
-        commitReplace(selObjects.map((o) => translateObject(o, dx, dy)));
+        if (graphic && active !== undefined) {
+          const p = graphic.points[active] as Point;
+          commitReplace([movePointTo(graphic, active, { x: p.x + dx, y: p.y + dy })]);
+        } else commitReplace(selObjects.map((o) => translateObject(o, dx, dy)));
       } else {
         return;
       }
@@ -211,6 +244,21 @@ export function SelectionEditor(props: Props) {
     const p = locate(e);
     const px = { x: e.clientX, y: e.clientY };
     e.currentTarget.setPointerCapture(e.pointerId);
+    const point = el.getAttribute('data-point');
+    const add = el.getAttribute('data-add');
+    if (graphic && (point !== null || add !== null)) {
+      pressedRef.current = undefined;
+      const index = Number(point ?? add);
+      // A new point starts where the + was, not where the pointer is within it.
+      const place = add === null ? undefined : addPlaces(graphic).find((x) => x.index === index);
+      const original = place ? insertPoint(graphic, index, place.at) : graphic;
+      if (place) store.preview(replaceObjects(sketch.id, [original]));
+      setActive({ id: graphic.id, index });
+      gestureRef.current = { kind: 'point', index, original, startPx: px, moved: false, added: add !== null };
+      setHitsDuringResize(selectable);
+      return;
+    }
+    setActive(null);
     const handle = el.getAttribute('data-handle') as Handle | null;
     if (handle && box) {
       // The handles of a small text cover it: a double-click on them still means that text.
@@ -258,6 +306,10 @@ export function SelectionEditor(props: Props) {
       }
       g.d = { x: p.x - g.start.x, y: p.y - g.start.y };
       setLift(g.d);
+    } else if (g.kind === 'point') {
+      if (!g.moved && !far(g.startPx)) return;
+      g.moved = true;
+      store.preview(replaceObjects(sketch.id, [movePointTo(g.original, g.index, p)]));
     } else if (g.kind === 'resize') {
       const to = resizeBox(g.from, g.handle, p, g.keepRatio || e.shiftKey);
       const scaled = g.originals.map((o) => keepSnug(o, scaleObject(o, g.from, to), measureText));
@@ -284,7 +336,8 @@ export function SelectionEditor(props: Props) {
       } else if (g.onClick === 'only') {
         onSelected([g.clicked]);
       }
-    } else if (g.kind === 'resize') {
+    } else if (g.kind === 'resize' || g.kind === 'point') {
+      // A point that was added stays, also when it was not dragged.
       store.endGesture();
       setHitsDuringResize(null);
     } else {
@@ -293,7 +346,7 @@ export function SelectionEditor(props: Props) {
         if (!g.shift) onSelected([]);
         return;
       }
-      const hits = marqueeHits(selectable, spanBox(g.a, locate(e)), measureText, symbolBox);
+      const hits = marqueeHits(selectable, spanBox(g.a, locate(e)), measureText, symbolBox, graphicBox);
       onSelected(g.shift ? [...g.base, ...hits.filter((id) => !g.base.includes(id))] : hits);
     }
   };
@@ -335,7 +388,12 @@ export function SelectionEditor(props: Props) {
       onPointerCancel={() => cancelGesture()}
       onDoubleClick={onDoubleClick}
     >
-      <HitLayer objects={hitsDuringResize ?? selectable} minWidth={hitW} symbolBox={symbolBox} />
+      <HitLayer
+        objects={hitsDuringResize ?? selectable}
+        minWidth={hitW}
+        symbolBox={symbolBox}
+        graphics={graphicEngine}
+      />
       {box && !editingText && (
         <g ref={boxRef} className={lifted ? 'sketch-lifted' : undefined} data-testid="selection-box">
           {boxes.length > 1 && (
@@ -363,6 +421,30 @@ export function SelectionEditor(props: Props) {
                 />
               );
             })}
+          {!lifted && graphic && (
+            <g data-testid="point-handles">
+              {addPlaces(graphic).map(({ index, at }) => (
+                <g key={`add${index}`} className="sketch-sel__add">
+                  <circle data-add={index} cx={at.x} cy={at.y} r={hs / 2} vectorEffect="non-scaling-stroke" />
+                  <path
+                    d={`M${at.x - hs / 4} ${at.y}h${hs / 2}M${at.x} ${at.y - hs / 4}v${hs / 2}`}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </g>
+              ))}
+              {graphic.points.map((c, i) => (
+                <circle
+                  key={i}
+                  className={`sketch-sel__point ${i === active ? 'sketch-sel__point--active' : ''}`}
+                  data-point={i}
+                  cx={c.x}
+                  cy={c.y}
+                  r={hs / 1.6}
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+            </g>
+          )}
         </g>
       )}
       {marquee && (
@@ -396,17 +478,19 @@ const HitLayer = memo(function HitLayer({
   objects,
   minWidth,
   symbolBox,
+  graphics,
 }: {
   objects: readonly Selectable[];
   minWidth: number;
   symbolBox: SymbolBox;
+  graphics: GraphicEngine | undefined;
 }) {
   useFontsVersion(); // A text's hit box is as wide as its text.
   return (
     // Hidden, so the browser does not paint it; "all" and "stroke" pointer events work regardless.
     <g className="sketch-hits" visibility="hidden">
       {objects.map((o) => (
-        <HitShape key={o.id} o={o} minWidth={minWidth} symbolBox={symbolBox} />
+        <HitShape key={o.id} o={o} minWidth={minWidth} symbolBox={symbolBox} graphics={graphics} />
       ))}
     </g>
   );
@@ -416,7 +500,18 @@ const HitLayer = memo(function HitLayer({
  * An invisible copy of an object for hit testing: its line at least `minWidth` wide, and its
  * inside only when it is filled (an unfilled rectangle is picked by its border, as it is drawn).
  */
-function HitShape({ o, minWidth, symbolBox }: { o: Selectable; minWidth: number; symbolBox: SymbolBox }) {
+function HitShape({
+  o,
+  minWidth,
+  symbolBox,
+  graphics,
+}: {
+  o: Selectable;
+  minWidth: number;
+  symbolBox: SymbolBox;
+  graphics: GraphicEngine | undefined;
+}) {
+  if (o.kind === 'tacticalGraphic') return <GraphicHit o={o} minWidth={minWidth} graphics={graphics} />;
   if (o.kind === 'symbol') {
     const b = symbolBox(o);
     return <rect data-hit-id={o.id} x={b.x} y={b.y} width={b.w} height={b.h} fill="transparent" pointerEvents="all" />;
@@ -448,4 +543,36 @@ function HitShape({ o, minWidth, symbolBox }: { o: Selectable; minWidth: number;
       return <rect x={o.x} y={o.y} width={layout.w} height={layout.h} {...common} pointerEvents="all" />;
     }
   }
+}
+
+/** A line or area is picked by what is drawn of it; before that, and as a placeholder, by its points. */
+function GraphicHit({
+  o,
+  minWidth,
+  graphics,
+}: {
+  o: GraphicObject;
+  minWidth: number;
+  graphics: GraphicEngine | undefined;
+}) {
+  const drawing = graphics?.drawing(o);
+  const [first] = o.points;
+  if (!drawing || drawing.state === 'placeholder' || !first) {
+    return (
+      <polyline
+        data-hit-id={o.id}
+        points={pts(o.points)}
+        fill="none"
+        stroke="transparent"
+        strokeWidth={minWidth * 3}
+        pointerEvents="stroke"
+      />
+    );
+  }
+  const k = mmPerUnit(o);
+  return (
+    <g data-hit-id={o.id} transform={`translate(${first.x} ${first.y}) scale(${k})`}>
+      <HitParts parts={drawing.parts} width={minWidth / k} />
+    </g>
+  );
 }

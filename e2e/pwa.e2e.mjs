@@ -2182,6 +2182,145 @@ async function suite(kind, port) {
           (await favorites.allTextContents()).join() === savedAs.join(),
         JSON.stringify({ suggested, savedAs }),
       );
+
+      // ---- Stage 5.3: placing and editing lines and areas, full-size in a new sketch, still offline. ----
+      await page.goto(page.url().replace(/\/sketch\/.*$/, ''));
+      await page.getByRole('button', { name: '+ New sketch' }).click();
+      const lineFrame = page.locator('[data-frame-id]').last();
+      const lineSketch = await lineFrame.getAttribute('data-sketch-id');
+      await page.getByRole('button', { name: 'Open full-size' }).click();
+      await page.waitForSelector(`[data-testid="paper"][data-sketch-id="${lineSketch}"]`, { timeout: 5000 });
+      const linePaper = page.getByTestId('paper');
+      const lineBox = await linePaper.boundingBox();
+      const lineMm = lineBox.width / Number(await linePaper.getAttribute('data-width-mm'));
+      const lp = (x, y) => ({ x: lineBox.x + x * lineMm, y: lineBox.y + y * lineMm });
+      const line_click = async (x, y) => {
+        await page.mouse.click(lp(x, y).x, lp(x, y).y);
+        await page.waitForTimeout(450); // two clicks in one place soon after each other are one
+      };
+      const line_graphics = page.getByTestId('graphics');
+      const line_hint = () => page.getByTestId('tool-hint').textContent();
+      const lineIds = () =>
+        page
+          .locator('[data-testid="paper"] [data-layer-id] [data-shape="graphic"]')
+          .evaluateAll((els) => els.map((e) => e.dataset.objectId));
+      const points = async (id) =>
+        (await stored(lineSketch, id)).points.map((p) => [Math.round(p.x), Math.round(p.y)]);
+
+      await line_graphics.locator('summary').click();
+      await line_graphics.getByRole('button', { name: 'Draw on sketch' }).click();
+      const line_firstHint = await line_hint();
+      await line_click(10, 20);
+      const line_secondHint = await line_hint();
+      await page.keyboard.press('Escape'); // drops the line in progress, keeps the tool
+      const afterEsc = (await lineIds()).length;
+      await line_click(10, 30);
+      await line_click(25, 30);
+      await page.mouse.move(lp(40, 30).x, lp(40, 30).y);
+      const ghostLine = await page.getByTestId('graphic-ghost').locator('[data-graphic-state="drawn"]').count();
+      await line_click(40, 45);
+      await page.keyboard.press('Backspace');
+      await line_click(40, 30);
+      await page.keyboard.press('Enter');
+      const [lineId, ...more] = await lineIds();
+      const line_made = await stored(lineSketch, lineId);
+      check(
+        'offline, a phase line is placed point by point with a line_hint and a preview; Esc and Backspace take back, Enter finishes',
+        line_firstHint.includes('Point 1: One end of the line.') &&
+          line_secondHint.includes('Point 2:') &&
+          afterEsc === 0 &&
+          ghostLine === 1 &&
+          more.length === 0 &&
+          line_made?.kind === 'tacticalGraphic' &&
+          line_made.sidc.entity === '140300' &&
+          (await points(lineId)).join(' ') === '10,30 25,30 40,30',
+        JSON.stringify({ line_firstHint, line_secondHint, afterEsc, ghostLine, points: line_made?.points }),
+      );
+
+      // Edit it with the Select tool.
+      await page.keyboard.press('Escape');
+      await page.mouse.click(lp(18, 30).x, lp(18, 30).y);
+      const lineName = await page.getByTestId('graphic-name').textContent();
+      const dots = await page.locator('[data-point]').count();
+      const pluses = await page.locator('[data-add]').count();
+      await press(lp(25, 30), lp(25, 40));
+      const line_bent = await points(lineId);
+      await page.keyboard.press('Control+z');
+      const unbent = await points(lineId);
+      await press(lp(32.5, 30), lp(32.5, 20));
+      const line_added = await points(lineId);
+      await page.keyboard.press('Delete'); // the point that was just line_added
+      const line_removed = await points(lineId);
+      await page.getByRole('button', { name: 'Reverse direction' }).click();
+      const line_turned = await points(lineId);
+      await press(lp(13, 30), lp(13, 40)); // on the line, clear of its points and +
+      const lineDragged = await points(lineId);
+      await shot('line-selected');
+      check(
+        'a selected line shows its points; a point is moved, line_added and deleted, the line reversed and moved, one undo step each',
+        lineName === 'Phase Line' &&
+          dots === 3 &&
+          pluses === 2 &&
+          line_bent.join(' ') === '10,30 25,40 40,30' &&
+          unbent.join(' ') === '10,30 25,30 40,30' &&
+          line_added.join(' ') === '10,30 25,30 33,20 40,30' &&
+          line_removed.join(' ') === unbent.join(' ') &&
+          line_turned.join(' ') === '40,30 25,30 10,30' &&
+          lineDragged.join(' ') === '40,40 25,40 10,40',
+        JSON.stringify({ lineName, dots, pluses, line_bent, line_added, line_removed, line_turned, lineDragged }),
+      );
+
+      // An area, finished with a double-click; then a locked layer refuses both.
+      await line_graphics.getByLabel('Lines and areas', { exact: true }).selectOption('150200');
+      await line_graphics.getByRole('button', { name: 'Draw on sketch' }).click();
+      await line_click(10, 55);
+      await line_click(30, 55);
+      await page.mouse.dblclick(lp(20, 65).x, lp(20, 65).y);
+      const line_areaId = (await lineIds()).find((id) => id !== lineId);
+      const line_areaMade = line_areaId ? await stored(lineSketch, line_areaId) : undefined;
+      await page.getByRole('button', { name: '+ Layer' }).click();
+      await page.getByRole('button', { name: 'Lock "Layer 1"' }).click();
+      const line_lockedHint = await line_hint();
+      await line_click(40, 55);
+      const line_lockedPoints = await page.getByTestId('graphic-placer').getAttribute('data-points');
+      await page.keyboard.press('Escape');
+      await page.reload();
+      await page.waitForFunction(
+        () => document.querySelectorAll('[data-testid="paper"] [data-graphic-state="drawn"]').length === 2,
+        null,
+        { timeout: 15000 },
+      );
+      check(
+        'an area is finished with a double-click; a locked layer refuses; both line_graphics are drawn after a reload',
+        line_areaMade?.sidc.entity === '150200' &&
+          line_areaMade.points.length === 3 &&
+          line_lockedHint.includes('locked') &&
+          line_lockedPoints === '0',
+        JSON.stringify({ area: line_areaMade?.points?.length, line_lockedHint, line_lockedPoints }),
+      );
+
+      // On the sheet: the tool draws straight into a frame.
+      await page.getByTestId('back-to-sheet').click();
+      const onSheetFrame = page.locator(`[data-sketch-id="${lineSketch}"][data-frame-id]`);
+      await onSheetFrame.waitFor({ timeout: 5000 });
+      await page.getByTestId('graphics').locator('summary').click();
+      await page.getByTestId('graphics').getByRole('button', { name: 'Draw on sketch' }).click();
+      const line_frameRect = await onSheetFrame.boundingBox();
+      const line_sheetMm = await page
+        .getByTestId('paper')
+        .evaluate((el) => el.getBoundingClientRect().width / Number(el.dataset.widthMm));
+      for (const [x, y] of [[5, 5], [20, 5]]) {
+        await page.mouse.click(line_frameRect.x + x * line_sheetMm, line_frameRect.y + y * line_sheetMm);
+        await page.waitForTimeout(450);
+      }
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(1500);
+      check(
+        'on the sheet, a line is drawn straight into a frame',
+        (await onSheetFrame.locator('[data-shape="graphic"]').count()) === 3,
+      );
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
       await page.context().setOffline(false);
     }
 

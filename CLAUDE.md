@@ -209,7 +209,7 @@ Read this file first in every session.
     - Draw rules as text: `tools/app6_oracle/draw_rules.py` writes `out/draw-rules.json` (git-ignored); 32 codes are missing there: most because their cell started on an earlier page, the two fords because the standard gives no rule (read from the template).
     - `SketchScene` loads the library when a sketch has a graphic, but draws nothing for it until 5.2.
     - `tools/aap15/select.mjs` still counts Boundary as a category; correct it in 5.4, when the search offers lines and areas.
-  - **5.2 DONE (2026-12-16).** 298 of the 302 are drawn full-size, in frames and on the page sketch; 141200, 142000, 152300 and 291000 are placeholders. `src/symbols/graphic*.ts`, `src/canvas/GraphicShape.tsx`. What is ours, what is the library's and what is seen to differ: `docs/phase5/graphics-rules.md`, "The drawing". 521 unit tests, 24 code list tests and 220/220 e2e checks pass. **Next: 5.3 (placing and editing).**
+  - **5.2 DONE (2026-12-16).** 298 of the 302 are drawn full-size, in frames and on the page sketch; 141200, 142000, 152300 and 291000 are placeholders. `src/symbols/graphic*.ts`, `src/canvas/GraphicShape.tsx`. What is ours, what is the library's and what is seen to differ: `docs/phase5/graphics-rules.md`, "The drawing". 521 unit tests, 24 code list tests and 220/220 e2e checks pass. 
   - Stage 5.2 notes:
     - Nothing can be placed or selected yet; e2e writes graphics into IndexedDB. `selection.ts` still leaves them out.
     - We call `clsRenderer.renderWithPolylines()` with our own flat converter, not `RenderSymbol2D`: it gives numbers, no markup. Its marks have a fixed pixel size, so points are scaled to its 12 px font. `setDeviceDPI` does not scale them.
@@ -217,6 +217,12 @@ Read this file first in every session.
     - `labelMm?` is in the schema. `smooth?` (decision 48) is not: it comes in 5.4, with the switch.
     - `graphicSamples.ts` has example points for each rule, for the tiles in 5.4 and the comparison in 5.5.
     - Look at all of them with `node tools/app6_compare/graphics.mjs` (`--enemy`, `--planned`, `--empty`, or codes).
+  - **5.3 DONE (2026-12-16).** Lines and areas are placed and edited. `src/canvas/GraphicPlacer.tsx` (the `graphic` tool), `graphicEdit.ts` (add, delete, reverse), point handles in `SelectionEditor.tsx`, `graphicBox.ts`, `HitParts.tsx`; `src/graphics`: a simple picker ("Tactical graphics", until 5.4) and the details. 527 unit tests, 24 code list tests and 228/228 e2e checks pass. **Next: the bend for lines and arrows (decision 50), then 5.4.**
+  - Stage 5.3 notes:
+    - A graphic is picked by its lines and texts only. Resizing moves the points; texts keep their size.
+    - With a point picked, Delete removes that point or does nothing; it never deletes the whole graphic.
+    - In e2e, a press on the middle of a part of a selected line hits the "+" there, not the line.
+    - Run `npm test` and `npm run e2e` from PowerShell.
   - **Footer DONE (2026-12-16, owner's request):** version, "Made in NL", Dutch and Ukrainian flag (`src/shell/Footer.tsx`).
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.

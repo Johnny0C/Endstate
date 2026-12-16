@@ -1,11 +1,11 @@
 // Changes to a sketch's objects, as store recipes (plan 3, choice 4). Each recipe is one undo step.
 import type { Draft } from 'immer';
 import type { StringKey } from '../i18n/en';
-import type { LayerNode, Project, Sketch, SketchObject } from '../model/schema';
+import type { LayerNode, Project, Sidc, Sketch, SketchObject } from '../model/schema';
 import { uuidv7 } from '../model/ids';
 import type { Recipe } from '../project/store';
 import type { SymbolConfig } from '../symbols/validate';
-import { round2, type Point } from './geometry';
+import { round2, roundPoint, type Point } from './geometry';
 import type { NewShape } from './tools';
 
 /** Finds a layer and whether it and all its folders are visible and unlocked. */
@@ -150,5 +150,30 @@ export function deleteObjects(sketchId: string, ids: readonly string[]): Recipe 
     if (!sketch || !sketch.objects.some((o) => gone.has(o.id))) return;
     sketch.objects = sketch.objects.filter((o) => !gone.has(o.id));
     removeIds(sketch.layerTree, gone);
+  };
+}
+
+/** The line or area that is placed next: what it is. Its points are set by placing it. */
+export interface NewGraphic {
+  sidc: Sidc;
+  modifiers: Readonly<Record<string, string>>;
+}
+
+/** The new object for a line or area with these points, on the given layer (or the base level). */
+export function graphicObject(
+  { sidc, modifiers }: NewGraphic,
+  points: readonly Point[],
+  layerId: string | undefined,
+  id: string = uuidv7(),
+): Extract<SketchObject, { kind: 'tacticalGraphic' }> {
+  return {
+    id,
+    ...(layerId === undefined ? {} : { layerId }),
+    hidden: false,
+    locked: false,
+    kind: 'tacticalGraphic',
+    sidc: { ...sidc },
+    points: points.map(roundPoint),
+    modifiers: { ...modifiers },
   };
 }

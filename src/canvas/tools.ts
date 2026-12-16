@@ -19,7 +19,9 @@ export type ToolId =
   | 'area'
   | 'text'
   /** Places the symbol picked in the symbol library; not in the tool bar. SymbolPlacer.tsx. */
-  | 'symbol';
+  | 'symbol'
+  /** Places the line or area picked in the Tactical graphics panel. GraphicPlacer.tsx. */
+  | 'graphic';
 
 /** How a tool is used: drag from a to b, draw a path, click points, or click once. */
 export type ToolMode = 'none' | 'drag' | 'path' | 'points' | 'click';

@@ -15,11 +15,15 @@ import { finishSketchTyping } from '../canvas/TextEditBox';
 import { toolForKey, type ToolId } from '../canvas/tools';
 import { DEFAULT_STYLE } from '../drawing/presets';
 import { DEFAULT_SYMBOL, INITIAL_LIBRARY_VIEW, SymbolPicker } from '../library/SymbolPicker';
+import { DEFAULT_GRAPHIC } from '../graphics/defaults';
+import { GraphicPicker } from '../graphics/GraphicPicker';
 import { uuidv7 } from '../model/ids';
 import { describePaper, pageSizeMm } from '../model/paper';
 import type { Project, Sketch } from '../model/schema';
 import { saveOnChange, type SaveStatus } from '../project/saveOnChange';
 import { createProjectStore, useProject, type ProjectStore } from '../project/store';
+import { pointCountFits, pointRole, pointRule } from '../symbols/graphics';
+import { useSymbolEngine } from '../symbols/useSymbolEngine';
 import { CommitField } from '../shell/CommitField';
 import { hrefFor } from '../shell/router';
 import { useTopBarSlot } from '../shell/topbarSlot';
@@ -54,6 +58,9 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
   const [symbol, setSymbol] = useState(DEFAULT_SYMBOL);
   const [libraryView, setLibraryView] = useState(INITIAL_LIBRARY_VIEW);
   const toolBeforeDrag = useRef<ToolId | null>(null);
+  // The line or area picked to be drawn, and how many of its points are placed.
+  const [graphic, setGraphic] = useState(DEFAULT_GRAPHIC);
+  const [graphicPoints, setGraphicPoints] = useState(0);
   // The active layer of each sketch (stage 3.5), by sketch id. Kept when its layer is deleted, so an
   // undo makes it active again; until then new objects go to the base level.
   const [activeLayers, setActiveLayers] = useState<Readonly<Record<string, string | undefined>>>({});
@@ -195,10 +202,21 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
       }}
     />
   );
+  const graphics = (
+    <GraphicPicker
+      graphic={graphic}
+      onGraphic={setGraphic}
+      placing={tool === 'graphic'}
+      onPlacing={(on) => pickTool(on ? 'graphic' : 'select')}
+    />
+  );
+  const graphicHint = useGraphicHint(tool === 'graphic' ? graphic.sidc.entity : undefined, graphicPoints);
   const editor: EditorState = {
     tool,
     style,
     symbol,
+    graphic,
+    onGraphicProgress: setGraphicPoints,
     onDropped,
     activeLayerOf,
     selectedObjects,
@@ -319,9 +337,11 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
             onSelect={select}
             onOpen={openSketch}
             library={library}
+            graphics={graphics}
             tools={
               <ToolsSection
                 tool={tool}
+                hint={graphicHint}
                 onTool={pickTool}
                 message={drawMessage}
                 selectedCount={selectedObjects.length}
@@ -336,7 +356,9 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
             onTool={pickTool}
             message={drawMessage}
             selectedCount={tool === 'select' ? selectedObjects.length : 0}
+            hint={graphicHint}
             library={library}
+            graphics={graphics}
           />
         )}
       </Panel>
@@ -429,6 +451,17 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
       </Panel>
     </section>
   );
+}
+
+/** What the next click does while a line or area is being drawn (its draw rule). */
+function useGraphicHint(entity: string | undefined, placed: number): string | undefined {
+  const symbols = useSymbolEngine(entity !== undefined);
+  const rule = entity === undefined ? undefined : pointRule(entity);
+  if (entity === undefined || !rule) return undefined;
+  const name = symbols.status === 'ready' ? (symbols.list.entity('25', entity)?.name ?? '') : '';
+  const role = pointRole(rule, placed, Math.max(rule.min, placed + 1));
+  const next = role ? t('graphics.next', { name, n: placed + 1, role: t(`graphic.point.${role}`) }) : name;
+  return pointCountFits(rule, placed) ? `${next} ${t('graphics.canFinish')}` : next;
 }
 
 const mm1 = (n: number) => (Math.round(n * 10) / 10).toString();

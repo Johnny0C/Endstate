@@ -38,7 +38,7 @@ export function ObjectStyle({
   useFontsVersion(); // The text box width depends on the loaded fonts.
   const { sketch, tool, style, onStyle, selectedIds } = drawing;
 
-  if (tool === 'symbol') return <p className="panel-note">{t('style.symbols')}</p>;
+  if (tool === 'symbol' || tool === 'graphic') return <p className="panel-note">{t('style.symbols')}</p>;
   if (tool !== 'select') {
     const sample = sampleOf(tool, style, measureText);
     if (!sample) return null;

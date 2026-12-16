@@ -1218,3 +1218,40 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ---- Lines and areas (stage 5.3) ---- */
+.sketch-sel__point,
+.sketch-sel__add circle {
+  fill: var(--paper-bg);
+  stroke: var(--mark-selection);
+  stroke-width: 1.5px;
+  cursor: move;
+}
+.sketch-sel__point--active {
+  fill: var(--mark-selection);
+}
+.sketch-sel__add {
+  opacity: 0.75;
+}
+.sketch-sel__add circle {
+  cursor: copy;
+}
+.sketch-sel__add path {
+  stroke: var(--mark-selection);
+  stroke-width: 1.5px;
+  pointer-events: none;
+}
+.sketch-graphic__guide {
+  fill: none;
+  stroke: var(--mark-selection);
+  stroke-width: 1px;
+  stroke-dasharray: 4 3;
+}
+.sketch-graphic__placed {
+  fill: var(--paper-bg);
+  stroke: var(--mark-selection);
+  stroke-width: 1.5px;
+}
+.graphic-picker__list {
+  height: auto;
+}

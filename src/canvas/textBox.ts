@@ -48,8 +48,8 @@ export function withBox<O extends TextPart>(
 }
 
 /** After a change of text, font or size: a box that was snug around `before` is made snug again. */
-export function keepSnug<O extends Exclude<SketchObject, { kind: 'tacticalGraphic' }>>(
-  before: Exclude<SketchObject, { kind: 'tacticalGraphic' }>,
+export function keepSnug<O extends SketchObject>(
+  before: SketchObject,
   after: O,
   measure: TextMeasure,
 ): O {
