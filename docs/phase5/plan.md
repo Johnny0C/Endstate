@@ -55,6 +55,13 @@ Map scale or real distances, export (Phase 8), linking graphics to phases (Phase
 - The panel, the form (identity, status, echelon, text fields, label size, smooth), Symbol details for placed graphics, the hover card and favourites. The search no longer says "comes in Phase 5".
 - **Tests:** component (only the fields of the template); e2e (find, fill in, place, edit, favourite, reload, all offline).
 
+### Extra stage after 5.4: rotating drawings (owner, 2026-12-16; decision 52)
+- A rotate handle and an angle field in Properties for general drawing objects, one or several at once, one undo step.
+- Selection boxes, handles, hit testing, marquee and resizing follow the turned shape. Rectangles, ellipses and text
+  already store `rotation`; lines, freehand and polygons turn their points. No migration.
+- Symbols stay as in decision 31. Lines and areas of the standard are not part of it: their points set the direction.
+- **Tests:** unit (turning, boxes, resize of a turned shape); e2e (turn, select, resize, undo, reload, on the sheet).
+
 ### 5.5 Comparison, common land graphics
 - The review page gets a "Lines and areas" list: the standard's template and example beside ours, drawn with the same points. I look at every pair and write down what differs.
 - Wrong ones are corrected or drawn by us, and wait for your approval (as in decision 35).
