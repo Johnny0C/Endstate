@@ -188,9 +188,9 @@ async function suite(kind, port) {
           (r) => r.ok,
           () => false,
         ),
-        logo: (document.querySelector('.brand-block__logo')?.naturalWidth ?? 0) > 0,
-        tagline: document.querySelector('.brand-block__tagline')?.textContent,
-        line: document.querySelector('.brand-line')?.textContent,
+        logo: (document.querySelector('.topbar__brand img')?.naturalWidth ?? 0) > 0,
+        tagline: document.querySelector('.topbar__tagline')?.textContent,
+        line: document.querySelector('.footer__line')?.textContent,
         icon: !!icon && icon.complete && icon.naturalWidth > 0,
       };
     });
@@ -200,7 +200,7 @@ async function suite(kind, port) {
     check('offline: the logo and the favicon load', offline.logo && offline.favicon);
     check('offline: the app icon loads', offline.icon);
     check(
-      'the start screen shows the tagline and the footer line',
+      'the header shows the tagline and the footer bar the APP-6(E) line',
       offline.tagline === 'From mission to end state.' &&
         offline.line === 'Operational sketching with APP-6(E) symbology',
       JSON.stringify([offline.tagline, offline.line]),

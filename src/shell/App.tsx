@@ -16,7 +16,9 @@ export function App() {
 
   return (
     <div className="app" data-app-version={__APP_VERSION__}>
-      <TopBar onAbout={() => setAboutOpen(true)} slotRef={setSlot} />
+      <TopBar
+        showTagline={route.name === 'home'}
+        onAbout={() => setAboutOpen(true)} slotRef={setSlot} />
       <TopBarSlotContext.Provider value={slot}>
         <main className="main" data-route={route.name}>
           <RouteView route={route} />

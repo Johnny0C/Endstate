@@ -15,7 +15,10 @@ function Flag({ name, bands }: { name: string; bands: readonly string[] }) {
 export function Footer() {
   return (
     <footer className="footer">
-      <span>{t('app.version', { version: __APP_VERSION__ })}</span>
+      <span className="footer__about">
+        <span>{t('app.version', { version: __APP_VERSION__ })}</span>
+        <span className="footer__line">{t('app.descriptor')}</span>
+      </span>
       <span className="footer__made">
         {t('footer.madeIn')}
         <Flag name={t('footer.flag.nl')} bands={['#AE1C28', '#FFFFFF', '#21468B']} />

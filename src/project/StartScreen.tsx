@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { t } from '../i18n/t';
 import { describePaper } from '../model/paper';
 import { formatDateTime, formatDtg } from '../model/time';
-import { BrandBlock, BrandLine } from '../shell/BrandBlock';
 import { ConfirmDialog } from '../shell/ConfirmDialog';
 import { hrefFor } from '../shell/router';
 import { getDb } from '../storage/db';
@@ -62,7 +61,6 @@ export function StartScreen() {
 
   return (
     <section className="start" aria-labelledby="start-title">
-      <BrandBlock />
       <div className="start__header">
         <h1 id="start-title" className="page-title">
           {t('home.title')}
@@ -130,7 +128,6 @@ export function StartScreen() {
         </table>
       )}
       <p className="note note--small">{t('home.storageNote')}</p>
-      <BrandLine />
       <NewProjectDialog open={creating} onCreate={onCreate} onCancel={() => setCreating(false)} />
       <ConfirmDialog
         open={toDelete !== null}

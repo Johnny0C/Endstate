@@ -367,6 +367,7 @@ Read this file first in every session.
 - Use plan mode for each phase. Wait for owner approval before starting the next phase.
 - When a significant architectural decision is needed, explain it before implementing.
 - Keep the owner informed in plain language. Say what is done, what is not, and what you need.
+- **Version (owner, 2026-12-16):** closing a phase updates the app version, as part of that phase's last stage: Phase N gives `0.N.0`, in `package.json` and `package-lock.json` (`npm version 0.N.0 --no-git-tag-version`). Now 0.4.0.
 
 ### Token economy (owner rule, 2026-12-14)
 
@@ -385,7 +386,7 @@ See master prompt section 17. Nothing is complete until it has been tested, incl
 - Product name: **Endstate** (one word). Tagline: "From mission to end state." Footer line / descriptor: "Operational sketching with APP-6(E) symbology". The master prompt's title "NATO Operational Sketch Tool" was a working title; do not use "NATO" in the product name, logo, icons or window title.
 - Brand package v2: `brand/` (logo SVGs, icons, fonts, `css/brand.css`, `docs/BRAND.md`). Read `brand/docs/BRAND.md` before touching any branding. The v1 rings-and-arrow files are gone and must not be referenced.
 - Name, tagline and footer line live in ONE place: `APP_NAME`, `APP_TAGLINE` and `APP_DESCRIPTOR` in `src/i18n/en.ts` (also used by `vite.config.ts`). Never hard-code them elsewhere.
-- One mark at every size, no size variants. The header has the lockup at 32 px high. Use the `-on-dark` or `-on-light` SVG that matches the background. Do not edit or recolour the SVGs.
+- One mark at every size, no size variants. The header has the lockup at 32 px high. The start screen has no second logo: its tagline stands next to the header logo (owner, 2026-12-16; differs from `BRAND.md`, which puts it under the logo). About keeps the large logo with the tagline. The footer line stands in the footer bar right of the version, on every screen, and at the bottom of About. Use the `-on-dark` or `-on-light` SVG that matches the background. Do not edit or recolour the SVGs.
 - Colours: cool blue-gray interface (`brand/css/brand.css`; derived shades in `src/shell/tokens.css`). Signal orange `#E2572B` is `--objective`, for graphics only, never text. Brand colours apply to the app interface only; APP-6(E) symbols and tactical graphics keep the standard's colours.
 - The app stays dark only (decision 16), so the install splash is dark (`#1B2329`), not the package's paper colour. The package's light theme is not used and not reviewed.
 - Fonts (Space Grotesk, Inter) are bundled from `brand/fonts/`. Nothing loads from Google Fonts or any CDN.

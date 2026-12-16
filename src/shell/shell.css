@@ -51,6 +51,16 @@ a {
   font-size: var(--font-size-lg);
   font-weight: 600;
 }
+.topbar__tagline {
+  margin: 0;
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--color-border);
+  font-family: var(--font-heading);
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
 .topbar__slot {
   flex: 1;
   min-width: 0;
@@ -70,6 +80,19 @@ a {
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
   flex: none;
+}
+.footer__about {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  white-space: nowrap;
+}
+.footer__line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--color-border);
 }
 .footer__made {
   display: flex;
@@ -261,7 +284,7 @@ a.btn {
   border: 1px solid var(--color-danger);
 }
 
-/* Brand block: the logo and tagline, on the start screen and in About */
+/* Brand block: the logo and tagline, in About */
 .brand-block {
   margin-bottom: var(--space-5);
 }

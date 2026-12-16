@@ -1,7 +1,7 @@
 import lockup from '../../brand/svg/lockup-on-dark.svg';
 import { t } from '../i18n/t';
 
-/** The logo with the tagline. The variant for dark backgrounds, because the interface is dark. */
+/** The logo with the tagline, in About. The variant for dark backgrounds, because the interface is dark. */
 export function BrandBlock() {
   return (
     <div className="brand-block">
@@ -11,7 +11,7 @@ export function BrandBlock() {
   );
 }
 
-/** The footer line at the bottom of the start screen and of About. */
+/** The footer line at the bottom of About. Elsewhere the footer bar shows it. */
 export function BrandLine() {
   return <p className="brand-line">{t('app.descriptor')}</p>;
 }
