@@ -105,6 +105,9 @@ const NOT_TYPED: ReadonlySet<string> = new Set(['A', 'B', 'N', 'AS', 'AS1', 'sec
 export const graphicFieldIds = (entity: string): string[] =>
   slotsOf(entity).filter((id) => !NOT_TYPED.has(id));
 
+/** The assembly area: it can be written as a tactical assembly area (decision 53). */
+export const canBeTactical = (entity: string): boolean => entity === '150200';
+
 /** Whether the template has a place for the echelon. */
 export const takesEchelon = (entity: string): boolean => slotsOf(entity).includes('B');
 

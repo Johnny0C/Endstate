@@ -224,6 +224,7 @@ Read this file first in every session.
     - In e2e, a press on the middle of a part of a selected line hits the "+" there, not the line.
     - Run `npm test` and `npm run e2e` from PowerShell.
   - **Bend for lines and arrows DONE (decision 50).** `src/canvas/arc.ts`; optional `bend` (degrees, -270 to 270) on the `line` shape; drawn and picked as an arc; "Bend (degrees)" in Properties for the Line and Arrow tools and selected lines; a round handle in the middle that snaps to straight. A bent line only resizes in proportion. 533 unit tests and 230/230 e2e checks pass. **Next: 5.4 (Tactical graphics panel and details), then rotating drawings (decision 52).** The repository is now `github.com/Johnny0C/Endstate`.
+  - **Owner's small fixes DONE (2026-12-16):** the line and area list after filtering (a filtered-away pick left the first entry looking selected); Drawing, Symbol library and Tactical graphics fold (`localStorage` `endstate.workspace.sections`); decision 53. 534 unit tests and 236/236 e2e checks pass.
   - **Footer DONE (2026-12-16, owner's request):** version, "Made in NL", Dutch and Ukrainian flag (`src/shell/Footer.tsx`).
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.
@@ -323,6 +324,7 @@ Read this file first in every session.
 50. **Curved lines and arrows (owner, 2026-12-16):** the drawing tools Line and Arrow get a "bend" in degrees (0 straight, 90 a quarter circle, negative the other way). One small stage of its own, right after 5.3: an optional field in the schema, drawing, arrowhead direction, selection and resizing, a handle in the middle, and a field in Properties.
 51. **Attack arrows start smooth (owner, 2026-12-16; amends decision 48):** "Smooth" is on by default for the axes of advance (25:151401, 151402, 151403, 151404, 151406) and Advance to Contact (25:342900), because the standard prints them curved. All other graphics start straight. Built in 5.4; what to solve there: `docs/phase5/graphics-rules.md`, "Attack arrows that bend".
 52. **Rotating drawings (owner, 2026-12-16):** general drawing objects can be rotated. A stage of its own after 5.4, before 5.5 (`docs/phase5/plan.md`). Symbols stay as in decision 31.
+53. **Names and the tactical assembly area (owner, 2026-12-16):** a selected line or area whose template has field T gets a "Name" field. An assembly area (25:150200) has a switch "Tactical assembly area (TAA)" that writes "TAA" instead of "AA". APP-6(E) Ver 1 has no TAA symbol: the code stays 150200, the template's text differs by the owner's choice (stored as `tactical`, off by default). Name it in the Phase 5 report and keep it in the rules document.
 
 ### Still open (ask the owner)
 

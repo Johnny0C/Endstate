@@ -2325,8 +2325,29 @@ async function suite(kind, port) {
         JSON.stringify({ area: line_areaMade?.points?.length, line_lockedHint, line_lockedPoints }),
       );
 
+      // Decision 53: a name for an assembly area, and "TAA" for "AA".
+      await page.keyboard.press('v');
+      await page.mouse.click(lp(20, 55).x, lp(20, 55).y); // on its top edge
+      const nameField = page.getByLabel('Name', { exact: true });
+      await nameField.fill('Raven');
+      await nameField.press('Enter');
+      await page.getByLabel('Tactical assembly area (TAA)').check();
+      const areaTexts = page.locator(`[data-testid="paper"] [data-object-id="${line_areaId}"] text`);
+      const written = await areaTexts.allTextContents();
+      const namedArea = await stored(lineSketch, line_areaId);
+      await shot('area-named');
+      check(
+        'an assembly area gets a name and is written as TAA; its code stays the same',
+        written.join() === 'TAA RAVEN' &&
+          namedArea.tactical === true &&
+          namedArea.modifiers.T === 'Raven' &&
+          namedArea.sidc.entity === '150200',
+        JSON.stringify({ written, tactical: namedArea?.tactical, T: namedArea?.modifiers?.T }),
+      );
+      await page.keyboard.press('Escape');
+
       // Decision 50: a bend for the Line and Arrow tools, and a handle that changes it.
-      await page.keyboard.press('a');
+      await page.locator('[data-tool="arrow"]').click(); // the focus is still in Properties
       await page.getByLabel('Bend (degrees)').fill('90');
       await page.getByLabel('Bend (degrees)').press('Enter');
       await press(lp(55, 25), lp(85, 25));

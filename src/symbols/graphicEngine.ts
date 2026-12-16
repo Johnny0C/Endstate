@@ -11,6 +11,8 @@ import { isGraphic, modifierOf, validateGraphic, type GraphicConfig, type Symbol
 export interface GraphicToDraw extends GraphicConfig {
   /** Height of the texts in mm; the marks on a line grow with it. Missing = 3. */
   labelMm?: number | undefined;
+  /** Writes "TAA" for "AA" in an assembly area (decision 53). */
+  tactical?: boolean | undefined;
 }
 
 export type GraphicDrawing = { issues: SymbolIssue[] } & (
@@ -83,12 +85,13 @@ export function createGraphicEngine(list: CodeList, library: GraphicLibrary): Gr
 
   return {
     drawing(config) {
-      const { sidc, modifiers, points, labelMm } = config;
+      const { sidc, modifiers, points, labelMm, tactical } = config;
       const [o] = points;
       const key = JSON.stringify([
         sidcToString(sidc),
         Object.entries(modifiers).sort(([a], [b]) => (a < b ? -1 : 1)),
         labelMm ?? DEFAULT_LABEL_MM,
+        tactical ?? false,
         // Only the shape counts, so a graphic that is moved or copied keeps its drawing.
         points.map((p) => [Math.round((p.x - (o?.x ?? 0)) * 1e4), Math.round((p.y - (o?.y ?? 0)) * 1e4)]),
       ]);

@@ -174,6 +174,8 @@ export const TacticalGraphicObjectSchema = z.strictObject({
   points: z.array(Point).min(1),
   /** text height; arrowheads and other marks scale with it. Missing = 3 mm. */
   labelMm: z.number().positive().optional(),
+  /** An assembly area written as "TAA", tactical assembly area (decision 53). The code stays the same. */
+  tactical: z.boolean().optional(),
   modifiers: Modifiers,
 });
 

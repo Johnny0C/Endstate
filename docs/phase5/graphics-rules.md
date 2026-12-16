@@ -127,3 +127,9 @@ offline use. Its network function, `SVGLookup.getData()`, is not called anywhere
 - Resizing moves the points. Texts and marks keep their size (`labelMm`).
 - A graphic is picked by its lines and texts, not by the inside of an area.
 - Not yet there (stage 5.4): text fields, label size, "Smooth", the hover card, favourites, and dragging from a list.
+
+## Names, and the tactical assembly area (decision 53)
+
+- "Name" is field T of the template, 1 to 30 characters, shown where the template has it. It is drawn in capitals.
+- "Tactical assembly area (TAA)" writes TAA for AA in 25:150200. **This is not in APP-6(E) Ver 1**, which has no
+  symbol or text for a TAA; AAP-15 has the abbreviation. The code stays that of an assembly area.

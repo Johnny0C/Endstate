@@ -1255,3 +1255,30 @@
 .graphic-picker__list {
   height: auto;
 }
+
+.props__check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* The parts of the left panel that fold: the arrow and the title on one line. */
+.panel-fold__summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+.panel-fold__summary::before {
+  content: '\25B8';
+}
+.panel-fold[open] > .panel-fold__summary::before {
+  content: '\25BE';
+}
+.panel-fold__summary h3 {
+  margin: 0;
+}
+
+.panel-fold[open] > .panel-fold__summary {
+  margin-bottom: 0.5rem;
+}

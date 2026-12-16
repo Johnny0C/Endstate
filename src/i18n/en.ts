@@ -299,6 +299,9 @@ export const en = {
   'graphics.points': '{n} points',
   'graphics.editHint':
     'Drag a point to move it. Drag a + to add one. Click a point, then Delete removes it where the graphic allows that.',
+  'graphics.name': 'Name',
+  'graphics.tactical': 'Tactical assembly area (TAA)',
+  'graphics.tacticalNote': 'Writes TAA instead of AA. APP-6(E) has no TAA symbol of its own: the code stays that of an assembly area.',
   'graphics.reverse': 'Reverse direction',
   'graphics.reverseHint': 'Turns the order of the points around: marks on one side of the line move to the other.',
   'tool.button': '{name} ({key})',

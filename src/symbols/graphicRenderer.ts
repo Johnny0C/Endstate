@@ -17,7 +17,7 @@ import {
 } from './graphicGeometry';
 import { filledIn, placeLabels, type Figure } from './graphicLabels';
 import type { loadGraphicLibrary } from './graphicLibrary';
-import { graphicOf } from './graphics';
+import { canBeTactical, graphicOf } from './graphics';
 import { hatchingOf, LINE_WIDTH, outlineOf, shapesOf, type LibraryShapes, type Shape } from './graphicShapes';
 import { UNITS_PER_LABEL } from './graphicUnits';
 import { parseSvg, type SvgPart } from './svgParts';
@@ -161,7 +161,12 @@ const pathOf = (line: Line, closed: boolean) =>
 export function drawGraphic(
   list: CodeList,
   library: GraphicLibrary,
-  config: { sidc: Sidc; modifiers: Readonly<Record<string, string>>; points: readonly Pt[] },
+  config: {
+    sidc: Sidc;
+    modifiers: Readonly<Record<string, string>>;
+    points: readonly Pt[];
+    tactical?: boolean | undefined;
+  },
 ): GraphicPicture {
   const { sidc, modifiers } = config;
   const { entity } = sidc;
@@ -184,6 +189,7 @@ export function drawGraphic(
     sidc,
     modifiers,
     color,
+    tactical: !!config.tactical && canBeTactical(entity),
     figure: () => sector1Figure(library, sidc),
     sector2Name: modifierOf(list, sidc, 'sector2')?.modifier.name,
   });

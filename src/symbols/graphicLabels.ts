@@ -62,6 +62,8 @@ export interface LabelSource {
   color: string;
   figure(sector: 'sector1'): Figure | undefined;
   sector2Name: string | undefined;
+  /** "TAA" for "AA" (decision 53). */
+  tactical?: boolean;
 }
 
 /** A line of a template that only names its field says nothing when the field is empty. */
@@ -94,7 +96,9 @@ const PERIOD = '{W} - {W1}';
 
 function rowsOf(label: GraphicLabel, s: LabelSource): Row[] {
   const rows: Row[] = [];
-  const templates = label.text.flatMap((t) => (t === PERIOD ? ['{W} -', '{W1}'] : [t]));
+  const templates = label.text
+    .flatMap((t) => (t === PERIOD ? ['{W} -', '{W1}'] : [t]))
+    .map((t) => (s.tactical ? t.replace(/^AA\b/, 'TAA') : t));
   templates.forEach((template, i) => {
     if (template === '{sector1}') {
       const figure = s.figure('sector1');
