@@ -43,6 +43,19 @@ export const isHeading = (e: Entity) => e.trainingOnly || e.noOwnSymbol !== unde
 /** A single-point symbol that may be placed: not a heading, and not a line or area (Phase 5). */
 export const isPlaceable = (e: Entity) => !isHeading(e) && e.geometry?.kind === 'point';
 
+export type DrawingCounts = Record<'total' | 'checked' | 'unchecked' | 'missing', number>;
+
+/** How many of the placeable symbols have a drawing that a person checked, for the About screen. */
+export function drawingCounts(list: CodeList): DrawingCounts {
+  const counts = { total: 0, checked: 0, unchecked: 0, missing: 0 };
+  for (const e of list.data.symbolSets.flatMap((s) => s.entities)) {
+    if (!isPlaceable(e)) continue;
+    counts.total++;
+    counts[e.render.engine === 'placeholder' ? 'missing' : e.render.checked ? 'checked' : 'unchecked']++;
+  }
+  return counts;
+}
+
 /** The values of a code field that apply to a symbol set. */
 export function allowedValues(list: CodeList, field: CodeField, symbolSet: Sidc['symbolSet']): FieldValue[] {
   return list.data.sidcFields[field].values.filter((v) => !v.symbolSets || v.symbolSets.includes(symbolSet));

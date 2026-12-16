@@ -50,7 +50,7 @@ Of the 841 single symbols that can be placed:
 
 ## 4. Which rules are enforced
 
-The full list, with the page in the standard for each rule, is `docs/phase4/validation-rules.md`. In short:
+The About screen lists these limits in plain words, with what the app cannot do yet (decision 44). The full list, with the page in the standard for each rule, is `docs/phase4/validation-rules.md`. In short:
 
 **Enforced**
 - Only codes that exist in the standard can be used, and headings cannot be placed.
@@ -96,9 +96,9 @@ Run on 2026-12-16:
 | Check | Result |
 |---|---|
 | `npm run lint`, `npm run typecheck` | Pass |
-| `npm test` (unit and component) | **484 of 484 pass** |
+| `npm test` (unit and component) | **485 of 485 pass** |
 | Code list tests (`tools/app6_codelist`) | **20 of 20 pass** |
-| `npm run e2e` (Edge; offline, launcher, install, all flows) | **210 of 210 pass** |
+| `npm run e2e` (Edge; offline, launcher, install, all flows) | **212 of 212 pass** |
 | `npm run package` | `out/endstate-0.4.0.zip`, 2.7 MB |
 | Zip extracted to a clean folder, opened once on port 8765, then launcher stopped and network off: find, fill in, place, edit, save as favourite, reload | Pass, 0 console errors |
 

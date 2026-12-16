@@ -500,13 +500,54 @@ export const en = {
   'about.independent': `${APP_NAME} is an independent tool. It is not affiliated with, or endorsed by, NATO.`,
   'about.print.heading': 'Printing',
   'about.print.body':
-    'For exact paper size and scale, export to PDF and print the PDF. Printing from the browser cannot guarantee paper size or scale.',
+    'For exact paper size and scale, export to PDF and print the PDF, once export is built (Phase 8). Printing from the browser cannot guarantee paper size or scale.',
   'about.storage.heading': 'Your data',
   'about.storage.body':
     'Projects are stored only in this browser, on this computer. Nothing is sent anywhere. Browser storage is not encrypted. The browser may clear it. Backup export is added in a later development phase (Phase 7).',
   'about.symbols.heading': 'Symbol drawings',
   'about.symbols.body':
     'Single symbols are drawn with milsymbol, © Måns Beckman (spatialillusions.com), MIT License. The drawings are not yet checked one by one against the standard, so this app does not claim full APP-6(E) compliance.',
+  'about.symbols.counts':
+    'Of the {total} single symbols that can be placed, a person has compared {checked} drawings with the standard. {unchecked} are not checked yet, and {missing} have no drawing and show a grey "Symbol not available" box. The library says which is which for each symbol.',
+  // Keep these lists in step with docs/phase4/validation-rules.md.
+  'about.can.heading': 'What the app checks',
+  'about.can.intro': 'For single land symbols, following the tables of APP-6(E) Version 1:',
+  'about.can.codes': 'Only symbols that exist in the standard can be placed. Headings cannot.',
+  'about.can.fields':
+    'Identity, status, echelon, mobility, headquarters, task force and dummy are offered only where the standard allows them, and only in allowed combinations.',
+  'about.can.modifiers':
+    "Modifiers come only from the symbol's own table or the common table. Those that the standard limits to certain symbols are offered only there.",
+  'about.can.texts':
+    'Text fields are offered only where the standard has them, with its length and format. Control points have the fields of their own template, as far as it was found.',
+  'about.can.rotation': 'Only the four control points that the standard lets rotate can be rotated.',
+  'about.can.colours': "Symbols always have the standard's colours.",
+  'about.can.kept': 'A stored symbol that breaks a rule is marked with an orange "!" and is never changed silently.',
+  'about.cannot.heading': 'What the app does not check',
+  'about.cannot.intro': 'Check these yourself:',
+  'about.cannot.parts':
+    "Frames, echelons, modifiers and other additions were not compared with the standard's pictures.",
+  'about.cannot.prose':
+    'Rules that the standard gives only in running text, such as where additions go around the frame, are not enforced.',
+  'about.cannot.geometry':
+    'Whether a symbol is a point, a line or an area comes from the drawing libraries, not from the standard.',
+  'about.cannot.pointFields':
+    'For 14 control points the text fields are not known, so none are offered.',
+  'about.cannot.texts':
+    'Location (Y), IFF/SIF/AIS (P) and the engagement bar (AO) are checked only on length. A day is checked as 01 to 31, not against the month.',
+  'about.cannot.modifiers':
+    'Common modifiers are accepted for every symbol set, also where a combination makes little sense.',
+  'about.cannot.usOnly':
+    'Exercise, simulation, Joker and Faker are for use by the United States only in the standard. The app does not refuse them.',
+  'about.cannot.undrawn':
+    'Some values are stored but not drawn, such as "restricted target". The app says so when you use one.',
+  'about.missing.heading': 'What the app cannot do yet',
+  'about.missing.graphics': 'Lines and areas, such as boundaries and phase lines (planned for Phase 5).',
+  'about.missing.planning': 'Timeline, phases and tasks (planned for Phase 6).',
+  'about.missing.files': 'Saving a project as a file, or sharing it (planned for Phase 7).',
+  'about.missing.export': 'Export to PDF or pictures (planned for Phase 8).',
+  'about.missing.domains':
+    'Symbols outside the land domain, such as air, sea, space and cyberspace (not planned now).',
+  'about.missing.fields': 'The geographical entity in the symbol code, and areas of uncertainty (not planned now).',
   'about.licences': 'Licences',
 
   'licences.title': 'Licences',

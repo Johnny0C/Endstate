@@ -12,7 +12,8 @@ The application frame around every screen.
   single-line field); Escape restores the old text. Used for every in-place edit.
 - `ConfirmDialog.tsx`: modal yes/no question.
 - `UpdateBanner.tsx`: offers a new version and never applies it unasked (spike c, finding 3).
-- `AboutDialog.tsx`: NATO acknowledgement (decision 9), printing (8) and storage (15) notes, and the
+- `AboutDialog.tsx`: what the app checks, does not check and cannot do yet (keep in step with
+  `docs/phase4/validation-rules.md`), how many drawings are checked (counted from the code list), NATO acknowledgement (decision 9), printing (8) and storage (15) notes, and the
   Licences view. `licences.ts` lists what is bundled; add every new dependency there, with its licence
   text in `public/licences/` (`brand.test.ts` checks both).
 - `BrandBlock.tsx`: the full logo with the descriptor. Logos are imported from `brand/svg/`.

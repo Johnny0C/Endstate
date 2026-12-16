@@ -7,6 +7,7 @@ import {
   allowedModifiers,
   allowedTextFields,
   allowedValues,
+  drawingCounts,
   fitToEntity,
   invalidSymbols,
   isPlaceable,
@@ -58,6 +59,16 @@ describe('date-time groups (decision 34)', () => {
 describe('code list', () => {
   it('refuses a file of another format', () => {
     expect(() => indexCodeList({ ...list.data, formatVersion: 1 })).toThrow(/format 1/);
+  });
+});
+
+describe('drawing counts', () => {
+  it('add up, and no unchecked drawing counts as checked', () => {
+    const { total, checked, unchecked, missing } = drawingCounts(list);
+    expect(checked + unchecked + missing).toBe(total);
+    const placeable = list.data.symbolSets.flatMap((s) => s.entities).filter(isPlaceable);
+    expect(total).toBe(placeable.length);
+    expect(checked).toBe(placeable.filter((e) => e.render.checked).length);
   });
 });
 

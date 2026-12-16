@@ -152,6 +152,13 @@ a {
 .dialog__body p + p {
   margin-top: var(--space-2);
 }
+.about-list {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+}
+.about-list li + li {
+  margin-top: var(--space-1);
+}
 .dialog__footer {
   display: flex;
   justify-content: flex-end;

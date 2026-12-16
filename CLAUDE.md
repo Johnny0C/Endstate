@@ -166,7 +166,7 @@ Read this file first in every session.
     - Reordering is with the buttons or Alt+arrows; dragging a favourite places it on a sketch.
     - Two favourites may have the same name. Changing a saved one means saving a new one and deleting the old.
   - **Start screen: creation time DONE (2026-12-16, owner's request).** Column "Created (DTG)" from the stored `createdAt`, e.g. `161705ADEC2026`: Dutch time, zone letter A in winter and B in summer (`formatDtg` in `src/model/time.ts`).
-  - **4.7 DONE (2026-12-16).** Six icons redrawn (decision 37), dragging made faster, version 0.4.0, `PHASE4_REPORT.md`. 484 unit tests, 20 code list tests and 210/210 e2e checks pass; the zip was walked through offline on 8765. The owner approved the six drawings and they are applied. **Next: the owner approves the report; then the plan for Phase 5.**
+  - **4.7 DONE (2026-12-16).** Six icons redrawn (decision 37), dragging made faster, version 0.4.0, `PHASE4_REPORT.md`. 485 unit tests, 20 code list tests and 212/212 e2e checks pass; the zip was walked through offline on 8765. The owner approved the six drawings and they are applied. **Next: the owner approves the report; then the plan for Phase 5.**
   - Stage 4.7 notes:
     - **Owner task open:** the text fields of 120 control points (review page, "Text fields").
     - The six are marked `refines` in `own-drawings.json`: when such a drawing changes, the library's drawing comes back until the new one is approved, instead of a placeholder.
@@ -286,6 +286,8 @@ Read this file first in every session.
 41. **Hover card for placed symbols (owner, 2026-12-16):** resting the pointer on a symbol on the sheet or in a sketch shows its name, code, category and its own values in words. Built in stage 4.5; details in `docs/phase4/plan.md`. It gives no "meaning" beyond that, because the standard has none (plan 4, choice 8).
 42. **Two control points become headings (owner, 2026-12-16):** 25:160200 and 25:212900 cannot be placed, because the standard gives them no symbol of their own. They stay in the tree as headings. Built in stage 4.6.
 43. **Location, field Y (owner, 2026-12-16):** 10 characters or more are accepted, up to the table's 22. The table's minimum of 12 is not used, because the standard's own examples have 10. Built in stage 4.6.
+
+44. **Limits in the About screen (owner, 2026-12-16):** About says in plain words what the app checks, what it does not check, and what it cannot do yet, with the number of checked drawings. Update it in every phase that changes one of these.
 
 ### Still open (ask the owner)
 

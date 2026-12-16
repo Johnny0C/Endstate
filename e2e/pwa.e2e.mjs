@@ -208,6 +208,15 @@ async function suite(kind, port) {
         /acknowledgement to NATO/.test(ack ?? '') &&
         aboutText.includes(V1),
     );
+    await page.getByTestId('drawing-counts').waitFor({ timeout: 5000 });
+    const limits = await page.locator('dialog[open] .about-list').evaluateAll((l) => l.map((x) => x.children.length));
+    const counted = (await page.getByTestId('drawing-counts').textContent()).match(/\d+/g).map(Number);
+    check(
+      'offline, About lists what is checked, not checked and not possible yet, with counts that add up',
+      limits.length === 3 && limits.every((n) => n >= 6) && counted[0] === counted[1] + counted[2] + counted[3],
+      JSON.stringify({ limits, counted }),
+    );
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(repo, 'out/about.png') });
     await page.getByRole('button', { name: 'Licences' }).click();
     const licences = await page.evaluate(() =>
       Promise.all(

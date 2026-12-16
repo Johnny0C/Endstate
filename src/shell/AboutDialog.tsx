@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n/t';
+import { loadCodeList } from '../symbols/codelist';
+import { drawingCounts, type DrawingCounts } from '../symbols/validate';
 import { BrandBlock } from './BrandBlock';
 import { COMPONENT_LICENCES, FONT_LICENCES, type Licence } from './licences';
 
@@ -8,7 +10,50 @@ interface Props {
   onClose: () => void;
 }
 
-/** About screen: purpose, NATO acknowledgement (decision 9), printing (8) and storage (15) notes,
+/** What the app enforces, does not enforce (docs/phase4/validation-rules.md) and cannot do yet. */
+const LIMITS = [
+  {
+    heading: 'about.can.heading',
+    intro: 'about.can.intro',
+    items: [
+      'about.can.codes',
+      'about.can.fields',
+      'about.can.modifiers',
+      'about.can.texts',
+      'about.can.rotation',
+      'about.can.colours',
+      'about.can.kept',
+    ],
+  },
+  {
+    heading: 'about.cannot.heading',
+    intro: 'about.cannot.intro',
+    items: [
+      'about.cannot.parts',
+      'about.cannot.prose',
+      'about.cannot.geometry',
+      'about.cannot.pointFields',
+      'about.cannot.texts',
+      'about.cannot.modifiers',
+      'about.cannot.usOnly',
+      'about.cannot.undrawn',
+    ],
+  },
+  {
+    heading: 'about.missing.heading',
+    intro: undefined,
+    items: [
+      'about.missing.graphics',
+      'about.missing.planning',
+      'about.missing.files',
+      'about.missing.export',
+      'about.missing.domains',
+      'about.missing.fields',
+    ],
+  },
+] as const;
+
+/** About screen: purpose, what the app does and does not check, NATO acknowledgement (decision 9), printing (8) and storage (15) notes,
     and the licences of everything bundled. */
 export function AboutDialog({ open, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -34,7 +79,8 @@ export function AboutDialog({ open, onClose }: Props) {
           {view === 'about' ? t('about.title') : t('licences.title')}
         </h2>
       </div>
-      {view === 'about' ? <About /> : <Licences />}
+      {/* Only when open: it loads the code list for the counts. */}
+      {open && (view === 'about' ? <About /> : <Licences />)}
       <div className="dialog__footer">
         {view === 'about' ? (
           <button type="button" className="btn" onClick={() => setView('licences')}>
@@ -54,6 +100,18 @@ export function AboutDialog({ open, onClose }: Props) {
 }
 
 function About() {
+  const [counts, setCounts] = useState<DrawingCounts>();
+  useEffect(() => {
+    let shown = true;
+    loadCodeList().then(
+      (list) => shown && setCounts(drawingCounts(list)),
+      // The rest of the text does not need the counts.
+      (e: unknown) => console.error('The symbol counts did not load:', e),
+    );
+    return () => {
+      shown = false;
+    };
+  }, []);
   return (
     <div className="dialog__body">
       <BrandBlock />
@@ -62,10 +120,22 @@ function About() {
       </p>
       <p>{t('about.purpose')}</p>
       <p>{t('about.independent')}</p>
-      <h3>{t('about.nato.heading')}</h3>
-      <p data-testid="nato-acknowledgement">{t('about.nato.body')}</p>
       <h3>{t('about.symbols.heading')}</h3>
       <p>{t('about.symbols.body')}</p>
+      {counts && <p data-testid="drawing-counts">{t('about.symbols.counts', { ...counts })}</p>}
+      {LIMITS.map(({ heading, intro, items }) => (
+        <section key={heading}>
+          <h3>{t(heading)}</h3>
+          {intro && <p>{t(intro)}</p>}
+          <ul className="about-list">
+            {items.map((key) => (
+              <li key={key}>{t(key)}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <h3>{t('about.nato.heading')}</h3>
+      <p data-testid="nato-acknowledgement">{t('about.nato.body')}</p>
       <h3>{t('about.print.heading')}</h3>
       <p>{t('about.print.body')}</p>
       <h3>{t('about.storage.heading')}</h3>

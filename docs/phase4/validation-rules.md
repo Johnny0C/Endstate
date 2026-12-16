@@ -7,6 +7,8 @@ standard's tables through `data/app6e-v1/codelist.json`. The formats and the "on
 turned into rules by hand in `tools/app6_codelist/fields.mjs`. This covers single symbols only; lines
 and areas follow in Phase 5. **Passing these rules is not a claim of full compliance:** see "Not enforced".
 
+The About screen shows a short version of these lists (`about.can.*` and `about.cannot.*` in `src/i18n/en.ts`): change both.
+
 ## Enforced
 
 | Rule | Source |
