@@ -68,6 +68,13 @@ export function categoryPath(list: CodeList, set: string, code: string): string[
 
 // ---- Search ----
 
+/** An abbreviation of AAP-15 (data/aap15/search.json) and the words it stands for in the official names. */
+export interface Abbreviation {
+  abbr: string;
+  meaning: string;
+  finds: string;
+}
+
 interface Indexed extends LibraryEntry {
   name: string;
   nameWords: string[];
@@ -76,12 +83,18 @@ interface Indexed extends LibraryEntry {
   digits: string;
   placeable: boolean;
 }
-export type SearchIndex = readonly Indexed[];
+export interface SearchIndex {
+  entries: readonly Indexed[];
+  /** By the abbreviation as it is searched for: "a c" for "A/C". */
+  abbreviations: ReadonlyMap<string, readonly Abbreviation[]>;
+}
 
 export interface SearchResult {
   entries: LibraryEntry[];
   /** Lines and areas that match too. They cannot be placed until Phase 5. */
   linesAndAreas: number;
+  /** What the abbreviations in the query stand for, as far as that found something. */
+  abbreviations: Abbreviation[];
 }
 
 /** Lower case, without accents, and with every other sign as a space: "Civil–Military" is "civil military". */
@@ -96,8 +109,13 @@ const plain = (text: string) =>
 const isLineOrArea = (e: Entity) =>
   !e.trainingOnly && (e.geometry?.kind === 'line' || e.geometry?.kind === 'area');
 
-export function searchIndex(list: CodeList): SearchIndex {
-  return list.data.symbolSets.flatMap((set) =>
+export function searchIndex(list: CodeList, abbreviations: readonly Abbreviation[] = []): SearchIndex {
+  const byText = new Map<string, Abbreviation[]>();
+  for (const a of abbreviations) {
+    const key = plain(a.abbr);
+    byText.set(key, [...(byText.get(key) ?? []), { ...a, finds: plain(a.finds) }]);
+  }
+  const entries = list.data.symbolSets.flatMap((set) =>
     set.entities
       .filter((e) => isPlaceable(e) || isLineOrArea(e))
       .map((entity) => {
@@ -114,49 +132,69 @@ export function searchIndex(list: CodeList): SearchIndex {
         };
       }),
   );
+  return { entries, abbreviations: byText };
 }
 
-/** How well one word fits: 2 a word of the name or the code starts with it, 3 inside the name, 4 the category. */
-function wordRank(e: Indexed, word: string): number | undefined {
-  if (e.nameWords.some((w) => w.startsWith(word))) return 2;
+/** The abbreviations among these that stand for words in the symbol's name. */
+const standsFor = (e: Indexed, all: readonly Abbreviation[] | undefined) =>
+  (all ?? []).filter((a) => ` ${e.name} `.includes(` ${a.finds} `));
+
+/**
+ * How well one word fits: 1 it is an abbreviation of words in the name, 3 a word of the name or the code
+ * starts with it, 4 inside the name, 5 the category.
+ */
+function wordRank(e: Indexed, word: string, abbreviated: boolean): number | undefined {
+  if (abbreviated) return 1;
+  if (e.nameWords.some((w) => w.startsWith(word))) return 3;
   if (/^\d{2,}$/.test(word)) {
-    if (word === e.set || e.entity.code.startsWith(word)) return 2;
-    if (word.length > 2 && e.digits.startsWith(word)) return 2;
+    if (word === e.set || e.entity.code.startsWith(word)) return 3;
+    if (word.length > 2 && e.digits.startsWith(word)) return 3;
   }
-  if (word.length > 2 && e.name.includes(word)) return 3;
-  if (e.categoryWords.some((w) => w.startsWith(word))) return 4;
+  if (word.length > 2 && e.name.includes(word)) return 4;
+  if (e.categoryWords.some((w) => w.startsWith(word))) return 5;
   return undefined;
 }
 
-function rank(e: Indexed, query: string, words: readonly string[]): number | undefined {
-  if (e.name === query || e.entity.code === query || e.digits === words.join('')) return 0;
-  if (e.name.startsWith(query)) return 1;
-  let worst = 0;
-  for (const word of words) {
-    const r = wordRank(e, word);
-    if (r === undefined) return undefined;
-    worst = Math.max(worst, r);
-  }
-  return worst;
-}
-
 /**
- * The symbols in which every word of the query is found, in the name, the code or the category. The best
- * first; among equals the shortest name, then the order of the standard. Undefined for an empty query.
+ * The symbols in which every word of the query is found: in the name (also as an abbreviation), the code or
+ * the category. The best first; among equals the shortest name, then the order of the standard. Undefined
+ * for an empty query.
  */
 export function searchSymbols(index: SearchIndex, text: string): SearchResult | undefined {
   const query = plain(text);
   if (!query) return undefined;
   const words = query.split(' ');
+  const digits = words.join('');
+  // An abbreviation can be the whole query ("info ops", "a/c") or one of its words.
+  const whole = index.abbreviations.get(query);
+  const perWord = words.map((w) => index.abbreviations.get(w));
+  const used = new Set<Abbreviation>();
+
+  const rank = (e: Indexed): number | undefined => {
+    const asWhole = standsFor(e, whole);
+    const asWord = perWord.map((all) => standsFor(e, all));
+    let worst: number | undefined = 0;
+    for (const [i, word] of words.entries()) {
+      const r = wordRank(e, word, !!asWord[i]?.length);
+      worst = r === undefined || worst === undefined ? undefined : Math.max(worst, r);
+    }
+    if (worst !== undefined) for (const a of asWord.flat()) used.add(a);
+    for (const a of asWhole) used.add(a);
+    if (e.name === query || e.entity.code === query || e.digits === digits) return 0;
+    if (asWhole.length) return 1;
+    if (e.name.startsWith(query)) return Math.min(worst ?? 2, 2);
+    return worst;
+  };
+
   const found: { e: Indexed; r: number }[] = [];
   let linesAndAreas = 0;
-  for (const e of index) {
-    const r = rank(e, query, words);
+  for (const e of index.entries) {
+    const r = rank(e);
     if (r === undefined) continue;
     if (e.placeable) found.push({ e, r });
     else linesAndAreas++;
   }
   // The sort is stable, so equals keep the order of the standard.
   found.sort((a, b) => a.r - b.r || a.e.name.length - b.e.name.length);
-  return { entries: found.map(({ e }) => e), linesAndAreas };
+  return { entries: found.map(({ e }) => e), linesAndAreas, abbreviations: [...used] };
 }

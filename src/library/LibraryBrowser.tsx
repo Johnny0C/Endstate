@@ -22,6 +22,7 @@ import {
   libraryTree,
   searchIndex,
   searchSymbols,
+  type Abbreviation,
   type LibraryEntry,
   type LibraryGroup,
 } from '../symbols/search';
@@ -44,6 +45,7 @@ const GROUP = 'group ';
 interface Props {
   list: CodeList;
   engine: SymbolEngine;
+  abbreviations: readonly Abbreviation[];
   identity: string;
   pickedKey: string;
   view: LibraryView;
@@ -63,9 +65,21 @@ interface Card {
 }
 
 export function LibraryBrowser(props: Props) {
-  const { list, engine, identity, pickedKey, view, onView, onPick, onPlace, onDragStart, onDragEnd } = props;
+  const {
+    list,
+    engine,
+    abbreviations,
+    identity,
+    pickedKey,
+    view,
+    onView,
+    onPick,
+    onPlace,
+    onDragStart,
+    onDragEnd,
+  } = props;
   const tree = useMemo(() => libraryTree(list), [list]);
-  const index = useMemo(() => searchIndex(list), [list]);
+  const index = useMemo(() => searchIndex(list, abbreviations), [list, abbreviations]);
   // Typing stays quick: the results follow when there is time.
   const query = useDeferredValue(view.query);
   const result = useMemo(() => searchSymbols(index, query), [index, query]);
@@ -200,6 +214,15 @@ export function LibraryBrowser(props: Props) {
         {result && t(count, { n: total })}
         {result && result.linesAndAreas > 0 && ` ${t('library.alsoLines', { n: result.linesAndAreas })}`}
       </p>
+      {result && result.abbreviations.length > 0 && (
+        <p className="panel-note" data-testid="library-abbreviations">
+          {abbreviationLines(result.abbreviations).map((line) => (
+            <span key={line} className="lib-abbreviation">
+              {line}
+            </span>
+          ))}
+        </p>
+      )}
       {/* data-own-keys: the arrows here go through the list; they do not move the selected objects. */}
       <div
         key={result ? query : 'tree'} // A new search starts at the top of its results.
@@ -246,6 +269,16 @@ export function LibraryBrowser(props: Props) {
         )}
     </>
   );
+}
+
+/** "CP = command post, control point": one line for each abbreviation in the query. */
+function abbreviationLines(used: readonly Abbreviation[]): string[] {
+  const byAbbr = new Map<string, string[]>();
+  for (const { abbr, meaning } of used) {
+    const key = abbr.toUpperCase();
+    byAbbr.set(key, [...(byAbbr.get(key) ?? []), meaning]);
+  }
+  return [...byAbbr].map(([abbr, all]) => t('library.abbreviation', { abbr, meaning: all.join('; ') }));
 }
 
 /** Beside the panel, level with the tile. */

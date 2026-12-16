@@ -1812,6 +1812,18 @@ async function suite(kind, port) {
         JSON.stringify({ second, onSecond, pickedSecond }),
       );
 
+      await search.fill('apc');
+      const abbreviation = library.getByTestId('library-abbreviations');
+      await abbreviation.waitFor({ timeout: 3000 });
+      const meaning = await abbreviation.textContent();
+      const firstFound = await tiles.first().textContent();
+      await shot('library-abbreviation');
+      check(
+        'offline, the search understands an abbreviation and says what it stands for',
+        meaning === 'APC = armoured personnel carrier' && firstFound.startsWith('Armoured Personnel Carrier'),
+        JSON.stringify({ meaning, firstFound }),
+      );
+
       await search.fill('');
       const setRow = listBox.getByRole('button', { name: /^CONTROL MEASURES/ });
       await setRow.click();

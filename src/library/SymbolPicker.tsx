@@ -9,7 +9,7 @@ import { NumberInput } from '../drawing/StyleFields';
 import { t } from '../i18n/t';
 import type { CodeList } from '../symbols/codelist';
 import type { SymbolEngine } from '../symbols/engine';
-import { entryKey, type LibraryEntry } from '../symbols/search';
+import { entryKey, type Abbreviation, type LibraryEntry } from '../symbols/search';
 import { plainSidc } from '../symbols/sidc';
 import { useSymbolEngine } from '../symbols/useSymbolEngine';
 import { allowedValues } from '../symbols/validate';
@@ -47,7 +47,9 @@ export function SymbolPicker(props: Props) {
   if (symbols.status === 'failed') {
     return <p className="panel-note panel-note--warn">{t('symbol.placeholder.loadFailed')}</p>;
   }
-  return <Picker {...props} list={symbols.list} engine={symbols.engine} />;
+  return (
+    <Picker {...props} list={symbols.list} engine={symbols.engine} abbreviations={symbols.abbreviations} />
+  );
 }
 
 function Picker({
@@ -61,7 +63,8 @@ function Picker({
   onDragEnd,
   list,
   engine,
-}: Props & { list: CodeList; engine: SymbolEngine }) {
+  abbreviations,
+}: Props & { list: CodeList; engine: SymbolEngine; abbreviations: readonly Abbreviation[] }) {
   const { sidc } = symbol.config;
   const entity = list.entity(sidc.symbolSet, sidc.entity);
   const drawing = engine.drawing(symbol.config);
@@ -104,6 +107,7 @@ function Picker({
       <LibraryBrowser
         list={list}
         engine={engine}
+        abbreviations={abbreviations}
         identity={sidc.standardIdentity}
         pickedKey={pickedKey}
         view={view}

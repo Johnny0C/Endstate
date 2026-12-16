@@ -31,7 +31,12 @@ let list: CodeList;
 let state: EngineState;
 beforeAll(async () => {
   list = await loadCodeList();
-  state = { status: 'ready', list, engine: createSymbolEngine(list, [milsymbolRenderer, ownRenderer]) };
+  state = {
+    status: 'ready',
+    list,
+    abbreviations: [],
+    engine: createSymbolEngine(list, [milsymbolRenderer, ownRenderer]),
+  };
   box = symbolBoxFor(state);
 });
 

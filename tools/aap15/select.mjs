@@ -2,7 +2,7 @@
 // data/aap15/abbreviations.json. Run extract.py first (once). Nothing here reads the PDF.
 //   node tools/aap15/select.mjs
 // "sure": the full form is, or is part of, an official name. "ask": the owner decides on the review page
-// (npm run abbreviations). The hand-made choices are in choices.json.
+// (npm run abbreviations); run this again after a review, for data/aap15/search.json, which the app uses. The hand-made choices are in choices.json.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -81,9 +81,17 @@ fs.writeFileSync(
     entries.map((e) => `  ${JSON.stringify(e)}`).join(',\n') +
     '\n ]\n}\n',
 );
+// For the app: the sure ones the owner did not refuse, and the others the owner approved.
+const reviewFile = path.join(root, 'data/aap15/review.json');
+const verdicts = fs.existsSync(reviewFile) ? read(reviewFile).verdicts : {};
+const used = entries.filter((e) => (e.status === 'sure' ? verdicts[e.key] !== 'no' : verdicts[e.key] === 'yes'));
+fs.writeFileSync(
+  path.join(root, 'data/aap15/search.json'),
+  `[\n${used.map(({ abbr, meaning, finds }) => ` ${JSON.stringify({ abbr, meaning, finds })}`).join(',\n')}\n]\n`,
+);
 // For the review page: what each one finds.
 const found = Object.fromEntries(
   entries.map((e) => [e.key, findNames(e.finds).map(({ kind, name, key }) => ({ kind, name, key }))]),
 );
 fs.writeFileSync(path.join(here, 'out/found.json'), JSON.stringify(found));
-console.log(`${glossary.length} entries read: ${count('sure')} sure, ${count('ask')} to ask; ${letters} single letters left out`);
+console.log(`${glossary.length} entries read: ${count('sure')} sure, ${count('ask')} to ask; ${letters} single letters left out; ${used.length} used by the app`);

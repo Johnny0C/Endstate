@@ -143,8 +143,11 @@ Read this file first in every session.
     - Picking another symbol keeps only the identity. The builder (4.5) must use `fitToEntity` there instead, and say what was dropped.
     - The card shows the first 6 modifiers and fields and "and n more"; the builder lists all. It does not appear by touch; "About this symbol" does.
     - Only one item of the list is in the Tab order. `data-nav` holds its key; categories have the prefix "group ".
-    - Search knows only the official names: no abbreviations or synonyms (e.g. "recce").
-  - **Abbreviations for the search (2026-12-16): list made, owner's review pending, NOT yet in the app.** From the owner's AAP-15(2013) PDF, extracted once to `tools/aap15/out/aap15.json` (never read the PDF again). `data/aap15/abbreviations.json`: 233 sure, 80 to decide. **Owner task: `npm run abbreviations`** (http://127.0.0.1:8771; saves to `data/aap15/review.json`). After that: let `src/symbols/search.ts` use the sure ones not judged "no", plus those judged "yes" (`finds` is the text to search for), and name AAP-15 in the NATO acknowledgement in About. Details: `tools/aap15/README.md`.
+  - **Abbreviations in the search DONE (2026-12-16).** From the owner's AAP-15(2013) PDF, extracted once to `tools/aap15/out/aap15.json` (never read the PDF again). The owner judged the 80 doubtful ones (79 yes, 1 no); with the 233 sure ones, 312 are in `data/aap15/search.json`, which the app loads with the engine. 448 unit tests and 194/194 e2e checks pass.
+    - An abbreviation ranks after an exact name and before names that only start with the same letters. The library says what it stands for ("APC = armoured personnel carrier"), only for meanings that found a symbol.
+    - After new verdicts (`npm run abbreviations`) run `node tools/aap15/select.mjs`. Abbreviations that are not in AAP-15 (e.g. BTG) need a list of the owner's own.
+    - The search covers symbols only. The builder (4.5) can use the same list for modifiers.
+  - README screenshots are in `docs/phase4/screenshots/`. **The GitHub repository is public.**
   - **Next: 4.5 (builder, Symbol details, and the hover card for placed symbols, decision 41).**
   - **Owner's review DONE (2026-12-15) and applied as given:** 208 pairs judged: 201 same, 6 different (now placeholders: 15:210200, 15:210500, 25:281902, 25:281903, 27:110212, 27:110312), 1 unsure (25:131500). 602 drawings are still not checked.
   - **35 more drawings were marked "different" with the owner's approval (2026-12-15)** (29 had been judged same, 6 not judged), so 41 are placeholders now, to be corrected in 4.2c. What differs:

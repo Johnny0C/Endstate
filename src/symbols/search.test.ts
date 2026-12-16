@@ -1,6 +1,7 @@
 // The category tree and the search over the real code list (plan 4, stage 4.4).
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadCodeList, type CodeList } from './codelist';
+import abbreviations from '../../data/aap15/search.json';
 import { categoryPath, libraryTree, searchIndex, searchSymbols, type LibraryGroup } from './search';
 import { isPlaceable } from './validate';
 
@@ -59,7 +60,7 @@ describe('symbol search', () => {
   it('an empty query gives no result list; nonsense gives an empty one', () => {
     expect(search('')).toBeUndefined();
     expect(search('  - ')).toBeUndefined();
-    expect(search('qqqq')).toEqual({ entries: [], linesAndAreas: 0 });
+    expect(search('qqqq')).toEqual({ entries: [], linesAndAreas: 0, abbreviations: [] });
   });
 
   it('the exact name comes first, then names that start with it', () => {
@@ -102,5 +103,46 @@ describe('symbol search', () => {
     const all = searchSymbols(searchIndex(list), 'control')?.entries ?? [];
     expect(all.length).toBeGreaterThan(0);
     expect(all.every((e) => isPlaceable(e.entity))).toBe(true);
+  });
+});
+
+describe('abbreviations (AAP-15)', () => {
+  const search = (text: string) => searchSymbols(searchIndex(list, abbreviations), text);
+  const names = (text: string) => search(text)?.entries.map((e) => e.entity.name) ?? [];
+  const meanings = (text: string) => search(text)?.abbreviations.map((a) => a.meaning) ?? [];
+
+  it('finds what an abbreviation stands for, before words that only start with it', () => {
+    expect(names('APC')[0]).toBe('Armoured Personnel Carrier');
+    expect(names('mbt')[0]).toBe('Tank');
+    const sp = names('SP');
+    expect(sp[0]).toMatch(/Start Point|Supply Point|Self.Propelled/);
+    expect(sp.indexOf('Special Forces')).toBeGreaterThan(0);
+    expect(meanings('APC')).toEqual(['armoured personnel carrier']);
+  });
+
+  it('works together with other words, and as more than one word', () => {
+    expect(names('APC recovery')).toEqual(['Armoured Personnel Carrier, Recovery']);
+    expect(names('info ops')[0]).toBe('Information Operations');
+    expect(names('A/C').length).toBeGreaterThan(0);
+  });
+
+  it('names only the meanings that found something, and none for an ordinary word', () => {
+    for (const m of meanings('CP')) {
+      const finds = abbreviations.find((a) => a.abbr === 'CP' && a.meaning === m)?.finds ?? '?';
+      expect(search(finds)!.entries.length + search(finds)!.linesAndAreas).toBeGreaterThan(0);
+    }
+    expect(meanings('infantry')).toEqual([]);
+  });
+
+  it('leaves out the one the owner refused, and every other one finds a name in the code list', () => {
+    expect(abbreviations.some((a) => a.abbr === 'ACP' && a.meaning === 'airborne command post')).toBe(false);
+    expect(abbreviations.length).toBe(312);
+    const all = JSON.stringify(list.data)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ');
+    const lost = abbreviations.filter(
+      (a) => !all.includes(a.finds.toLowerCase().replace(/[^a-z0-9]+/g, ' ')),
+    );
+    expect(lost).toEqual([]);
   });
 });

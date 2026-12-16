@@ -107,6 +107,15 @@ describe('symbol library', () => {
     expect(screen.getByRole('group', { name: 'Symbol categories' })).toBeTruthy();
   });
 
+  it('understands abbreviations and says what they stand for', () => {
+    render(<Harness />);
+    search('apc');
+    expect(screen.getAllByTestId('library-tile')[0]!.textContent).toContain('Armoured Personnel Carrier');
+    expect(screen.getByTestId('library-abbreviations').textContent).toBe('APC = armoured personnel carrier');
+    search('infantry');
+    expect(screen.queryByTestId('library-abbreviations')).toBeNull();
+  });
+
   it('shows many results in steps', () => {
     render(<Harness />);
     search('10');

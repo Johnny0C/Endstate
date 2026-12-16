@@ -23,7 +23,8 @@ APP-6(E) Ver 1 symbols: codes, rules and drawings (Phase 4).
   `uncorrectedRenderer` (the library as it is, only for the comparison).
 - `corrections.ts`: what those two change, from `data/app6e-v1/icon-fit.json` (measured, decision 36) and
   `own-drawings.json` (decision 35). Only the main icon changes, never the frame, modifiers or labels.
-- `search.ts` (stage 4.4): the category tree and the search over the code list, pure.
+- `search.ts` (stage 4.4): the category tree and the search over the code list, pure. It also
+  understands the NATO abbreviations in `data/aap15/search.json` (made by `tools/aap15/`).
 - `svgParts.ts`: the library's SVG as plain data, through an allow-list. Anything unknown throws, and
   the symbol becomes a placeholder.
 - `useSymbolEngine.ts`: loads the code list and the library once, when the first symbol is shown.

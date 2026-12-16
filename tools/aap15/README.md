@@ -9,6 +9,8 @@ symbol search can understand them.
    official name, or means the same) and "ask" (the owner decides). The hand-made choices are in `choices.json`.
 3. `npm run abbreviations` opens the review page (http://127.0.0.1:8771). Verdicts go to
    `data/aap15/review.json`.
+4. Run `select.mjs` again: it writes `data/aap15/search.json`, which the app uses (the sure ones that were not
+   refused, and the others that were approved).
 
 Left out: French abbreviations, obsolete ones (except NBC, which is asked), single letters, and everything
 that names no symbol, line, area, modifier or field value.

@@ -1,14 +1,17 @@
-![Endstate](brand/svg/lockup.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/svg/lockup-dark.svg">
+  <img src="brand/svg/lockup.svg" alt="Endstate" width="360">
+</picture>
 
 # Endstate
 
 *Operational sketching with APP-6(E) symbology.* A browser app for drawing military operational sketches with NATO **APP-6(E)** symbols, and for building an operational planning sheet around them. It works fully offline and keeps all project data in your own browser.
 
-> **Status: in development (version 0.3.0).** You can make planning sheets and draw on them with general drawing tools. **Placing APP-6 symbols, project files and export are not built yet** (see the [roadmap](#roadmap)). Until project files arrive in Phase 7, projects exist only in the browser you made them in, so do not rely on the app for real work yet.
+> **Status: in development (version 0.3.0).** You can make planning sheets, draw on them, and find and place single APP-6(E) symbols. **Filling in a symbol's details (echelon, designation and so on), tactical graphics, project files and export are not built yet** (see the [roadmap](#roadmap)). Until project files arrive in Phase 7, projects exist only in the browser you made them in, so do not rely on the app for real work yet.
 
 Endstate is an independent tool. It is not affiliated with, or endorsed by, NATO.
 
-![A planning sheet with a sketch and its copy](docs/phase3/screenshots/03-duplicated-sketch.png)
+![A planning sheet with a sketch of friendly and hostile units](docs/phase4/screenshots/02-sheet.png)
 
 ## What works now
 
@@ -16,11 +19,15 @@ Endstate is an independent tool. It is not affiliated with, or endorsed by, NATO
 - **Planning sheet:** blocks with editable text, renamable labels and movable dividers.
 - **Sketches:** any number per project, in frames you can move and resize, or across the whole page. Draw on them directly on the sheet or opened full-size, and duplicate them.
 - **Drawing:** freehand, lines, arrows, polylines, rectangles, circles, ellipses, polygons, filled areas and text, with colours, line styles and transparency. Select, move, resize, duplicate and delete one or many objects.
+- **APP-6(E) symbols:** place land units, equipment, installations, individuals, activities and single control points by clicking or dragging. Move, resize and duplicate them; rotate only the few that the standard lets rotate.
+- **Symbol library:** browse the standard's own categories, or search by name, code or NATO abbreviation ("APC", "CIMIC", "MSR"). A card shows each symbol's official name, code, category and possible modifiers, and whether its drawing has been checked.
 - **Layers and folders:** up to 10 layers per sketch; show, hide, lock, reorder, set transparency and tag with a colour.
 - **Undo and redo** for every change.
 - **Offline:** installs as an app and runs without a network connection.
 
-The timeline, tasks and symbol panels are visible, and each says which phase will build it.
+![Searching the symbol library for an abbreviation](docs/phase4/screenshots/01-library.png)
+
+The timeline, phases and tasks panels are visible, and each says which phase will build it.
 
 ## What it will do when finished
 
@@ -46,9 +53,9 @@ Two open-source libraries draw the symbols (the second from Phase 5):
 - [milsymbol](https://github.com/spatialillusions/milsymbol) for single symbols
 - [mil-sym-ts](https://github.com/missioncommand/mil-sym-ts) for lines and areas
 
-The list of valid codes and official names (`data/app6e-v1/codelist.json`) comes from the standard itself, not from those libraries. Codes the libraries can't draw correctly will appear as a clearly marked placeholder, never as a wrong symbol.
+The list of valid codes and official names (`data/app6e-v1/codelist.json`) comes from the standard itself, not from those libraries. Our drawings are being compared with the pictures in the standard. Where a library differs, the drawing is corrected or replaced by our own; codes without a correct drawing appear as a clearly marked placeholder, never as a wrong symbol. **Not every drawing has been checked yet**, and the app says so for each symbol.
 
-Symbol codes and names: NATO APP-6 Edition E Version 1, NATO Standardization Office, reproduced with acknowledgement of NATO. The standard itself is not included in this repository.
+Symbol codes and names: NATO APP-6 Edition E Version 1. Abbreviations in the search: AAP-15(2013), NATO Glossary of Abbreviations. Both are published by NATO and reproduced with acknowledgement of NATO. The documents themselves are not included in this repository.
 
 ## Developing
 
@@ -77,9 +84,10 @@ npm run package       # builds out/endstate-<version>.zip (app/ + start.cmd)
 | `src/` | The app, one folder per module, each with a README |
 | `e2e/`, `launcher/`, `scripts/` | End-to-end tests, the zip launcher, build helpers |
 | `docs/phase2/`, `docs/phase3/` | Plans and screenshots of those phases |
-| `docs/phase4/` | Plan, and which APP-6(E) rules the app enforces (`validation-rules.md`) |
+| `docs/phase4/` | Plan, screenshots, and which APP-6(E) rules the app enforces (`validation-rules.md`) |
 | `docs/phase1/` | Data model, planning-sheet template, wireframes (`wireframes/index.html`), symbol coverage |
-| `data/app6e-v1/` | Generated APP-6(E) Ver 1 code list and name review |
+| `data/app6e-v1/` | Generated APP-6(E) Ver 1 code list, reviews of names and drawings, corrected and own drawings |
+| `data/aap15/`, `tools/aap15/` | NATO abbreviations for the symbol search, and the page to review them (`npm run abbreviations`) |
 | `tools/app6_compare/` | Review of our symbol drawings against the standard's pictures, on your own computer (`npm run compare`) |
 | `spikes/` | Phase 0 feasibility tests (symbols, PDF export, offline, performance) |
 | `tools/` | Scripts that extract the code tables from the standard and generate the code list |

@@ -3,9 +3,12 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { loadCodeList, type CodeList } from './codelist';
 import { createSymbolEngine, type SymbolEngine } from './engine';
+import type { Abbreviation } from './search';
 
 export type EngineState =
-  { status: 'loading' } | { status: 'failed' } | { status: 'ready'; engine: SymbolEngine; list: CodeList };
+  | { status: 'loading' }
+  | { status: 'failed' }
+  | { status: 'ready'; engine: SymbolEngine; list: CodeList; abbreviations: readonly Abbreviation[] };
 
 let state: EngineState = { status: 'loading' };
 let loading: Promise<void> | undefined;
@@ -18,9 +21,18 @@ const setState = (next: EngineState) => {
 
 /** Starts loading, or does nothing when it is loaded or on its way. A failed load can be retried. */
 export function loadSymbolEngine(): Promise<void> {
-  loading ??= Promise.all([loadCodeList(), import('./milsymbolRenderer')]).then(
-    ([list, { milsymbolRenderer, ownRenderer }]) =>
-      setState({ status: 'ready', list, engine: createSymbolEngine(list, [milsymbolRenderer, ownRenderer]) }),
+  loading ??= Promise.all([
+    loadCodeList(),
+    import('./milsymbolRenderer'),
+    import('../../data/aap15/search.json'),
+  ]).then(
+    ([list, { milsymbolRenderer, ownRenderer }, { default: abbreviations }]) =>
+      setState({
+        status: 'ready',
+        list,
+        abbreviations,
+        engine: createSymbolEngine(list, [milsymbolRenderer, ownRenderer]),
+      }),
     (e: unknown) => {
       console.error('The symbol engine did not load:', e);
       loading = undefined;
