@@ -330,6 +330,7 @@ Read this file first in every session.
 ### Noted for later (owner)
 
 - 2026-12-16: the name of an assembly area (field T, decision 53) should stand BELOW the "AA" / "TAA" text. Shelved by the owner; not built yet.
+- 2026-12-16: composition of control measures (8.1.3, p. 392, Figure 8-1): a unit symbol with its amplifiers inside an attack arrow or feint, and text amplifiers inside an area. Text amplifiers are stage 5.4. A symbol can be put on an arrow by hand today, but does not move with it; "attach a symbol to a graphic" is NOT in any plan. Proposed: a small stage after 5.4. Owner to decide.
 
 ### Still open (ask the owner)
 
