@@ -256,7 +256,8 @@ Read this file first in every session.
     - Verdicts are in `drawing-review.json` under `graphics`, with a hash of the example drawing. A changed drawing makes `graphicReview.test.ts` fail: judge it again, do not edit the hash.
     - Circle tasks, Turn, Pursue, bridges, the 2706xx bypasses and the traffic arrows are ours now (`graphicShapes.ts`).
     - Tests and the compare tool draw waiting graphics through `withWaitingDrawings()`; the app does not.
-    - **Ask the owner:** names on upright boundaries are level in the standard, left and right of the line; ours turn with the line.
+    - **To build first in the next session: decision 56** (level names on upright boundaries). It changes the drawing of 25:110100, so a verdict given before that must be judged again. Afterwards update its remark in `graphic-review.json` and "Left as it is" in `graphics-rules.md`.
+    - The owner is judging the review page (since 2026-12-17). `drawing-review.json` may hold uncommitted verdicts: never overwrite or restore it. When the owner is done: `npm run codelist`, tests, commit.
     - In Git Bash `python3` hangs too.
   - **Footer DONE (2026-12-16, owner's request):** version, "Made in NL", Dutch and Ukrainian flag (`src/shell/Footer.tsx`).
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
@@ -360,6 +361,7 @@ Read this file first in every session.
 53. **Names and the tactical assembly area (owner, 2026-12-16):** a selected line or area whose template has field T gets a "Name" field. An assembly area (25:150200) has a switch "Tactical assembly area (TAA)" that writes "TAA" instead of "AA". APP-6(E) Ver 1 has no TAA symbol: the code stays 150200, the template's text differs by the owner's choice (stored as `tactical`, off by default). Name it in the Phase 5 report and keep it in the rules document.
 54. **Brand v2 (owner, 2026-12-16; amends decision 38):** new logo, cool blue-gray colours, tagline and footer line, from `docs/Endstate brief for Claude Code v2.md`. Differences from the brief, keeping earlier decisions: dark only; About keeps its fuller texts; icon links stay relative. The editor's selection marks on the paper are blue (`#1f7a96`) instead of green. Section 8 has the rules. Older reports and screenshots show the v1 look.
 55. **Help of the drawing tools in a hover card (owner, 2026-12-17):** how a tool works is shown in a card while the pointer rests on its button (or on keyboard focus), not in the side panel. Refusals and "what the next click does" stay in the panel. It does not work by touch.
+56. **Names on upright boundaries (owner, 2026-12-17):** level, left and right of the line with the echelon between them, as the standard prints them (25:110100, p. 399). Not built yet. On flatter lines the names stay along the line; the standard gives no angle for the change, so choose one and write it in `docs/phase5/graphics-rules.md`.
 
 ### Noted for later (owner)
 
