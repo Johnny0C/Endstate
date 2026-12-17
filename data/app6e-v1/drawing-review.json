@@ -965,8 +965,8 @@
    "drawing": "a0b076c221e8"
   },
   "25:151000": {
-   "verdict": "different",
-   "drawing": "c54aa93b9a00"
+   "verdict": "same",
+   "drawing": "ff9961cd0120"
   },
   "25:151100": {
    "verdict": "same",
@@ -1058,7 +1058,7 @@
   },
   "25:270503": {
    "verdict": "same",
-   "drawing": "d001d4a5ac09"
+   "drawing": "88176f099840"
   },
   "25:270504": {
    "verdict": "same",
@@ -1086,7 +1086,7 @@
   },
   "25:271204": {
    "verdict": "same",
-   "drawing": "23b4f2d20677"
+   "drawing": "58d14adba2a5"
   },
   "25:271300": {
    "verdict": "same",
@@ -1094,11 +1094,11 @@
   },
   "25:271600": {
    "verdict": "same",
-   "drawing": "14ea1cc408bb"
+   "drawing": "facfb0f3e781"
   },
   "25:280100": {
    "verdict": "same",
-   "drawing": "56883c4dfecf"
+   "drawing": "729037a6eee0"
   },
   "25:290100": {
    "verdict": "same",

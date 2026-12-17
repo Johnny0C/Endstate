@@ -260,7 +260,9 @@ Read this file first in every session.
     - In Git Bash `python3` hangs too.
   - **5.6 DONE (2026-12-17).** Decision 56 is built. All 302 lines and areas have a drawing and were compared with the standard. 4 new drawings (141200, 142000, 152300, 291000) were approved by the owner the same day. The owner's 94 verdicts on the 5.5 groups are applied: 86 same, 7 different, 1 unsure. 602 unit tests, 25 code list tests and 252/252 e2e checks pass. **Next: 5.7**, the last stage.
   - Stage 5.6 notes:
-    - **Waiting for the owner:** 151000, 270503, 271204, 271600 and 280100 were drawn again after the owner's verdicts and are placeholders until approved (`npm run compare`, then `npm run codelist`). 270501 (Block) is correct (owner, 2026-12-17), but still marked "different": the owner marks it "same" on the page. 110100 and the other common ones of 5.6 can be judged too. Unsure: 270300, teeth too close together.
+    - The owner's verdicts are applied (2026-12-17): 95 same. 151000, 270503, 271204, 271600 and 280100 were drawn again and approved. One placeholder is left among the lines and areas: 270501 (Block). The owner said it is correct, but it is still marked "different" on the review page, and only the owner changes verdicts.
+    - **Open for the owner (`npm run compare`, then `npm run codelist`):** mark 270501 "same"; judge 110100 with its level names, and the 21 other common ones of 5.6. Unsure: 270300, teeth too close together. These do not block 5.7.
+    - 5.7 starts with `docs/phase5/plan.md`, section 5.7: performance, `PHASE5_REPORT.md`, the About lists (decision 44: number of checked lines and areas), READMEs, screenshots, zip, version 0.5.0.
     - `redrawn` in `graphic-review.json` names the version that a verdict was about, when the drawing was changed afterwards: that verdict no longer counts (110100 now). The five above are there too, and in `corrected`.
     - In `withGraphicVerdict`, codes in `corrected` are drawn by us also where the library has nothing.
     - The three codes without a picture (190100, 190200, 218400) are drawn on the page in the PDF; `extract_icons.py` now cuts them out too.
