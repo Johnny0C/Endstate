@@ -2,7 +2,7 @@
 // points, in the standard's colours, with the texts of its template.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Sidc } from '../model/schema';
-import { loadCodeList } from './codelist';
+import { loadCodeList, type CodeList } from './codelist';
 import {
   createGraphicEngine,
   type GraphicDrawing,
@@ -12,6 +12,7 @@ import {
 import { cutOut, hatch, labelPoint, pt, rounded, type Pt } from './graphicGeometry';
 import { filledIn } from './graphicLabels';
 import { loadGraphicLibrary } from './graphicLibrary';
+import type { GraphicLibrary } from './graphicRenderer';
 import { withWaitingDrawings } from './graphicReview';
 import { samplePoints } from './graphicSamples';
 import { canBeSmooth, graphicFieldIds, graphicOf, graphicsData, pointRole, pointRule, type PointRole } from './graphics';
@@ -20,10 +21,9 @@ import { plainSidc } from './sidc';
 import type { SvgPart } from './svgParts';
 
 const codes = Object.keys(graphicsData.graphics);
-/** No drawing of our own yet (decision 12; plan 5, stage 5.6). */
-const PLACEHOLDERS = ['141200', '142000', '152300', '291000'];
-const drawnCodes = codes.filter((c) => !PLACEHOLDERS.includes(c));
 
+let list: CodeList;
+let library: GraphicLibrary;
 let engine: GraphicEngine;
 const fetched = vi.fn(() => Promise.reject(new Error('no network')));
 beforeAll(async () => {
@@ -32,7 +32,9 @@ beforeAll(async () => {
   const context = { measureText: (text: string) => ({ width: text.length * 8 }) };
   vi.stubGlobal('document', { createElement: () => ({ getContext: () => context }) });
   // With the drawings that wait for the owner's approval.
-  engine = createGraphicEngine(withWaitingDrawings(await loadCodeList()), await loadGraphicLibrary());
+  list = withWaitingDrawings(await loadCodeList());
+  library = await loadGraphicLibrary();
+  engine = createGraphicEngine(list, library);
 }, 60_000);
 afterAll(() => {
   vi.unstubAllGlobals();
@@ -103,14 +105,14 @@ const toLine = (p: Pt, line: Pt[]) =>
   );
 
 describe('every line and area', () => {
-  it('is drawn, or is one of the known placeholders, without network', () => {
+  it('is drawn, without network', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     for (const status of ['0', '1'])
       for (const modifiers of [false, true]) {
         const missing = codes.filter(
           (c) => engine.drawing(graphic(c, modifiers ? filled(c) : {}, { status })).state !== 'drawn',
         );
-        expect(missing).toEqual(PLACEHOLDERS);
+        expect(missing).toEqual([]);
       }
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
@@ -128,7 +130,7 @@ describe('every line and area', () => {
     // Marks without a line (wire, pylons, waves), and texts that stand on the outline.
     const interrupted = new Set(['140100', '282003', '290301', '240501', '240503', '242400', '242500']);
     const misses: string[] = [];
-    for (const code of drawnCodes) {
+    for (const code of codes) {
       const rule = pointRule(code)!;
       // Coordinates that no rounding can hide behind.
       const points = samplePoints(code).map((p, i) => pt(p.x + 0.137 * (i + 1), p.y - 0.211 * (i + 2)));
@@ -146,7 +148,7 @@ describe('every line and area', () => {
   });
 
   it('lies within the box it reports', () => {
-    for (const code of drawnCodes) {
+    for (const code of codes) {
       const d = draw(code, filled(code));
       const k = 0.3;
       for (const p of linesOf(d).flat()) {
@@ -159,13 +161,13 @@ describe('every line and area', () => {
   });
 
   it('is dashed when planned', () => {
-    const solid = drawnCodes.filter(
+    const solid = codes.filter(
       (c) => !flat(draw(c, {}, { status: '1' }).parts).some((p) => p.attrs.strokeDasharray),
     );
     expect(solid).toEqual([]);
     expect(flat(draw('140300').parts).some((p) => p.attrs.strokeDasharray)).toBe(false);
     // In the template too (8.1.5: "certain control measures ... are drawn in the present status with dashed lines").
-    for (const code of drawnCodes.filter((c) => graphicOf(c)?.dashed))
+    for (const code of codes.filter((c) => graphicOf(c)?.dashed))
       expect(
         flat(draw(code).parts).some((p) => p.attrs.strokeDasharray),
         code,
@@ -174,7 +176,7 @@ describe('every line and area', () => {
 
   it('never has a text upside down', () => {
     const turn = (points: Pt[]) => points.map((p) => pt(100 - p.x, 70 - p.y));
-    for (const code of drawnCodes)
+    for (const code of codes)
       for (const points of [samplePoints(code), turn(samplePoints(code))])
         for (const part of draw(code, filled(code), {}, points).parts) {
           const angle = Number(/rotate\((-?[\d.]+)\)/.exec(part.attrs.transform ?? '')?.[1] ?? 0);
@@ -270,7 +272,18 @@ describe('the engine', () => {
       'symbol.placeholder.unknown',
       true,
     ]);
-    expect(reason(graphic('291000'))).toEqual(['symbol.placeholder.entity', false]);
+    // A drawing that waits for approval.
+    const waiting = createGraphicEngine(
+      {
+        ...list,
+        entity: (set, code) => ({
+          ...list.entity(set, code)!,
+          render: { engine: 'placeholder', reason: 'own-drawing-waiting' },
+        }),
+      },
+      library,
+    ).drawing(graphic('291000'));
+    expect(waiting).toMatchObject({ state: 'placeholder', reason: 'symbol.placeholder.entity', issues: [] });
     // "Dismounted": the library has no picture of it.
     expect(reason(graphic('151100', {}, { sector1: '51' }))).toEqual(['symbol.placeholder.modifier', false]);
   });
@@ -364,7 +377,7 @@ describe('names, and the tactical assembly area (decision 53)', () => {
 });
 
 describe('smooth lines and areas (decisions 48 and 51)', () => {
-  const smoothCodes = drawnCodes.filter(canBeSmooth);
+  const smoothCodes = codes.filter(canBeSmooth);
   const smooth = (code: string, points?: Pt[], modifiers = {}) => {
     const d = engine.drawing({ ...graphic(code, modifiers, {}, points), smooth: true });
     if (d.state !== 'drawn') throw new Error(code);
@@ -375,9 +388,9 @@ describe('smooth lines and areas (decisions 48 and 51)', () => {
 
   it('is offered where the shape is free, and changes nothing elsewhere', () => {
     expect(smoothCodes.length).toBeGreaterThan(150);
-    for (const code of ['140300', '150200', '151403', '290202', '342900']) expect(canBeSmooth(code)).toBe(true);
-    // Fixed shapes, the wire between pylons, and what is not drawn yet.
-    for (const code of ['240804', '152000', '170100', '282003', '152300']) expect(canBeSmooth(code)).toBe(false);
+    for (const code of ['140300', '150200', '151403', '290202', '342900', '152300']) expect(canBeSmooth(code)).toBe(true);
+    // Fixed shapes, and the wire between pylons.
+    for (const code of ['240804', '152000', '170100', '282003']) expect(canBeSmooth(code)).toBe(false);
     expect(linesOf(smooth('240804'))).toEqual(linesOf(draw('240804')));
   });
 

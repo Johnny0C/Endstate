@@ -160,7 +160,11 @@ test('lines and areas: a corrected drawing waits for approval, a different one i
   assert.deepEqual(withGraphicVerdict(drawn, 'same', true), { engine: 'mil-sym-ts', checked: true });
   for (const corrected of [true, false])
     assert.deepEqual(withGraphicVerdict(drawn, 'different', corrected), { engine: 'placeholder', reason: 'drawing-differs' });
-  for (const engine of ['milsymbol', 'placeholder']) assert.deepEqual(withGraphicVerdict({ engine }, 'same', true), { engine });
+  for (const engine of ['milsymbol', 'placeholder']) assert.deepEqual(withGraphicVerdict({ engine }, 'same', false), { engine });
+  // A line that the library does not have, drawn by us.
+  const none = { engine: 'placeholder', reason: 'no-line-renderer' };
+  assert.deepEqual(withGraphicVerdict(none, undefined, true), { engine: 'placeholder', reason: 'own-drawing-waiting' });
+  assert.deepEqual(withGraphicVerdict(none, 'same', true), { engine: 'mil-sym-ts', checked: true });
   const review = { codes: {}, graphics: { a: { verdict: 'same', drawing: 'x1' } } };
   assert.deepEqual(verdictsFor(review, [{ key: 'a', graphic: 'x1' }]), { a: 'same' });
   assert.deepEqual(verdictsFor(review, [{ key: 'a', graphic: 'x2' }]), {});
@@ -169,12 +173,12 @@ test('lines and areas: a corrected drawing waits for approval, a different one i
 test('the committed code list follows the committed verdicts', () => {
   const { drawings } = JSON.parse(read('data/app6e-v1/own-drawings.json'));
   const { codes, own = {}, graphics = {} } = JSON.parse(read('data/app6e-v1/drawing-review.json'));
-  const { corrected } = JSON.parse(read('data/app6e-v1/graphic-review.json'));
+  const { corrected, redrawn } = JSON.parse(read('data/app6e-v1/graphic-review.json'));
   for (const e of entities) {
     if (e.geometry && e.geometry.kind !== 'point') {
-      // Lines and areas without any drawing stay as they are.
-      if (['no-line-renderer', 'not-in-mil-sym-ts', 'name-differs'].includes(e.render.reason)) continue;
-      const given = graphics[`${e.ss}:${e.code}`]?.verdict;
+      const last = graphics[`${e.ss}:${e.code}`];
+      // A verdict on the version before a change does not count.
+      const given = last?.drawing === redrawn[e.code] ? undefined : last?.verdict;
       assert.deepEqual(e.render, withGraphicVerdict({ engine: 'mil-sym-ts' }, given, !!corrected[e.code]), e.code);
       continue;
     }

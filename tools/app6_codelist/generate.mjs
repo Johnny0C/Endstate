@@ -153,8 +153,11 @@ function entityRow(ss, r) {
     review: drawingReview.own?.[key],
   });
   const corrected = ss === '25' && !!graphicReview.corrected[r.code];
-  out.render = withGraphicVerdict(judged, drawingReview.graphics?.[key]?.verdict, corrected);
-  if (reason && (reason === 'name-differs' || reason === 'not-in-mil-sym-ts')) out.render.libraryName = mstName ?? null;
+  // A verdict on a drawing that was changed since no longer counts.
+  const given = drawingReview.graphics?.[key];
+  const stale = given && given.drawing === graphicReview.redrawn[r.code];
+  out.render = withGraphicVerdict(judged, stale ? undefined : given?.verdict, corrected);
+  if (!corrected && reason && (reason === 'name-differs' || reason === 'not-in-mil-sym-ts')) out.render.libraryName = mstName ?? null;
   return out;
 }
 

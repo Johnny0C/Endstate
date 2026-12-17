@@ -94,7 +94,7 @@ export function filledIn(template: string, modifiers: Readonly<Record<string, st
 }
 
 /** Printed bold in the templates. */
-const BOLD: ReadonlySet<string> = new Set(['FREE', 'LAA', 'DHA', 'CATK']);
+const BOLD: ReadonlySet<string> = new Set(['FREE', 'LAA', 'DHA', 'CATK', 'N']);
 /** Green obstacles whose examples have the user's texts in black. */
 const BLACK_TEXTS: ReadonlySet<string> = new Set(['270300', '270400', '290100']);
 
@@ -124,7 +124,7 @@ function rowsOf(label: GraphicLabel, s: LabelSource): Row[] {
       if (text)
         rows.push({
           text,
-          ...(BOLD.has(template) ? { bold: true } : {}),
+          ...(BOLD.has(template) || (s.entity === '152300' && template === 'AA {T}') ? { bold: true } : {}),
           ...(BLACK_TEXTS.has(s.entity) && template.includes('{') ? { color: '#000000' } : {}),
         });
     }
@@ -141,6 +141,16 @@ export function upright(dir: Pt): number {
   if (a > Math.PI / 2 - 1e-6) return a - Math.PI;
   return a < -Math.PI / 2 - 1e-6 ? a + Math.PI : a;
 }
+
+/**
+ * From this angle with the level on, the names of a boundary stand level, left and right of the line with the
+ * echelon between them (decision 56). The standard shows it on upright lines, but gives no angle.
+ */
+const STEEP = (60 * Math.PI) / 180;
+const isSteep = (dir: Pt) => Math.abs(upright(dir)) >= STEEP - 1e-9;
+
+/** Areas with a list of lines, which the standard writes from one left edge. */
+const hasList = (entity: string) => /^(1709|171|1720|2401)/.test(entity);
 
 const tidy = (n: number) => String(Math.round(n * 1000) / 1000);
 
@@ -311,9 +321,12 @@ export function placeLabels(s: LabelSource): PlacedLabel[] {
   const pieces = (width: number): [Pt, Pt][] => {
     if (!graphic?.segments && rule !== 'corridor' && entity !== '290101') return [];
     const all = route.slice(1).map((q, i): [Pt, Pt] => [route[i] as Pt, q]);
-    const fit = all.filter(([q, r]) => distance(q, r) >= width + SIZE);
+    const fit = all.filter(([q, r]) => distance(q, r) >= roomFor(width, direction(q, r)));
     return fit.length ? fit : [longest(route)];
   };
+  /** How long a piece has to be for a text of this width. */
+  const roomFor = (width: number, dir: Pt) =>
+    entity === '110100' && isSteep(dir) ? 2 * SIZE : width + SIZE;
   const route: Line = rule === 'corridor' ? p.slice(0, -1) : p;
 
   /** The line that a text "on the middle" interrupts, and how far along it. */
@@ -379,7 +392,9 @@ export function placeLabels(s: LabelSource): PlacedLabel[] {
       return placeAt(whole, Math.min(1, (SIZE * 1.2 + width / 2) / (lengthOf(whole) || 1)), false);
     }
     if (graphic?.segments || entity === '290101') {
-      const fit = legs.filter((l) => distance(l[0] as Pt, l.at(-1) as Pt) >= width + SIZE);
+      const fit = legs.filter(
+        (l) => distance(l[0] as Pt, l.at(-1) as Pt) >= roomFor(width, along(l, 0.5).dir),
+      );
       return (fit.length ? fit : [longestOf(legs)]).forEach((l, i) => placeAt(l, 0.5, i > 0));
     }
     // The piece that is halfway.
@@ -405,7 +420,8 @@ export function placeLabels(s: LabelSource): PlacedLabel[] {
     switch (label.at) {
       case 'middleOn':
         inMiddle(rows, (at, dir) => {
-          const angle = upright(dir);
+          const level = rule === 'bearing' || (entity === '110100' && isSteep(dir));
+          const angle = level ? 0 : upright(dir);
           if (isEchelon) putEchelon(at, angle);
           else if (entity === '290101') put(rows, at, angle, true);
           else put(rows, at, angle, rule !== 'corridor');
@@ -414,6 +430,11 @@ export function placeLabels(s: LabelSource): PlacedLabel[] {
       case 'middleAbove':
       case 'middleBelow':
         inMiddle(rows, (at, dir, repeat) => {
+          if (entity === '110100' && isSteep(dir)) {
+            // What is above a flat line is on the left of an upright one that reads upward.
+            beside(rows, at, pt(label.at === 'middleAbove' ? -1 : 1, 0), 0, undefined, repeat);
+            return;
+          }
           const angle = upright(dir);
           const away = label.at === 'middleAbove' ? up(angle) : down(angle);
           const [first, ...rest] = rows;
@@ -454,12 +475,19 @@ export function placeLabels(s: LabelSource): PlacedLabel[] {
         break;
       }
       case 'endBelow': {
-        const end = lineEnds()[1];
-        if (end) beside(rows, plus(end.p, end.out, -SIZE), down(upright(end.out)), 0);
+        // Level, beside the last part of a bearing line; under it when the line is nearly flat.
+        const { p: at, dir } = along(p, 0.77);
+        const under = down(upright(dir));
+        beside(rows, at, Math.abs(under.x) > 0.5 ? pt(Math.sign(under.x), 0) : pt(0, 1), 0);
         break;
       }
       case 'endsOn':
-        if (isEnemy) for (const end of lineEnds()) enemy(plus(end.p, end.out, -SIZE * 2), upright(end.out));
+        if (isEnemy)
+          for (const end of lineEnds())
+            enemy(
+              plus(end.p, end.out, -SIZE * 2),
+              entity === '110100' && isSteep(end.out) ? 0 : upright(end.out),
+            );
         break;
       case 'startAbove':
       case 'startBelow': {
@@ -494,7 +522,7 @@ export function placeLabels(s: LabelSource): PlacedLabel[] {
           break;
         }
         const angle = rule === 'gap' || rule === 'lane' ? upright(direction(a, b)) : 0;
-        put(rows, centre(), angle, false);
+        put(rows, centre(), angle, false, hasList(entity) ? 'start' : undefined);
         break;
       }
       case 'centreRight':
@@ -591,6 +619,16 @@ export function placeLabels(s: LabelSource): PlacedLabel[] {
         write(rows, longestOf(free), 0.5);
         break;
       }
+      case 'outside': {
+        // Information on an avenue of approach: level, above its rear part.
+        const back = p.at(-1) as Pt;
+        const half = Math.abs(dot(minus(back, a), right(direction(a, b))));
+        const leg = curved?.at(-1) ?? p.slice(-3, -1);
+        const { p: at, dir } = along(leg, 0.5);
+        const away = up(upright(dir));
+        beside(rows, plus(at, away, half * 0.5), away, 0);
+        break;
+      }
       case 'rearInside':
       case 'frontInside': {
         const dir = direction(b, a);
@@ -631,12 +669,41 @@ export function placeLabels(s: LabelSource): PlacedLabel[] {
       case 'sectorTop2':
       case 'sectorTop3':
       case 'sectorTop4': {
-        const band = bandsOf(p)[Number(label.at.slice(-1)) - 1];
-        // In the middle of its part; the first part is a wedge, which is wider near its edge.
-        if (band) {
-          const radius = band.inner ? (band.inner + band.outer) / 2 : band.outer * 0.7;
-          put(rows, polar(a, radius, band.from + band.sweep / 2), 0, true);
+        const n = Number(label.at.slice(-1));
+        const band = bandsOf(p)[n - 1];
+        if (!band) break;
+        // The first part is a wedge, which is wider near its edge.
+        const radius = band.inner ? (band.inner + band.outer) / 2 : band.outer * 0.7;
+        const dir = direction(a, b);
+        if (n > 2) {
+          // Level, on the right of the arrow.
+          const side = right(dir);
+          const reach = (Math.abs(side.x) * width + Math.abs(side.y) * rows.length * LEADING) / 2;
+          put(rows, plus(plus(a, dir, radius), side, reach + 2 * AIR), 0, true);
+        } else {
+          // Along the arc, between the left edge and the arrow.
+          const left = polar(pt(0, 0), 1, band.from);
+          const open = Math.atan2(left.x * dir.y - left.y * dir.x, dot(left, dir));
+          const at = band.from + (open > 0 ? open : band.sweep) / 2;
+          put(rows, polar(a, radius, at), upright(right(polar(pt(0, 0), 1, at))), true);
         }
+        break;
+      }
+      case 'sectorLeft1':
+      case 'sectorLeft2':
+      case 'sectorLeft3':
+      case 'sectorLeft4':
+      case 'sectorRight1':
+      case 'sectorRight2':
+      case 'sectorRight3':
+      case 'sectorRight4': {
+        // The azimuth, outside the edge of its part.
+        const band = bandsOf(p)[Number(label.at.slice(-1)) - 1];
+        if (!band) break;
+        const isLeft = label.at.startsWith('sectorLeft');
+        const edge = isLeft ? band.from : band.from + band.sweep;
+        const outward = plus(pt(0, 0), right(polar(pt(0, 0), 1, edge)), isLeft ? -1 : 1);
+        beside(rows, polar(a, (band.inner + band.outer) / 2, edge), outward, 0);
         break;
       }
       // Only the place of a unit symbol: the user puts one there.

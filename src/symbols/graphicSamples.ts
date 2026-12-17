@@ -166,10 +166,14 @@ const SAMPLES: Readonly<Record<string, readonly (readonly number[])[]>> = {
   rangeSectors: [
     [50, 68],
     [50, 2],
-    [41, 50],
-    [59, 50],
-    [30, 30],
-    [70, 30],
+    [35, 56],
+    [59, 51],
+    [24, 47],
+    [66, 38],
+    [27, 29],
+    [71, 28],
+    [21, 19],
+    [80, 19],
   ],
   rectangle: [
     [10, 35],
@@ -233,6 +237,17 @@ const SAMPLES: Readonly<Record<string, readonly (readonly number[])[]>> = {
   ],
 };
 
+/** With a steep piece, where the names of a boundary stand level (decision 56). */
+const BOUNDARY = [
+  [29, 62],
+  [26, 8],
+  [75, 12],
+  [78, 62],
+];
+
 /** Example points of a graphic; empty for a code that is no line or area. */
 export const samplePoints = (entity: string): Pt[] =>
-  (SAMPLES[graphicOf(entity)?.rule ?? ''] ?? []).map(([x, y]) => ({ x: x as number, y: y as number }));
+  (entity === '110100' ? BOUNDARY : (SAMPLES[graphicOf(entity)?.rule ?? ''] ?? [])).map(([x, y]) => ({
+    x: x as number,
+    y: y as number,
+  }));

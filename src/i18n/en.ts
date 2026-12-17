@@ -645,7 +645,7 @@ export const en = {
     'Some values are stored but not drawn, such as "restricted target". The app says so when you use one.',
   'about.missing.heading': 'What the app cannot do yet',
   'about.missing.graphics':
-    'The drawings of lines and areas are not yet checked against the standard, and four of them cannot be drawn yet (planned for Phase 5).',
+    'A person has checked only part of the drawings of lines and areas against the standard. Those judged different, or not yet approved, show a grey "Symbol not available" box (planned for Phase 5).',
   'about.missing.planning': 'Timeline, phases and tasks (planned for Phase 6).',
   'about.missing.files': 'Saving a project as a file, or sharing it (planned for Phase 7).',
   'about.missing.export': 'Export to PDF or pictures (planned for Phase 8).',

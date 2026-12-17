@@ -156,7 +156,10 @@ describe('the rules', () => {
     expect(problems('140300', 2, { H: 'X' })).toEqual(['symbol.invalid.textField']);
     // X1 is a second altitude and follows X.
     expect(numberedField('X1')).toEqual({ base: 'X', n: 2 });
+    expect(numberedField('AN7')).toEqual({ base: 'AN', n: 8 });
     expect(numberedField('T1')).toBeUndefined();
+    expect(problems('242200', 4, { AN: '290 DGT', AN1: '030 DGT' })).toEqual([]);
+    expect(problems('242200', 4, { AN7: 'NORTH' })).toEqual(['symbol.invalid.textLength']);
     expect(problems('170900', 3, { X: '500FTAGL', X1: '3000FTAGL' })).toEqual([]);
     expect(problems('170900', 3, { X1: 'HIGH' })).toEqual(['symbol.invalid.textFormat']);
     // T1 on a line is not held to the 7 characters of a point.

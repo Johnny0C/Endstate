@@ -109,13 +109,10 @@ export const graphicFieldIds = (entity: string): string[] =>
 export const canBeTactical = (entity: string): boolean => entity === '150200';
 
 /**
- * Never smooth: an overhead wire (282003) runs straight from pylon to pylon, and the others are placeholders
- * until stage 5.6 draws them.
+ * Whether it can be drawn as a curve through its points: where the shape between them is free (decision 48).
+ * An overhead wire (282003) runs straight from pylon to pylon.
  */
-const NEVER_SMOOTH: ReadonlySet<string> = new Set(['282003', '141200', '142000', '152300']);
-
-/** Whether it can be drawn as a curve through its points: where the shape between them is free (decision 48). */
-export const canBeSmooth = (entity: string): boolean => !!pointRule(entity)?.free && !NEVER_SMOOTH.has(entity);
+export const canBeSmooth = (entity: string): boolean => !!pointRule(entity)?.free && entity !== '282003';
 
 /** The standard prints these arrows curved, so a new one starts smooth (decision 51). */
 const STARTS_SMOOTH: ReadonlySet<string> = new Set([
@@ -137,9 +134,9 @@ export const takesModifier = (entity: string, sector: 'sector1' | 'sector2'): bo
 
 /**
  * A field of a template that Table 1-5 does not list by itself, because it is a second or later value of
- * one that it does: X1 (the other altitude), AM1 (the next range).
+ * one that it does: X1 (the other altitude), AM1 (the next range), AN1 (the other side of a sector).
  */
 export function numberedField(id: string): { base: string; n: number } | undefined {
-  const m = /^(X|AM)([1-9])$/.exec(id);
+  const m = /^(X|AM|AN)([1-9])$/.exec(id);
   return m ? { base: m[1] as string, n: Number(m[2]) + 1 } : undefined;
 }

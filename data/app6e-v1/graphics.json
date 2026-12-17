@@ -210,7 +210,7 @@
   "241903": {"page":547,"rule":"circle","labels":[{"at":"centre","text":["ZOR","{T}"]},{"at":"outsideLeft","text":["{W} -","{W1}"]}]},
   "242000": {"page":548,"rule":"areaUpTo6","labels":[{"at":"centre","text":["TGMF"]}]},
   "242100": {"page":549,"rule":"rangeCircles","labels":[{"at":"ringBottom1","text":["MIN RG {AM}","ALT {X}"]},{"at":"ringBottom2","text":["MAX RG(1) {AM1}","ALT {X1}"]},{"at":"ringBottom3","text":["MAX RG(2) {AM2}","ALT {X2}"]}]},
-  "242200": {"page":550,"rule":"rangeSectors","labels":[{"at":"sectorTop1","text":["RG {AM}","ALT {X}"]},{"at":"sectorTop2","text":["RG {AM1}","ALT {X1}"]},{"at":"sectorTop3","text":["RG {AM2}","ALT {X2}"]},{"at":"sectorTop4","text":["RG {AM3}","ALT {X3}"]}]},
+  "242200": {"page":550,"rule":"rangeSectors","labels":[{"at":"sectorTop1","text":["RG {AM}","ALT {X}"]},{"at":"sectorTop2","text":["RG {AM1}","ALT {X1}"]},{"at":"sectorTop3","text":["RG {AM2}","ALT {X2}"]},{"at":"sectorTop4","text":["RG {AM3}","ALT {X3}"]},{"at":"sectorLeft1","text":["{AN}"]},{"at":"sectorRight1","text":["{AN1}"]},{"at":"sectorLeft2","text":["{AN2}"]},{"at":"sectorRight2","text":["{AN3}"]},{"at":"sectorLeft3","text":["{AN4}"]},{"at":"sectorRight3","text":["{AN5}"]},{"at":"sectorLeft4","text":["{AN6}"]},{"at":"sectorRight4","text":["{AN7}"]}]},
   "242301": {"page":551,"rule":"areaUpTo6","labels":[{"at":"centre","text":["BKB","{T}"]},{"at":"outsideLeft","text":["{W} - {W1}"]}]},
   "242302": {"page":551,"rule":"rectangle","labels":[{"at":"centre","text":["BKB","{T}"]},{"at":"outsideLeft","text":["{W} -","{W1}"]}]},
   "242303": {"page":552,"rule":"circle","labels":[{"at":"centre","text":["BKB","{T}"]},{"at":"outsideLeft","text":["{W} -","{W1}"]}]},

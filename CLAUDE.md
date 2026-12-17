@@ -250,15 +250,22 @@ Read this file first in every session.
     - Not offered when a symbol, or a line or area of the standard, is in the selection, nor for a single circle.
     - Several objects with a turned rectangle, ellipse or text among them resize in proportion only.
     - The handle moves to another side of the selection when it would fall off the page.
-  - **5.5 DONE (2026-12-17).** All 196 lines and areas of the groups 11, 12, 14, 15, 26 to 29, 31, 33 and 34 were compared with the standard. 14 were corrected (other shape, side or order) and **are placeholders until the owner approves them**: `npm run compare`, list "Corrected lines and areas", then `npm run codelist`. 31 others were changed in small parts and are in use. 593 unit tests, 25 code list tests and 252/252 e2e checks pass. **Next: the owner's verdicts (14 corrected, then 80 others), and 5.6.**
+  - **5.5 DONE (2026-12-17).** All 196 lines and areas of the groups 11, 12, 14, 15, 26 to 29, 31, 33 and 34 were compared with the standard. 14 were corrected (other shape, side or order) and **are placeholders until the owner approves them**: `npm run compare`, list "Corrected lines and areas", then `npm run codelist`. 31 others were changed in small parts and are in use. 593 unit tests, 25 code list tests and 252/252 e2e checks pass. 5.6 follows below.
   - Stage 5.5 notes:
     - Findings, one sentence per code: `data/app6e-v1/graphic-review.json`. Stage 5.6 adds its groups to `compared` there, and its codes to `corrected`, `notes` and `common`.
     - Verdicts are in `drawing-review.json` under `graphics`, with a hash of the example drawing. A changed drawing makes `graphicReview.test.ts` fail: judge it again, do not edit the hash.
     - Circle tasks, Turn, Pursue, bridges, the 2706xx bypasses and the traffic arrows are ours now (`graphicShapes.ts`).
     - Tests and the compare tool draw waiting graphics through `withWaitingDrawings()`; the app does not.
-    - **To build first in the next session: decision 56** (level names on upright boundaries). It changes the drawing of 25:110100, so a verdict given before that must be judged again. Afterwards update its remark in `graphic-review.json` and "Left as it is" in `graphics-rules.md`.
-    - The owner is judging the review page (since 2026-12-17). `drawing-review.json` may hold uncommitted verdicts: never overwrite or restore it. When the owner is done: `npm run codelist`, tests, commit.
+    - `drawing-review.json` may hold uncommitted verdicts of the owner: never overwrite or restore it.
     - In Git Bash `python3` hangs too.
+  - **5.6 DONE (2026-12-17).** Decision 56 is built. All 302 lines and areas have a drawing and were compared with the standard. 4 new drawings (141200, 142000, 152300, 291000) **wait for the owner's approval**. The owner's 94 verdicts on the 5.5 groups are applied: 86 same, 7 different, 1 unsure. 600 unit tests, 25 code list tests and 252/252 e2e checks pass. **Next: 5.7**, the last stage.
+  - Stage 5.6 notes:
+    - **To do in 5.7, the owner's "different" ones** (now placeholders), with what Claude thinks is wrong (the owner gave no reasons): 151000 battlements too many and too small; 270503 jag too small for the arrow; 271204 lanes too wide and the wrong angle; 271600 zigzag too fine; 280100 tooth too small. 270501 (Block) looks the same as the standard: ask the owner what differs. Unsure: 270300, teeth too close together.
+    - `redrawn` in `graphic-review.json` names the version that a verdict was about, when the drawing was changed afterwards: that verdict no longer counts (110100 now). Use it for the ones above too, and put them in `corrected`.
+    - In `withGraphicVerdict`, codes in `corrected` are drawn by us also where the library has nothing.
+    - 152300 starts straight, because decision 51 does not name it, though the standard prints it curved. Ask the owner.
+    - The three codes without a picture (190100, 190200, 218400) are drawn on the page in the PDF; `extract_icons.py` now cuts them out too.
+    - e2e uses 151100 with modifier 51 ("Dismounted") as the line or area without a drawing.
   - **Footer DONE (2026-12-16, owner's request):** version, "Made in NL", Dutch and Ukrainian flag (`src/shell/Footer.tsx`).
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.
@@ -361,7 +368,7 @@ Read this file first in every session.
 53. **Names and the tactical assembly area (owner, 2026-12-16):** a selected line or area whose template has field T gets a "Name" field. An assembly area (25:150200) has a switch "Tactical assembly area (TAA)" that writes "TAA" instead of "AA". APP-6(E) Ver 1 has no TAA symbol: the code stays 150200, the template's text differs by the owner's choice (stored as `tactical`, off by default). Name it in the Phase 5 report and keep it in the rules document.
 54. **Brand v2 (owner, 2026-12-16; amends decision 38):** new logo, cool blue-gray colours, tagline and footer line, from `docs/Endstate brief for Claude Code v2.md`. Differences from the brief, keeping earlier decisions: dark only; About keeps its fuller texts; icon links stay relative. The editor's selection marks on the paper are blue (`#1f7a96`) instead of green. Section 8 has the rules. Older reports and screenshots show the v1 look.
 55. **Help of the drawing tools in a hover card (owner, 2026-12-17):** how a tool works is shown in a card while the pointer rests on its button (or on keyboard focus), not in the side panel. Refusals and "what the next click does" stay in the panel. It does not work by touch.
-56. **Names on upright boundaries (owner, 2026-12-17):** level, left and right of the line with the echelon between them, as the standard prints them (25:110100, p. 399). Not built yet. On flatter lines the names stay along the line; the standard gives no angle for the change, so choose one and write it in `docs/phase5/graphics-rules.md`.
+56. **Names on upright boundaries (owner, 2026-12-17):** level, left and right of the line with the echelon between them, as the standard prints them (25:110100, p. 399). Built in 5.6. On flatter lines the names stay along the line; the standard gives no angle for the change, so Claude chose 60 degrees.
 
 ### Noted for later (owner)
 

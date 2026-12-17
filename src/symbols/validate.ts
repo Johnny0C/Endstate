@@ -171,7 +171,7 @@ export function allowedTextFields(list: CodeList, sidc: Sidc): TextField[] {
   );
 }
 
-/** A field of a line or area. X1 follows the rules of X, AM1 those of AM; the limit for points is left out. */
+/** A field of a line or area. X1 follows the rules of X, AM1 those of AM, and so on; the limit for points is left out. */
 function graphicField(list: CodeList, id: string): TextField | undefined {
   const numbered = numberedField(id);
   const found = list.textField(numbered?.base ?? id);

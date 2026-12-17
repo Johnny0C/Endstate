@@ -46,7 +46,7 @@ of 90°, p. 498), Chemical Event (281300) and Toxic Industrial Material (281301)
 
 - **Geometry** (point, line or area) is not in Annex A. It comes from the rendering libraries. Since stage 5.1
   every line and area was seen in its template in Chapter 8, and so was every control point except the 14 below.
-  25:142000 (line, p. 446) and 25:213800 (point, p. 486) were read from their templates. Both have no drawing yet.
+  25:142000 (line, p. 446) and 25:213800 (point, p. 486) were read from their templates. 142000 has a drawing of our own since stage 5.6; 213800 has none yet.
 - **Text fields of 14 point codes** are not known: they have no template, or it was not found ("notRead" in
   `point-fields.json`, without the two headings above: 212904 and headings and space debris). No fields are offered for them.
 - **P** (IFF/SIF/AIS), **Y** (location) and **AO** (engagement bar): only the length is checked.

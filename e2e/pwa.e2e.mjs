@@ -687,7 +687,7 @@ async function suite(kind, port) {
           // drawing, and a field that the template does not have.
           [sidc('25', '120200', { standardIdentity: '6', status: '1' }), [[10, 130], [50, 125], [60, 150], [15, 155]], { T: '<i>x</i>' }],
           [sidc('25', '290201', { standardIdentity: '6' }), [[70, 130], [120, 130]], {}],
-          [sidc('25', '291000'), [[70, 150], [100, 150]], {}],
+          [sidc('25', '151100', { sector1: '51' }), [[70, 145], [100, 145], [100, 160], [70, 160]], {}],
           [sidc('25', '140300'), [[110, 150], [140, 150]], { T: 'ALFA', H: 'NO' }],
         ].map(([code, points, modifiers]) => ({
           id: crypto.randomUUID(),
@@ -805,7 +805,7 @@ async function suite(kind, port) {
     );
     check(
       'lines and areas: a missing drawing is a placeholder, and a broken rule is marked',
-      graphicInfo.placeholder.includes('25 291000') &&
+      graphicInfo.placeholder.includes('25 151100') &&
         graphicInfo.placeholder.includes('Symbol not available') &&
         graphicInfo.marks === '0 0 0 0 1',
     );

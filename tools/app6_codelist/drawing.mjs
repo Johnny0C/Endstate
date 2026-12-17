@@ -21,14 +21,14 @@ export function withVerdict(render, verdict, own) {
 }
 
 /**
- * The same for a line or area (decision 47). `corrected`: the library drew it unlike the standard, and ours
- * waits for approval. That a verdict is about the drawing as it is now is checked by a test in the app
+ * The same for a line or area (decision 47). `corrected`: the library draws it unlike the standard or not at
+ * all, and ours waits for approval. (Ours count as engine "mil-sym-ts" too: the app decides which lines are whose.) That a verdict is about the drawing as it is now is checked by a test in the app
  * (src/symbols/graphicReview.test.ts), because only the app can make the drawing.
  */
 export function withGraphicVerdict(render, verdict, corrected) {
-  if (render.engine !== 'mil-sym-ts') return render;
+  if (render.engine !== 'mil-sym-ts' && !corrected) return render;
   if (verdict === 'different') return { engine: 'placeholder', reason: 'drawing-differs' };
-  if (verdict === 'same') return { ...render, checked: true };
+  if (verdict === 'same') return { engine: 'mil-sym-ts', checked: true };
   return corrected ? { engine: 'placeholder', reason: 'own-drawing-waiting' } : render;
 }
 

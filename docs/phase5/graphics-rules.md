@@ -7,7 +7,7 @@ The data is `data/app6e-v1/graphics.json`: for each code the page, the rule for 
 template with their places. It was read by hand from the draw rules and from the templates as pictures. The rules are in
 `src/symbols/graphics.ts` and `validateGraphic()` in `src/symbols/validate.ts`. For about 30 codes the draw rule has no text
 beside them, because its cell started on an earlier page; they have the rule of the codes before them in the same table, which
-fits their templates. **Reading by eye can go wrong.** The comparison in stages 5.5 (done) and 5.6 is the check.
+fits their templates. **Reading by eye can go wrong.** The comparison in stages 5.5 and 5.6 is the check.
 
 ## Enforced
 
@@ -35,6 +35,8 @@ fits their templates. **Reading by eye can go wrong.** The comparison in stages 
 | 260200 Coordinated Fire Line | The text puts the information once in the middle; template and example show it twice | As in the template |
 | 271500, 271600 Ford | The draw-rule cell is empty (p. 582) | Three points, read from the template |
 | 290101 Mineline | Its template has "Modifier 1"; the remark in Table A-33 names only minefields and mined areas | The mine types can be used |
+| 242200 Range fan, fields AM and AN | Table 1-5 wants a unit ("100 M", "045 DGT"); the example (p. 550) prints bare numbers | As in Table 1-5 |
+| 200201 Defended area | The note says it may be grey; the example of the ellipse is black without a fill, that of the rectangle (200202) is grey | Both grey |
 | 260300 and others, field T2 | Table 1-5 allows 7 characters; the standard's own example "II CORPS" (p. 520) has 8 | Up to 30, as for other designations (owner, decision 49) |
 
 ## Our own choices
@@ -44,7 +46,7 @@ fits their templates. **Reading by eye can go wrong.** The comparison in stages 
   template prints it: air corridors and range fans.
 - **Range fans:** the standard allows as many ranges as needed. The app takes as many as the template shows: three
   circles, or four parts of a sector.
-- **X1, AM1 and the like** are in the templates but not in Table 1-5. They follow the rules of X and AM.
+- **X1, AM1, AN1 and the like** are in the templates but not in Table 1-5. They follow the rules of X, AM and AN.
 - **Country codes (AS)** are in some templates. The standard does not list the codes, so a country can only be typed in the designation.
 - **A unit symbol inside a graphic** (field A, for example in Seize) is not part of it: place the symbol yourself.
 
@@ -56,8 +58,8 @@ fits their templates. **Reading by eye can go wrong.** The comparison in stages 
 
 ## The drawing (stage 5.2)
 
-298 of the 302 have a drawing. Without one: 141200, 142000, 152300 and 291000 (stage 5.6). Of the 298, 14 were corrected in
-stage 5.5 and are placeholders in the app until the owner approves them (see "Compared with the standard").
+All 302 have a drawing since stage 5.6. Those that were corrected or drawn by us are placeholders in the app until the owner
+approves them, and so are those that the owner judged different (see "Compared with the standard").
 
 **From the standard**
 
@@ -87,8 +89,8 @@ stage 5.5 and are placeholders in the app until the owner approves them (see "Co
   texts; and 110500, 120400, 140605, 142100, 151204, 290500, 330100, 330200, 341200, 341300, 342300, 343000, 343100,
   343500, 343600, 344500 and 344600, for which the library wants other points or leaves a part out. Since stage 5.5 also
   140602, 152200, 270503, 270504, 270601 to 270603, 271100, 271204, 271300, 271600, 280100, the traffic arrows of supply routes
-  (330301 to 330303, 330401 to 330403, 330501, 330502), 344000, 344700 and all circle tasks.
-- Changed for the library: 342400 and 342500 are drawn as Retire (342000), whose bend follows the third point; 270502
+  (330301 to 330303, 330401 to 330403, 330501, 330502), 344000, 344700 and all circle tasks. Since stage 5.6 also 141200, 142000, 218400, 240701 to 240703 and 291000.
+- Changed for the library: 152300 is drawn as a Supporting Attack (151404), which has the same arrow; 342400 and 342500 are drawn as Retire (342000), whose bend follows the third point; 270502
   and 290400 get their first two points the other way round; 151406 is a Supporting Attack behind a dashed arrowhead;
   340700 is a Counter-Attack behind our bracket; 342900 is a Supporting Attack with our two zigzag arrows.
 - The library's: lines with teeth, waves or wire, axes of advance and most mission tasks. Coarse curves are rounded.
@@ -104,15 +106,23 @@ All 196 lines and areas of the groups 11, 12, 14, 15, 26, 27, 28, 29, 31, 33 and
   341500, 342600, 342700, 342900, 343200, 343400. A placeholder until approved (decision 35).
 - **Changed in small parts,** used at once: arrowheads, barbs, the place of a letter, the colour of a text. In axes of advance
   the name now stands at the rear and the period in front of it, where there is room. Texts along an upright line read upward.
-- **Left as it is:** on upright boundaries the standard writes the names level, left and right of the line, ours turn with the
-  line (110100); the hatching of 151100 is less steep; battlements (151000) and teeth (290100) stand closer together; mines on a
+- **Left as it is:** the hatching of 151100 is less steep; battlements (151000) and teeth (290100) stand closer together; mines on a
   mineline (290101) stand together as in the template, not spread as in the example; the rotor of 151402 leans with the arrow.
 - Line widths and the length of dashes are the same for every graphic here; the standard's pictures vary.
 
-**Still to compare (stage 5.6)**
+**The other groups (stage 5.6):** 17, 19 to 24, 30 and 37, 106 codes. Their shapes agree with the standard, except:
 
-- 242200: the angles (AN) are not written; they are not in our data either.
-- 190100, 190200 and 218400 have no picture to compare with; see the pages of the standard.
+- **New (4),** a placeholder until approved: 141200, 142000, 152300 and 291000. The standard gives no depth for the legs of 291000,
+  and says that only its length varies: they are 9 mm with texts of 3 mm, and at most half the front.
+- **Changed in small parts,** used at once: texts of airspace zones and airspace coordination areas start at one left edge; letters and
+  information of bearing lines are level; longer bars on linear targets and longer legs on Navigational (218400); in the sector range
+  fan (242200) the ranges stand beside the arrow and the azimuths (AN to AN7) can be filled in; a bold N (200300); a lighter fill (200700).
+- **Left as it is:** the values in the list above an air corridor follow their names directly, not in a column; the white edge of
+  200600 cannot be seen on white paper.
+
+**Names on boundaries (decision 56).** On 25:110100 the standard writes the names level, left and right of an upright line, with the
+echelon between them (p. 399). It gives no angle for the change: **ours is 60 degrees with the level**. On flatter lines the names stay
+along the line. What is above a flat line is left of an upright one, whichever way it was drawn. ENY follows the same rule.
 
 **Attack arrows that bend** (owner's question, 2026-12-16; solved in 5.4b, see "Smooth" below)
 
@@ -127,8 +137,8 @@ All 196 lines and areas of the groups 11, 12, 14, 15, 26, 27, 28, 29, 31, 33 and
 ## Smooth (decisions 48 and 51, stage 5.4b)
 
 - The switch is there where the shape between the points is free: lines, areas, attack arrows, directions of attack, the
-  flight path and Multiple Strike. Not for an overhead wire (282003: straight from pylon to pylon), air corridors, fixed
-  shapes, and the placeholders. New axes of advance and Advance to Contact start smooth; everything else starts straight.
+  flight path and Multiple Strike. Not for an overhead wire (282003: straight from pylon to pylon), air corridors
+  and fixed shapes. New axes of advance and Advance to Contact start smooth; everything else starts straight.
 - **The curve is ours, not the standard's:** the standard prints curves but gives no rule for them. It goes through every
   point of the user. The front of an arrow stays straight over the length of its head.
 - A line or arrow is drawn stretched out and then laid along the curve, so teeth, wire, arrowheads, texts and the crossing

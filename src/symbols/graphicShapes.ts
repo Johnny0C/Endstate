@@ -139,7 +139,7 @@ const PRINTED: Readonly<Record<string, Partial<Shape>>> = {
   '200201': { stroke: '#557788', fill: '#557788', fillOpacity: 0.25 },
   '200202': { stroke: '#557788', fill: '#557788', fillOpacity: 0.25 },
   '200600': { stroke: '#FFFFFF', fill: '#557788', fillOpacity: 0.35 },
-  '200700': { stroke: '#338888', fill: '#338888', fillOpacity: 0.85 },
+  '200700': { stroke: '#338888', fill: '#338888', fillOpacity: 0.78 },
 };
 
 /** Lines with marks along them: the library's. Every other line is drawn straight through its points. */
@@ -317,6 +317,24 @@ function own(entity: string, rule: string, p: Line, labelWidth: number): Shape[]
       }));
     case 'bearing':
       return [{ lines: [p] }];
+    case 'span': {
+      const at = frameAt(a, direction(a, b));
+      const length = distance(a, b);
+      if (entity === '218400') {
+        // Only the length varies: the two legs that lean back over the line keep their size.
+        const k = Math.min(1, length / 80);
+        return [{ lines: [[at(24 * k, -20 * k), a, b, at(length - 24 * k, 20 * k)]] }];
+      }
+      if (!entity.startsWith('2407')) return undefined;
+      // A linear target, with a bar of two letters high at each end.
+      return [{ lines: [p, [at(0, -10), at(0, 10)], [at(length, -10), at(length, 10)]] }];
+    }
+    case 'corners': {
+      // A bracket behind its two front corners, on the right of points 1 to 2. Only its length varies.
+      const depth = Math.min(30, distance(a, b) / 2);
+      const back = right(direction(a, b));
+      return [{ lines: [[plus(a, back, depth), a, b, plus(b, back, depth)]] }];
+    }
     case 'circle':
       return [circle(a, distance(a, b))];
     case 'rangeCircles':
@@ -642,6 +660,8 @@ function fromLibrary(
     const [a, b, c] = p as [Pt, Pt, Pt];
     return library(entity, [b, a, c], planned);
   }
+  // The library gives this code to another symbol. The standard's is the open arrow of a Supporting Attack.
+  if (entity === '152300') return library('151404', p, planned);
   // The half circle of a mine cluster is on the right, walking from the first point to the second.
   if (entity === '290400') return round(library(entity, [...p].reverse(), planned));
   // Feint: an axis of advance behind a dashed arrowhead, whose tip is the first point.

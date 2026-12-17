@@ -106,7 +106,10 @@ describe('the findings', () => {
 
   it('a verdict is about the drawing as it is now', () => {
     // When this fails, the drawing changed after it was judged: judge it again (npm run compare).
+    // The verdicts that `redrawn` names are about the version before, and the code list leaves them out.
+    const redrawn: Record<string, string | undefined> = found.redrawn;
     const stale = Object.entries(verdicts).filter(([key, v]) => {
+      if (v && v.drawing === redrawn[key.slice(3)]) return false;
       const now = JSON.stringify(drawingText(engine.drawing(reviewGraphic(key.slice(3)))));
       return v?.drawing !== createHash('sha256').update(now).digest('hex').slice(0, 12);
     });
@@ -197,7 +200,84 @@ describe('what was corrected after the templates', () => {
   });
 });
 
+describe('what was drawn after the templates in stage 5.6', () => {
+  it('a fortified position has its legs on the right of points 1 to 2, at right angles', () => {
+    for (const x of [100, -100]) {
+      const [line] = pathsOf(bare('291000', [pt(0, 0), pt(x, 0)]))[0]!.lines;
+      expect(line).toEqual([pt(0, x * 0.3), pt(0, 0), pt(x, 0), pt(x, x * 0.3)]);
+    }
+  });
+
+  it('a probable line of deployment is dashed, a named area of interest line is not', () => {
+    for (const [code, dashed] of [['141200', true], ['142000', false]] as const) // prettier-ignore
+      expect(pathsOf(bare(code, [pt(0, 0), pt(200, 0)])).map((p) => p.dashed)).toEqual([dashed]);
+  });
+
+  it('an avenue of approach has its information outside the arrow, above it, also when smooth', () => {
+    const config = bare('152300', [pt(200, 0), pt(100, 0), pt(0, 0), pt(170, 30)], { H: 'WADIS', T: '3' });
+    for (const smooth of [false, true]) {
+      const all = { ...config, smooth };
+      const top = Math.min(...allPoints(pathsOf(all)).filter((p) => p.x < -60).map((p) => p.y));
+      expect(text(all, 'WADIS').y).toBeLessThan(top - 5);
+      expect(Math.abs(text(all, 'AA 3').y)).toBeLessThan(1);
+    }
+  });
+
+  it('the legs of Navigational lean over the line, on both sides, and keep their size', () => {
+    for (const length of [100, 300]) {
+      const line = pathsOf(bare('218400', [pt(0, 0), pt(length, 0)]))[0]!.lines[0]!;
+      expect(line).toEqual([pt(24, -20), pt(0, 0), pt(length, 0), pt(length - 24, 20)]);
+    }
+  });
+
+  it('a range fan has its azimuths outside both edges, whichever way it points', () => {
+    const fan = [pt(0, 0), pt(0, -300), pt(-100, -100), pt(100, -100), pt(-150, -200), pt(150, -200)];
+    const modifiers = { AN: 'A', AN1: 'B', AN2: 'C', AN3: 'D', AN4: 'E' };
+    for (const k of [1, -1]) {
+      const config = bare(
+        '242200',
+        fan.map((p) => pt(p.x * k, p.y * k)),
+        modifiers,
+      );
+      expect(text(config, 'A').x * k).toBeLessThan(-45);
+      expect(text(config, 'B').x * k).toBeGreaterThan(45);
+      expect(text(config, 'D').x * k).toBeGreaterThan(text(config, 'B').x * k);
+      // The third part is not there.
+      expect(() => text(config, 'E')).toThrow();
+    }
+  });
+});
+
 describe('texts', () => {
+  it('names on a steep boundary stand level beside the echelon, on a flatter one along it (decision 56)', () => {
+    const modifiers = { T: 'WEST', T1: 'EAST' };
+    const turned = (config: GraphicToDraw) =>
+      drawn(config).parts.some((p) => p.tag === 'g' && /rotate\((?!0\))/.test(p.attrs.transform ?? ''));
+    for (const points of [
+      [pt(0, 0), pt(10, 200)],
+      [pt(10, 200), pt(0, 0)],
+      [pt(0, 0), pt(100, 175)],
+    ]) {
+      const config = bare('110100', points, modifiers);
+      const [west, east] = [text(config, 'WEST'), text(config, 'EAST')];
+      expect(west.x).toBeLessThan(east.x - 30);
+      expect(west.y).toBeCloseTo(east.y, 1);
+      expect(turned(config)).toBe(false);
+      expect(text({ ...config, smooth: true }, 'WEST').y).toBeCloseTo(west.y, 1);
+    }
+    const flat = bare('110100', [pt(0, 0), pt(100, 160)], modifiers);
+    expect(turned(flat)).toBe(true);
+    // Any other line keeps its texts along it.
+    expect(turned(bare('141200', [pt(0, 0), pt(0, 200)]))).toBe(true);
+  });
+
+  it('the letter and the information of a bearing line are level', () => {
+    const config = bare('220102', [pt(0, 0), pt(100, -100)], { H: 'MSL' });
+    expect(JSON.stringify(drawn(config).parts)).not.toMatch(/rotate/);
+    const at = text(config, 'MSL');
+    expect(at.x).toBeGreaterThan(-at.y + 5);
+  });
+
   it('an arrow has its name at the rear and the period in front of it, where there is room', () => {
     const modifiers = { T: 'White', W: '240400ZMAY2026', W1: '250300ZMAY2026' };
     const long = bare('151403', [pt(400, 0), pt(0, 0), pt(370, 40)], modifiers);

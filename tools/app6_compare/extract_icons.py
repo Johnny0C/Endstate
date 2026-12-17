@@ -31,8 +31,14 @@ TABLES = {
     "40": (367, 386),
     "25": (399, 662),
 }
-# Pictures in a row that cannot be matched by itself: Boundary has its own above each other (p. 399).
-EXTRA = {"25:110100": (399, [(173, 308, 513, 498), (168, 508, 518, 700)])}
+# Pictures in a row that cannot be matched by itself: Boundary has its own above each other (p. 399), and the
+# others are drawn on the page instead of placed as an image.
+EXTRA = {
+    "25:110100": (399, [(173, 308, 513, 498), (168, 508, 518, 700)]),
+    "25:190100": (461, [(167, 473, 304, 545), (380, 473, 538, 545)]),
+    "25:190200": (462, [(167, 170, 304, 235), (380, 170, 538, 235)]),
+    "25:218400": (497, [(169, 372, 308, 442), (400, 372, 548, 450)]),
+}
 SCALE = 3  # 216 dpi
 
 HERE = Path(__file__).parent
