@@ -3,7 +3,9 @@
 // with real mouse and wheel input while the page records its frame times.
 //   npm run perf            2,000 and 5,000 objects
 //   npm run perf -- 10000   another size
-//   PERF_SYMBOLS=1          only APP-6 symbols, 12 kinds in 4 identities (stage 4.3)
+//   PERF_KIND=symbols       only APP-6 symbols, 12 kinds in 4 identities (stage 4.3)
+//   PERF_KIND=graphics      only lines and areas of the standard, 10 kinds, each with its own points (stage 5.7)
+//   PERF_KIND=mix           drawings, symbols, and lines and areas, a third each (stage 5.7)
 // Prints one line per scenario; details go to out/perf.json (git-ignored). Headless Edge may draw
 // without the graphics card, so read the numbers as conservative. Not part of `npm run e2e`:
 // timings depend on the computer, so they are judged by a person, not by pass/fail.
@@ -19,6 +21,8 @@ const PORT = 4174;
 const base = `http://localhost:${PORT}/`;
 const sizes = process.argv.slice(2).map(Number).filter(Boolean);
 const results = [];
+const KIND = process.env.PERF_KIND ?? (process.env.PERF_SYMBOLS ? 'symbols' : 'drawings');
+if (!['drawings', 'symbols', 'graphics', 'mix'].includes(KIND)) throw new Error(`PERF_KIND=${KIND}?`);
 
 if (!process.env.PERF_NO_BUILD) execSync('npx vite build', { cwd: repo, stdio: 'pipe' });
 const server = spawn(
@@ -49,7 +53,7 @@ async function newProject(page, title, { blank, paper, orientation }) {
  */
 const fill = (page, projectId, sketchIds, n) =>
   page.evaluate(
-    async ([pid, ids, count, symbols]) => {
+    async ([pid, ids, count, kinds]) => {
       const db = await new Promise((ok, fail) => {
         const r = indexedDB.open('endstate-db');
         r.onsuccess = () => ok(r.result);
@@ -131,7 +135,51 @@ const fill = (page, projectId, sketchIds, n) =>
               },
             },
           ];
-          if (symbols) {
+          const kind = kinds === 'mix' ? ['drawings', 'symbols', 'graphics'][Math.floor(i / 10) % 3] : kinds;
+          if (kind === 'graphics') {
+            // Boundary, phase line, assembly area, axis (smooth), obstacle belt and line, ditch, CBRN area,
+            // fire support line, area of operations. Own points for each, so that no drawing is reused.
+            const j = () => rnd() * 4;
+            const line = [p(j(), 12 + j()), p(10 + j(), j()), p(22 + j(), 12 + j()), p(30 + j(), 4 + j())];
+            const area = [p(j(), 3 + j()), p(15 + j(), j()), p(30 + j(), 4 + j()), p(26 + j(), 18 + j()), p(5 + j(), 16 + j())];
+            const axis = [p(30, 5 + j()), p(15 + j(), 12 + j()), p(0, 10 + j()), p(25, 14 + j())];
+            const [entity, points, text] = [
+              ['110100', line, { T: '1', T1: '2' }],
+              ['140300', line, { T: `${i % 50}` }],
+              ['150200', area, { T: `${i % 50}` }],
+              ['151404', axis, { T: `${i % 50}` }],
+              ['270100', area, {}],
+              ['290100', line, {}],
+              ['290201', line, {}],
+              ['271701', area, {}],
+              ['260100', line, { T2: `${i % 50}` }],
+              ['120100', area, { T: `${i % 50}` }],
+            ][(i + Math.floor(i / 10)) % 10];
+            const sidc = {
+              version: '14',
+              context: '0',
+              standardIdentity: '36'[i % 2],
+              symbolSet: '25',
+              status: `${Math.floor(i / 2) % 2}`,
+              hqTfDummy: '0',
+              amplifier: entity === '110100' ? '16' : '00',
+              entity,
+              sector1: '00',
+              sector2: '00',
+              commonSector1: '0',
+              commonSector2: '0',
+            };
+            objects.push({
+              ...o,
+              kind: 'tacticalGraphic',
+              sidc,
+              points,
+              modifiers: text,
+              ...(entity === '151404' ? { smooth: true } : {}),
+            });
+            continue;
+          }
+          if (kind === 'symbols') {
             const entity = ['121100', '120500', '130300', '140700', '150600', '160600'][i % 6];
             const sidc = {
               version: '14',
@@ -165,7 +213,7 @@ const fill = (page, projectId, sketchIds, n) =>
       });
       db.close();
     },
-    [projectId, sketchIds, n, !!process.env.PERF_SYMBOLS],
+    [projectId, sketchIds, n, KIND],
   );
 
 /** Runs `gesture` while the page records its frames: average fps and the slowest frame. */
@@ -423,6 +471,15 @@ try {
       }),
     );
     await page.waitForTimeout(1000);
+    // Everything must really be drawn, or the figures mean nothing.
+    const states = await page.evaluate(() => {
+      const of = (a) => [...document.querySelectorAll(`[data-${a}]`)].map((e) => e.getAttribute(`data-${a}`));
+      const all = [...of('graphic-state'), ...of('symbol-state')];
+      return { drawn: all.filter((s) => s === 'drawn').length, other: all.filter((s) => s !== 'drawn').length };
+    });
+    const invalid = await page.getByTestId('symbol-invalid').count();
+    if (KIND !== 'drawings') line(`${n} full-size`, 'symbols and graphics', { ...states, invalid });
+    if (states.other || invalid) throw new Error('not everything was drawn');
     await scenarios(page, `${n} full-size`);
     await page.waitForTimeout(1000);
 

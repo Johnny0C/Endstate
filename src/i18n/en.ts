@@ -611,12 +611,14 @@ export const en = {
     'Projects are stored only in this browser, on this computer. Nothing is sent anywhere. Browser storage is not encrypted. The browser may clear it. Backup export is added in a later development phase (Phase 7).',
   'about.symbols.heading': 'Symbol drawings',
   'about.symbols.body':
-    'Single symbols are drawn with milsymbol, © Måns Beckman (spatialillusions.com), MIT License. The drawings are not yet checked one by one against the standard, so this app does not claim full APP-6(E) compliance.',
+    'Single symbols are drawn with milsymbol, © Måns Beckman (spatialillusions.com), MIT License. Lines and areas are drawn by this app, many of them with shapes from mil-sym-ts, Apache License 2.0. The drawings are not yet checked one by one against the standard, so this app does not claim full APP-6(E) compliance.',
   'about.symbols.counts':
     'Of the {total} single symbols that can be placed, a person has compared {checked} drawings with the standard. {unchecked} are not checked yet, and {missing} have no drawing and show a grey "Symbol not available" box. The library says which is which for each symbol.',
-  // Keep these lists in step with docs/phase4/validation-rules.md.
+  'about.graphics.counts':
+    'All {total} lines and areas were compared with the standard by the AI that helped build this app. A person has confirmed {checked} of them; {unchecked} still wait for that. Without an approved drawing, and shown as the grey box: {missing}.',
+  // Keep these lists in step with docs/phase4/validation-rules.md and docs/phase5/graphics-rules.md.
   'about.can.heading': 'What the app checks',
-  'about.can.intro': 'For single land symbols, following the tables of APP-6(E) Version 1:',
+  'about.can.intro': 'For land symbols, and for lines and areas, following APP-6(E) Version 1:',
   'about.can.codes': 'Only symbols that exist in the standard can be placed. Headings cannot.',
   'about.can.fields':
     'Identity, status, echelon, mobility, headquarters, task force and dummy are offered only where the standard allows them, and only in allowed combinations.',
@@ -624,8 +626,10 @@ export const en = {
     "Modifiers come only from the symbol's own table or the common table. Those that the standard limits to certain symbols are offered only there.",
   'about.can.texts':
     'Text fields are offered only where the standard has them, with its length and format. Control points have the fields of their own template, as far as it was found.',
+  'about.can.graphics':
+    'Lines and areas take the number of points that the standard gives, in its order, and only the text fields, echelon and modifiers of their own template.',
   'about.can.rotation': 'Of the symbols, only the four control points that the standard lets rotate can be rotated.',
-  'about.can.colours': "Symbols always have the standard's colours.",
+  'about.can.colours': "Symbols, lines and areas always have the standard's colours.",
   'about.can.kept': 'A stored symbol that breaks a rule is marked with an orange "!" and is never changed silently.',
   'about.cannot.heading': 'What the app does not check',
   'about.cannot.intro': 'Check these yourself:',
@@ -643,9 +647,13 @@ export const en = {
     'Exercise, simulation, Joker and Faker are for use by the United States only in the standard. The app does not refuse them.',
   'about.cannot.undrawn':
     'Some values are stored but not drawn, such as "restricted target". The app says so when you use one.',
+  'about.cannot.graphicSense':
+    'Whether a line or area makes tactical sense, such as boundaries that cross, or an opening that should face the enemy.',
+  'about.cannot.graphicOwn':
+    'Not from the standard: the exact curve of a "Smooth" line, the angle at which boundary names become level, and the text "TAA" for a tactical assembly area.',
   'about.missing.heading': 'What the app cannot do yet',
-  'about.missing.graphics':
-    'A person has checked only part of the drawings of lines and areas against the standard. Those judged different, or not yet approved, show a grey "Symbol not available" box (planned for Phase 5).',
+  'about.missing.attach':
+    'Attaching a symbol to a line or area, such as a unit on an attack arrow, so that they move together (to be considered in Phase 9).',
   'about.missing.planning': 'Timeline, phases and tasks (planned for Phase 6).',
   'about.missing.files': 'Saving a project as a file, or sharing it (planned for Phase 7).',
   'about.missing.export': 'Export to PDF or pictures (planned for Phase 8).',

@@ -35,7 +35,8 @@ export interface GraphicEngine {
   drawing(config: GraphicToDraw): GraphicDrawing;
 }
 
-const CACHE_SIZE = 2000;
+/** Well above a full sketch (2,000), or the previews of a resize would push out the drawings in use. */
+const CACHE_SIZE = 5000;
 
 export function createGraphicEngine(list: CodeList, library: GraphicLibrary): GraphicEngine {
   const cache = new Map<string, GraphicDrawing>();

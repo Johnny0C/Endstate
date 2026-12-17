@@ -10,6 +10,7 @@ import {
   drawingCounts,
   fitToEntity,
   invalidSymbols,
+  isGraphic,
   isPlaceable,
   modifierOf,
   textProblem,
@@ -69,6 +70,12 @@ describe('drawing counts', () => {
     const placeable = list.data.symbolSets.flatMap((s) => s.entities).filter(isPlaceable);
     expect(total).toBe(placeable.length);
     expect(checked).toBe(placeable.filter((e) => e.render.checked).length);
+  });
+
+  it('count lines and areas apart from the single symbols', () => {
+    const { total, checked, unchecked, missing } = drawingCounts(list, isGraphic);
+    expect(total).toBe(302);
+    expect(checked + unchecked + missing).toBe(total);
   });
 });
 

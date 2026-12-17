@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n/t';
 import { loadCodeList } from '../symbols/codelist';
-import { drawingCounts, type DrawingCounts } from '../symbols/validate';
+import { drawingCounts, isGraphic, type DrawingCounts } from '../symbols/validate';
 import { BrandBlock, BrandLine } from './BrandBlock';
 import { COMPONENT_LICENCES, FONT_LICENCES, type Licence } from './licences';
 
@@ -10,7 +10,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** What the app enforces, does not enforce (docs/phase4/validation-rules.md) and cannot do yet. */
+/** What the app enforces, does not enforce (docs/phase4/validation-rules.md, docs/phase5/graphics-rules.md) and cannot do yet. */
 const LIMITS = [
   {
     heading: 'about.can.heading',
@@ -20,6 +20,7 @@ const LIMITS = [
       'about.can.fields',
       'about.can.modifiers',
       'about.can.texts',
+      'about.can.graphics',
       'about.can.rotation',
       'about.can.colours',
       'about.can.kept',
@@ -36,13 +37,15 @@ const LIMITS = [
       'about.cannot.modifiers',
       'about.cannot.usOnly',
       'about.cannot.undrawn',
+      'about.cannot.graphicSense',
+      'about.cannot.graphicOwn',
     ],
   },
   {
     heading: 'about.missing.heading',
     intro: undefined,
     items: [
-      'about.missing.graphics',
+      'about.missing.attach',
       'about.missing.planning',
       'about.missing.files',
       'about.missing.export',
@@ -99,11 +102,12 @@ export function AboutDialog({ open, onClose }: Props) {
 }
 
 function About() {
-  const [counts, setCounts] = useState<DrawingCounts>();
+  const [counts, setCounts] = useState<{ symbols: DrawingCounts; graphics: DrawingCounts }>();
   useEffect(() => {
     let shown = true;
     loadCodeList().then(
-      (list) => shown && setCounts(drawingCounts(list)),
+      (list) =>
+        shown && setCounts({ symbols: drawingCounts(list), graphics: drawingCounts(list, isGraphic) }),
       // The rest of the text does not need the counts.
       (e: unknown) => console.error('The symbol counts did not load:', e),
     );
@@ -120,7 +124,12 @@ function About() {
       <p>{t('about.purpose')}</p>
       <h3>{t('about.symbols.heading')}</h3>
       <p>{t('about.symbols.body')}</p>
-      {counts && <p data-testid="drawing-counts">{t('about.symbols.counts', { ...counts })}</p>}
+      {counts && (
+        <>
+          <p data-testid="drawing-counts">{t('about.symbols.counts', { ...counts.symbols })}</p>
+          <p data-testid="graphic-counts">{t('about.graphics.counts', { ...counts.graphics })}</p>
+        </>
+      )}
       {LIMITS.map(({ heading, intro, items }) => (
         <section key={heading}>
           <h3>{t(heading)}</h3>

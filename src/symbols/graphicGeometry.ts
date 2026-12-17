@@ -12,7 +12,8 @@ export const pt = (x: number, y: number): Pt => ({ x, y });
 export const plus = (a: Pt, v: Pt, k = 1): Pt => ({ x: a.x + v.x * k, y: a.y + v.y * k });
 export const minus = (a: Pt, b: Pt): Pt => ({ x: a.x - b.x, y: a.y - b.y });
 export const dot = (a: Pt, b: Pt) => a.x * b.x + a.y * b.y;
-export const distance = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);
+/** Not Math.hypot: that is several times slower, and this runs most of all while resizing. */
+export const distance = (a: Pt, b: Pt) => Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
 export const middle = (a: Pt, b: Pt): Pt => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 /** A quarter turn clockwise on screen: the right-hand side when walking along `v`. */
 export const right = (v: Pt): Pt => ({ x: -v.y, y: v.x });
@@ -223,6 +224,8 @@ export function labelPoint(area: Line): Pt {
   const centre = pt(o.x + x / (3 * sum), o.y + y / (3 * sum));
   let best = { p: centre, d: contains(area, centre) ? toEdge(area, centre) : -1 };
   const roomy = best.d;
+  // No place has more room than half the box, so this centre is certainly not tight (see below).
+  if (roomy >= Math.min(box.w, box.h) / 4) return centre;
   for (let i = 1; i < 24; i++)
     for (let j = 1; j < 24; j++) {
       const p = pt(box.x + (box.w * i) / 24, box.y + (box.h * j) / 24);

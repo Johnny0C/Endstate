@@ -72,7 +72,7 @@ Groups 11, 12, 14, 15, 26 to 29, 31, 33 and 34 (196 codes). Groups 17 to 24, 30 
 ### 5.6 The rest
 - Remaining fields and draw rules, airspace and maritime graphics, the five codes without a drawing, and the same comparison for these.
 
-### 5.7 Check and close the phase
+### 5.7 Check and close the phase (DONE 2026-12-17, `PHASE5_REPORT.md`)
 - Process your verdicts; performance with 500 graphics and with a mix of 2,000 objects (target about 60 fps); `PHASE5_REPORT.md`; About lists (decision 44); READMEs, screenshots, zip, version 0.5.0.
 
 ## Critical files

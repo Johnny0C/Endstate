@@ -198,7 +198,7 @@ Read this file first in every session.
     - "Unspecified" (000000) is the first placeable entity of several sets and takes no modifiers; do not use it as the sample symbol in tests.
     - Geometry (point/line/area) comes from the libraries, not from Annex A.
     - Run the extractor with `tools/app6_oracle/.venv/Scripts/python` and `PYTHONIOENCODING=utf8`.
-- **Phase 5 is IN PROGRESS: tactical graphics (lines and areas).** The owner approved the plan on 2026-12-16: `docs/phase5/plan.md`. Seven stages (5.1 to 5.7), one per session, each tested and committed. Decisions 45 to 48 come from the owner's answers.
+- **Phase 5 is BUILT (2026-12-17) and waits for the owner's approval of `PHASE5_REPORT.md`: tactical graphics (lines and areas).** The owner approved the plan on 2026-12-16: `docs/phase5/plan.md`. Seven stages (5.1 to 5.7), one per session, each tested and committed. Decisions 45 to 48 come from the owner's answers.
   - **5.1 DONE (2026-12-16).** `data/app6e-v1/graphics.json` (all 302 lines and areas: points, texts with their places, page), `src/symbols/graphics.ts`, `validateGraphic()` in `validate.ts`, `graphicLibrary.ts` (mil-sym-ts-web 2.11.3, loaded on demand, precached). Rules, contradictions in the standard and choices: `docs/phase5/graphics-rules.md`. Nothing is visible in the app yet. 500 unit tests, 24 code list tests and 214/214 e2e checks pass.
   - Stage 5.1 notes:
     - All 302 were read at once, so 5.6 has no fields or draw rules left to read. The plan's count of 301 left out 142000.
@@ -258,15 +258,21 @@ Read this file first in every session.
     - Tests and the compare tool draw waiting graphics through `withWaitingDrawings()`; the app does not.
     - `drawing-review.json` may hold uncommitted verdicts of the owner: never overwrite or restore it.
     - In Git Bash `python3` hangs too.
-  - **5.6 DONE (2026-12-17).** Decision 56 is built. All 302 lines and areas have a drawing and were compared with the standard. 4 new drawings (141200, 142000, 152300, 291000) were approved by the owner the same day. The owner's 94 verdicts on the 5.5 groups are applied: 86 same, 7 different, 1 unsure. 602 unit tests, 25 code list tests and 252/252 e2e checks pass. **Next: 5.7**, the last stage.
+  - **5.6 DONE (2026-12-17).** Decision 56 is built. All 302 lines and areas have a drawing and were compared with the standard. 4 new drawings (141200, 142000, 152300, 291000) were approved by the owner the same day. The owner's 94 verdicts on the 5.5 groups are applied: 86 same, 7 different, 1 unsure. 602 unit tests, 25 code list tests and 252/252 e2e checks pass.
   - Stage 5.6 notes:
     - The owner's verdicts are applied (2026-12-17): 95 same. 151000, 270503, 271204, 271600 and 280100 were drawn again and approved. One placeholder is left among the lines and areas: 270501 (Block). The owner said it is correct, but it is still marked "different" on the review page, and only the owner changes verdicts.
-    - **Open for the owner (`npm run compare`, then `npm run codelist`):** mark 270501 "same"; judge 110100 with its level names, and the 21 other common ones of 5.6. Unsure: 270300, teeth too close together. These do not block 5.7.
-    - 5.7 starts with `docs/phase5/plan.md`, section 5.7: performance, `PHASE5_REPORT.md`, the About lists (decision 44: number of checked lines and areas), READMEs, screenshots, zip, version 0.5.0.
+    - **Open for the owner (`npm run compare`, then `npm run codelist`):** mark 270501 "same"; judge 110100 with its level names, and the 21 other common ones of 5.6. Unsure: 270300, teeth too close together. Nothing waits for these.
     - `redrawn` in `graphic-review.json` names the version that a verdict was about, when the drawing was changed afterwards: that verdict no longer counts (110100 now). The five above are there too, and in `corrected`.
     - In `withGraphicVerdict`, codes in `corrected` are drawn by us also where the library has nothing.
     - The three codes without a picture (190100, 190200, 218400) are drawn on the page in the PDF; `extract_icons.py` now cuts them out too.
     - e2e uses 151100 with modifier 51 ("Dismounted") as the line or area without a drawing.
+  - **5.7 DONE (2026-12-17).** Performance, About counts lines and areas (`drawingCounts(list, isGraphic)`), version 0.5.0, `PHASE5_REPORT.md`. 603 unit tests, 25 code list tests and 254/254 e2e checks pass; the zip was walked through offline on 8765. **Next: the owner approves the report; then the plan for Phase 6.**
+  - Stage 5.7 notes:
+    - `PERF_KIND=symbols|graphics|mix npm run perf -- 500`. It stops when something is not drawn or breaks a rule. `PERF_SYMBOLS=1` still works.
+    - About 60 fps with 500 graphics and with a mix of 2,000, except for many at once (mix: drag all 38, resize a tenth 35, resize all 11; 500 graphics: resize all 20). 2,000 graphics alone: zoom 27. Resizing redraws every graphic in each frame; what is left is spread over many functions.
+    - `distance()` uses `Math.sqrt` on purpose: `Math.hypot` was the largest single cost. The graphic cache holds 5,000 drawings, more than a full sketch.
+    - A frame of 62 seconds in one run was Windows going into standby (System log, Kernel-Power 506 and 507). Check that log before hunting for a freeze.
+    - In Windows PowerShell 5.1, `Get-Content` without `-Encoding utf8` damages "×" and "±" when the file is written back. Edit files with the Edit tool or node.
   - **Footer DONE (2026-12-16, owner's request):** version, "Made in NL", Dutch and Ukrainian flag (`src/shell/Footer.tsx`).
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.
@@ -416,7 +422,7 @@ Nothing at the moment. (25:212902 stays "Q": owner decided 2026-12-17; the stand
 - Use plan mode for each phase. Wait for owner approval before starting the next phase.
 - When a significant architectural decision is needed, explain it before implementing.
 - Keep the owner informed in plain language. Say what is done, what is not, and what you need.
-- **Version (owner, 2026-12-16):** closing a phase updates the app version, as part of that phase's last stage: Phase N gives `0.N.0`, in `package.json` and `package-lock.json` (`npm version 0.N.0 --no-git-tag-version`). Now 0.4.0.
+- **Version (owner, 2026-12-16):** closing a phase updates the app version, as part of that phase's last stage: Phase N gives `0.N.0`, in `package.json` and `package-lock.json` (`npm version 0.N.0 --no-git-tag-version`). Now 0.5.0.
 
 ### Token economy (owner rule, 2026-12-14)
 

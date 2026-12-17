@@ -224,6 +224,12 @@ async function suite(kind, port) {
       limits.length === 3 && limits.every((n) => n >= 6) && counted[0] === counted[1] + counted[2] + counted[3],
       JSON.stringify({ limits, counted }),
     );
+    const graphics = (await page.getByTestId('graphic-counts').textContent()).match(/\d+/g).map(Number);
+    check(
+      'offline, About counts the checked lines and areas, and the counts add up',
+      graphics[0] === 302 && graphics[0] === graphics[1] + graphics[2] + graphics[3],
+      JSON.stringify(graphics),
+    );
     if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(repo, 'out/about.png') });
     await page.getByRole('button', { name: 'Licences' }).click();
     const licences = await page.evaluate(() =>

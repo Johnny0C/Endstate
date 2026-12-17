@@ -7,9 +7,11 @@
 
 *Operational sketching with APP-6(E) symbology.* A browser app for drawing military operational sketches with **APP-6(E)** symbols, and for building an operational planning sheet around them. It works fully offline and keeps all project data in your own browser.
 
-> **Status: in development (version 0.4.0).** You can make planning sheets, draw on them, find, fill in and place single APP-6(E) symbols, save your own as favourites, and draw the lines and areas of the standard. **Tactical graphics are still being built and checked, and project files and export are not built yet** (see the [roadmap](#roadmap)). Until project files arrive in Phase 7, projects exist only in the browser you made them in, so do not rely on the app for real work yet.
+> **Status: in development (version 0.5.0).** You can make planning sheets, draw on them, find, fill in and place single APP-6(E) symbols, save your own as favourites, and draw the lines and areas of the standard. **The timeline, project files and export are not built yet, and not every drawing has been checked against the standard** (see the [roadmap](#roadmap)). Until project files arrive in Phase 7, projects exist only in the browser you made them in, so do not rely on the app for real work yet.
 
 ![A planning sheet with a sketch of friendly and hostile units](docs/phase4/screenshots/02-sheet.png)
+
+![A phase line selected in a sketch with a boundary, an attack arrow, an assembly area and an obstacle](docs/phase5/screenshots/02-selected-line.png)
 
 ## What works now
 
@@ -20,7 +22,7 @@
 - **APP-6(E) symbols:** place land units, equipment, installations, individuals, activities and single control points by clicking or dragging. Move, resize and duplicate them; rotate only the few that the standard lets rotate.
 - **Symbol builder:** set identity, status, echelon or mobility, headquarters, modifiers and text fields, with a live preview. Only what the standard allows for that symbol is offered. Placed symbols are edited in the same way, also several at once. Rest the pointer on a symbol to read its details.
 - **Symbol library:** browse the standard's own categories, or search by name, code or military abbreviation ("APC", "CIMIC", "MSR"). A card shows each symbol's official name, code, category and possible modifiers, and whether its drawing has been checked.
-- **Lines and areas (tactical graphics):** boundaries, phase lines, areas, attack arrows, obstacles and more, all 302 in the standard's control measures. Pick one from the list and click its points; move, add and delete points afterwards, as friendly or hostile, present or planned, and give them a name. A person has checked **only part** of their drawings against the standard; the few judged different, or not yet approved, show a grey "Symbol not available" box.
+- **Lines and areas (tactical graphics):** boundaries, phase lines, areas, attack arrows, obstacles and more, all 302 in the standard's control measures. Find one by name, code or abbreviation, fill in its fields and click its points; move, add and delete points afterwards, or draw it smooth. A person has checked **only part** of their drawings against the standard (95 of 302), and one still shows a grey "Symbol not available" box.
 - **Layers and folders:** up to 10 layers per sketch; show, hide, lock, reorder, set transparency and tag with a colour.
 - **Undo and redo** for every change.
 - **Offline:** installs as an app and runs without a network connection.
@@ -69,7 +71,7 @@ npm run dev           # development server
 npm test              # unit tests (Vitest)
 npm run lint          # ESLint; npm run typecheck; npm run format:check
 npm run e2e           # offline, install and update checks in Edge, against `vite preview` and the zip launcher
-npm run perf          # frame rates with 2,000 and 5,000 objects in Edge (takes a few minutes; PERF_SYMBOLS=1 for symbols)
+npm run perf          # frame rates with 2,000 and 5,000 objects in Edge (takes a few minutes; PERF_KIND=symbols, graphics or mix for other objects)
 npm run package       # builds out/endstate-<version>.zip (app/ + start.cmd)
 ```
 
@@ -81,12 +83,12 @@ npm run package       # builds out/endstate-<version>.zip (app/ + start.cmd)
 |---|---|
 | `docs/master-prompt.md` | Full product requirements |
 | `CLAUDE.md` | Decisions made since the requirements, and current status |
-| `PHASE0_REPORT.md` to `PHASE4_REPORT.md` | Phase reports: feasibility, design, interface, drawing, symbols |
+| `PHASE0_REPORT.md` to `PHASE5_REPORT.md` | Phase reports: feasibility, design, interface, drawing, symbols, lines and areas |
 | `brand/` | Endstate logo, icons, fonts and colours; rules in `brand/docs/BRAND.md`, report in `docs/endstate-report.md` |
 | `src/` | The app, one folder per module, each with a README |
 | `e2e/`, `launcher/`, `scripts/` | End-to-end tests, the zip launcher, build helpers |
 | `docs/phase2/`, `docs/phase3/` | Plans and screenshots of those phases |
-| `docs/phase5/` | Plan for the tactical graphics, and which rules the app enforces for them (`graphics-rules.md`) |
+| `docs/phase5/` | Plan and screenshots of the tactical graphics, and which rules the app enforces for them (`graphics-rules.md`) |
 | `docs/phase4/` | Plan, screenshots, and which APP-6(E) rules the app enforces (`validation-rules.md`) |
 | `docs/phase1/` | Data model, planning-sheet template, wireframes (`wireframes/index.html`), symbol coverage |
 | `data/app6e-v1/` | Generated APP-6(E) Ver 1 code list, reviews of names and drawings, corrected and own drawings |
@@ -108,7 +110,7 @@ TypeScript, React and Vite; the planning sheet in HTML at mm scale, and sketches
 | 2 | App shell, new-project dialog, main panels | Done |
 | 3 | Drawing surface, tools, undo/redo, layers | Done |
 | 4 | Symbol library, builder and validation | Done |
-| 5 | Tactical graphics | In progress: drawing, placing and editing done; panel, fields and checking to come |
+| 5 | Tactical graphics | Built, waiting for approval |
 | 6 | Timeline, phases and tasks | |
 | 7 | Projects, autosave, import/export, installation | |
 | 8 | Export and printing | |

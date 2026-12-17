@@ -66,11 +66,11 @@ export const isGraphic = (e: Entity) =>
 
 export type DrawingCounts = Record<'total' | 'checked' | 'unchecked' | 'missing', number>;
 
-/** How many of the placeable symbols have a drawing that a person checked, for the About screen. */
-export function drawingCounts(list: CodeList): DrawingCounts {
+/** How many of the symbols, or of the lines and areas, have a drawing that a person checked, for the About screen. */
+export function drawingCounts(list: CodeList, counted: (e: Entity) => boolean = isPlaceable): DrawingCounts {
   const counts = { total: 0, checked: 0, unchecked: 0, missing: 0 };
   for (const e of list.data.symbolSets.flatMap((s) => s.entities)) {
-    if (!isPlaceable(e)) continue;
+    if (!counted(e)) continue;
     counts.total++;
     counts[e.render.engine === 'placeholder' ? 'missing' : e.render.checked ? 'checked' : 'unchecked']++;
   }
