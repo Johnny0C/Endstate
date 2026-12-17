@@ -33,8 +33,7 @@ import { SketchCanvas, type EditorState } from '../canvas/SketchCanvas';
 import { fitVerticalLabel } from './labelFit';
 import { setBlockField, setBlockText, setFrameRect, setSplitSizes } from './ops';
 
-export type Selection =
-  { kind: 'block'; id: string } | { kind: 'sketch'; id: string } | { kind: 'frame'; id: string } | null;
+export type Selection = { kind: 'block' | 'sketch' | 'frame' | 'phase'; id: string } | null;
 
 /**
  * Editing sketches in place. At most one sketch is being edited. With a drawing tool picked, a press

@@ -2672,6 +2672,149 @@ async function suite(kind, port) {
       await page.context().setOffline(false);
     }
 
+    // ---- Stage 6.1: phases, offline, in the second project. ----
+    {
+      await page.context().setOffline(true);
+      await page.goto(created[1]);
+      await page.waitForSelector('[data-block-id="operatieschets"]', { timeout: 8000 });
+      const panel = page.getByTestId('phases');
+      const details = page.getByTestId('phase-details');
+      const props = page.getByTestId('properties');
+      const names = () => panel.locator('.plan-row__name').allTextContents();
+      const times = () => panel.locator('.plan-row__time').allTextContents();
+      const row = (name) => panel.getByRole('button', { name: new RegExp(`^${name}`) });
+      const shot = async (name) => {
+        if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(repo, `out/${kind}-${name}.png`) });
+      };
+      for (let i = 0; i < 3; i++) await panel.getByRole('button', { name: '+ Phase' }).click();
+      await row('Phase 1').click();
+      await details.getByLabel('Phase name').fill('Verplaatsing');
+      await details.getByLabel('Description').fill('Naar de brug');
+      // Typed with the keyboard only; a time of four digits, and an end without a time.
+      await details.getByLabel('Start date').click();
+      await page.keyboard.type('17-12-2026');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Control+A');
+      await page.keyboard.type('0600');
+      await details.getByLabel('End date').fill('17-12-2026');
+      await page.keyboard.press('Tab');
+      const endTime = await details.getByLabel('End time').inputValue();
+      await page.keyboard.press('Control+A');
+      await page.keyboard.type('1700');
+      // A press on the sheet takes the fields away: what was typed last is still kept.
+      await page.locator('[data-block-id="opdracht"]').click();
+      check(
+        'phases: added, named and timed; 1700 is accepted, an end without a time is 2359',
+        (await names()).join() === 'Verplaatsing,Phase 2,Phase 3' &&
+          endTime === '2359' &&
+          (await times())[0] === '17-12-2026 0600 – 1700',
+        JSON.stringify({ names: await names(), endTime, time: (await times())[0] }),
+      );
+
+      await row('Verplaatsing').click();
+      const kept = await details.getByLabel('Description').inputValue();
+      await details.getByLabel('End date').fill('16-12-2026');
+      await page.keyboard.press('Enter');
+      const refused = (await details.getByRole('alert').textContent()) ?? '';
+      const notStored = (await times())[0];
+      await details.getByLabel('End date').click();
+      await page.keyboard.press('Escape');
+      check(
+        'phases: an end before the start is refused with a message, and Esc takes it back',
+        kept === 'Naar de brug' &&
+          refused.includes('before the start') &&
+          notStored === '17-12-2026 0600 – 1700' &&
+          (await details.getByRole('alert').count()) === 0 &&
+          (await details.getByLabel('End date').inputValue()) === '17-12-2026',
+        refused,
+      );
+
+      // Reorder: keys, then by dragging; each is one undo step.
+      await row('Phase 3').click();
+      await page.keyboard.press('Alt+ArrowUp');
+      await page.keyboard.press('Alt+ArrowUp');
+      const byKeys = (await names()).join();
+      await panel.locator('[data-phase-id]').first().dragTo(panel.locator('[data-phase-id]').last(), {
+        targetPosition: { x: 60, y: 30 },
+      });
+      const byDrag = (await names()).join();
+      await page.getByRole('button', { name: 'Undo' }).click();
+      check(
+        'phases: reordered with the keys and by dragging, one undo step each',
+        byKeys === 'Phase 3,Verplaatsing,Phase 2' &&
+          byDrag === 'Verplaatsing,Phase 2,Phase 3' &&
+          (await names()).join() === byKeys,
+        JSON.stringify({ byKeys, byDrag, undone: await names() }),
+      );
+
+      // Link a new sketch from the phase, then a second phase from the sketch itself.
+      await page.getByRole('button', { name: '+ New sketch' }).click();
+      await props.getByLabel('Verplaatsing').check();
+      await shot('phases-sketch');
+      await row('Phase 2').click();
+      await details.getByLabel('Sketch 1').check();
+      await details.getByRole('button', { name: 'Phase colour: Blue' }).click();
+      await shot('phases');
+      // Opened full-size, the sketch shows both too.
+      await page.getByRole('button', { name: 'Open sketch "Sketch 1" full-size' }).click();
+      await page.waitForSelector('[data-testid="paper"][data-sketch-id]', { timeout: 5000 });
+      const fullSize = [
+        await props.getByLabel('Verplaatsing').isChecked(),
+        await props.getByLabel('Phase 2').isChecked(),
+        await props.getByLabel('Phase 3').isChecked(),
+      ];
+      await page.getByTestId('back-to-sheet').click();
+      await page.waitForSelector('[data-block-id="operatieschets"]', { timeout: 5000 });
+      check(
+        'phases: a sketch is linked to two phases, from the phase and from the sketch, also full-size',
+        fullSize.join() === 'true,true,false',
+        fullSize.join(),
+      );
+
+      // Picking a phase with a drawing tool on: its details show, not the style for new objects.
+      await page.keyboard.press('l');
+      await row('Phase 2').click();
+      const detailsShown = (await details.count()) === 1;
+      await panel.getByRole('button', { name: 'Duplicate' }).click();
+      const duplicated = (await names()).join();
+      const copyLinked = await details.getByLabel('Sketch 1').isChecked();
+      await row('Phase 2').first().focus();
+      await page.keyboard.press('Delete');
+      const question = (await page.locator('dialog[open]').textContent()) ?? '';
+      await page.locator('dialog[open]').getByRole('button', { name: 'Delete' }).click();
+      const afterDelete = (await names()).join();
+      const focused = await page.evaluate(() => document.activeElement?.textContent ?? '');
+      await page.keyboard.press('Control+z');
+      await row('Phase 2').first().click();
+      check(
+        'phases: a copy has no links; deleting says what is linked, keeps the sketch, and undo restores the link',
+        detailsShown &&
+          duplicated === 'Phase 3,Verplaatsing,Phase 2,Phase 2 copy' &&
+          !copyLinked &&
+          question.includes('1 sketch') &&
+          afterDelete === 'Phase 3,Verplaatsing,Phase 2 copy' &&
+          focused.startsWith('Phase 2 copy') &&
+          (await page.getByTestId('sketch-list').getByRole('button', { name: 'Sketch 1', exact: true }).count()) === 1 &&
+          (await details.getByLabel('Sketch 1').isChecked()),
+        JSON.stringify({ detailsShown, duplicated, copyLinked, afterDelete, focused }),
+      );
+
+      await page.waitForTimeout(1500);
+      await page.reload();
+      await page.waitForSelector('[data-block-id="operatieschets"]', { timeout: 8000 });
+      const reloaded = { names: (await names()).join(), time: (await times())[1] };
+      await row('Phase 2').first().click();
+      check(
+        'phases: order, times, links and colour are kept after an offline reload',
+        reloaded.names === 'Phase 3,Verplaatsing,Phase 2,Phase 2 copy' &&
+          reloaded.time === '17-12-2026 0600 – 1700' &&
+          (await details.getByLabel('Sketch 1').isChecked()) &&
+          (await details.getByRole('button', { name: 'Phase colour: Blue' }).getAttribute('aria-pressed')) === 'true',
+        JSON.stringify(reloaded),
+      );
+      await page.context().setOffline(false);
+    }
+
     // A blank canvas opens on its sheet view: the page with its page sketch and no blocks.
     await page.goto(created[2].replace(/\/sketch\/.*$/, ''));
     await page.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });

@@ -151,6 +151,9 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
   };
   /** Selecting something other than the sketch being edited in place also stops editing it. */
   const select = (s: Selection) => {
+    finishPanelTyping();
+    // A drawing tool would keep the style of new objects in Properties, over the phase's details.
+    if (s?.kind === 'phase') pickTool('select');
     if (inPlaceId !== undefined && sketchOfSelection(project, s)?.id !== inPlaceId) leaveInPlace();
     setSelection(s);
   };
@@ -473,10 +476,20 @@ function useGraphicHint(entity: string | undefined, placed: number): string | un
 
 const mm1 = (n: number) => (Math.round(n * 10) / 10).toString();
 
+/**
+ * Leaves the panel field that is being typed in, so its text is stored. A press on the sheet selects
+ * something else before the browser moves the focus, and the field would be gone by then.
+ */
+function finishPanelTyping() {
+  const el = document.activeElement;
+  if (el instanceof HTMLElement && el.matches('.panel input, .panel textarea')) el.blur();
+}
+
 function stillExists(p: Project, s: Selection): boolean {
   if (!s) return true;
   if (s.kind === 'block') return s.id in p.sheet.blocks;
   if (s.kind === 'sketch') return p.sketches.some((x) => x.id === s.id);
+  if (s.kind === 'phase') return p.phases.some((x) => x.id === s.id);
   return p.sheet.frames.some((x) => x.id === s.id);
 }
 

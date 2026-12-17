@@ -267,8 +267,9 @@ interface Phase {
 ```
 
 - `Project.phases` order is the phase order. No fixed number of phases (master prompt §9.5).
-- Duplicating a phase copies name, description and times; it does not copy sketches or tasks (they are linked, not owned).
-- Deleting a phase removes its id from sketches and tasks; the sketches and tasks remain.
+- Duplicating a phase copies name, description, times and colour; it does not copy sketches or tasks (they are linked, not owned).
+- Deleting a phase removes its id from sketches, tasks and timeline entries; those remain.
+- Added in Phase 6 (plan choices 2 and 3): a start typed without a time is stored as 0000 and an end as 2359, in Dutch time. An end before its start is never stored. In the hour that is repeated in autumn, a typed time is the first one (summer time).
 
 ## 7. Tasks (Opgedragen deeltaken)
 

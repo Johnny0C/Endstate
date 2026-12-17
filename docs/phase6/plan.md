@@ -1,6 +1,6 @@
 # Phase 6 plan: phases, tasks and timeline
 
-Endstate · 2026-12-17 · Status: **waiting for the owner's approval**
+Endstate · 2026-12-17 · Status: **approved by the owner, 2026-12-17** (by starting stage 6.1)
 
 ## Context
 Phase 5 is approved. Phases, tasks and the timeline are the last empty parts of the workspace: their panels say "Comes in Phase 6", and the Tijdlijn and Opgedragen deeltaken blocks on the sheet print only their label. This phase fills them in (master prompt 9.3 to 9.6).
@@ -42,7 +42,7 @@ Already there:
 
 ## Stages (one per session, each tested, then committed)
 
-### 6.1 Times and phases
+### 6.1 Times and phases (DONE, 2026-12-17)
 - Reading and writing times (`src/model/time.ts`) and a date and time field for all later stages.
 - New module `src/planning`: changes to phases, tasks and entries as pure functions, and the Phases panel with details in Properties. Linking sketches from the phase and from the sketch.
 - **Tests:** unit (valid and invalid times, both clock changes, order, duplicate, delete with links, undo); component (form); e2e (create, time, reorder, link, delete, undo, reload, offline).

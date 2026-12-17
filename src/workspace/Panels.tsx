@@ -27,6 +27,8 @@ import { TOOLS, type ToolId } from '../canvas/tools';
 import { GraphicDetails } from '../graphics/GraphicDetails';
 import { LayersPanel } from '../layers/LayersPanel';
 import { SymbolDetails } from '../library/SymbolDetails';
+import { PhaseDetails, SketchPhases } from '../planning/PhaseDetails';
+import { PhasesPanel } from '../planning/PhasesPanel';
 import { CUSTOM_MAX_MM, pageSizeMm } from '../model/paper';
 
 export type PanelSide = 'left' | 'right' | 'bottom';
@@ -294,8 +296,13 @@ export function LeftPanelBody({
             ))}
         </div>
       </Section>
-      <Section title={t('panel.phases')}>
-        <Later text={t('panel.later', { phase: 6 })} />
+      <Section title={t('panel.phases')} testId="phases">
+        <PhasesPanel
+          project={project}
+          store={store}
+          selectedId={selection?.kind === 'phase' ? selection.id : undefined}
+          onSelect={(id) => onSelect({ kind: 'phase', id })}
+        />
       </Section>
       <Section title={t('panel.tasks')}>
         <Later text={t('panel.later', { phase: 6 })} />
@@ -628,9 +635,15 @@ function Properties({
     );
   }
 
+  if (selection?.kind === 'phase') {
+    const phase = project.phases.find((p) => p.id === selection.id);
+    return phase ? <PhaseDetails key={phase.id} project={project} store={store} phase={phase} /> : null;
+  }
+
   if (selection?.kind === 'frame') {
     const frame = project.sheet.frames.find((f) => f.id === selection.id);
     if (!frame) return null;
+    const shown = project.sketches.find((s) => s.id === frame.sketchId);
     const fields = [
       ['x', t('props.x')],
       ['y', t('props.y')],
@@ -641,7 +654,7 @@ function Properties({
     return (
       <div className="props">
         <p className="panel-line">
-          <strong>{project.sketches.find((s) => s.id === frame.sketchId)?.name}</strong>
+          <strong>{shown?.name}</strong>
         </p>
         <div className="props--grid">
           {fields.map(([key, name]) => (
@@ -660,6 +673,7 @@ function Properties({
           </p>
         )}
         {sketchButtons(frame.sketchId, area && visibleFrameRect(frame, area) !== undefined)}
+        {shown && <SketchPhases project={project} store={store} sketch={shown} />}
       </div>
     );
   }
@@ -682,6 +696,7 @@ function Properties({
         <p className="panel-line">{t('props.size', { w: mm(sketch.widthMm), h: mm(sketch.heightMm) })}</p>
         {isPage && <p className="panel-line">{t('props.pageSketch')}</p>}
         {sketchButtons(sketch.id)}
+        <SketchPhases project={project} store={store} sketch={sketch} />
       </div>
     );
   }

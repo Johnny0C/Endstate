@@ -18,8 +18,8 @@ The project screen around the sheet (wireframe screen 1) or around one sketch op
   work outside text fields (also on a drop-down, slider or colour picker).
 - `Panels.tsx`: left (the drawing tools, with the sketch being edited in place; sketch list: select, open, rename, delete with confirmation, a "clipped"
   tag; "+ New sketch" adds a frame and its sketch; "+ Whole-page sketch" / "Remove whole-page
-  sketch" (with confirmation) on a planning sheet; Phases and Tasks
-  name the phase that builds them; Symbol library: `src/library/`), right (Properties of the selection: block size
+  sketch" (with confirmation) on a planning sheet; Phases: `src/planning/`; Tasks
+  names the phase that builds it; Symbol library: `src/library/`), right (Properties of the selection: block size
   and label renames, sketch name and size, frame position and size in mm with the clipped warning,
   Edit on the sheet, Open full-size, Duplicate sketch; Layers: `src/layers/`; Symbol details: `src/library/`), bottom (Timeline editor: Phase 6).
   In a sketch view the left panel is Tools (Phase 3) and Symbol library (`src/library/`), and Properties

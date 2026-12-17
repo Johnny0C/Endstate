@@ -1239,6 +1239,52 @@
   white-space: nowrap;
 }
 
+/* ---- Phases (stage 6.1) ---- */
+.plan-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.plan-row__name {
+  overflow-wrap: anywhere;
+}
+.plan-row__time {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+.plan-text {
+  min-height: 60px;
+  resize: vertical;
+}
+.plan-link {
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+.period {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.period__edge {
+  display: grid;
+  grid-template-columns: 1fr 64px auto;
+  gap: 2px var(--space-1);
+  align-items: center;
+}
+.period__edge .input {
+  width: 100%;
+  min-width: 0;
+}
+.period__name,
+.period__note {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.period__name {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
 /* ---- Lines and areas (stage 5.3) ---- */
 .sketch-sel__point,
 .sketch-sel__add circle {

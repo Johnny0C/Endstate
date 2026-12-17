@@ -274,7 +274,16 @@ Read this file first in every session.
     - A frame of 62 seconds in one run was Windows going into standby (System log, Kernel-Power 506 and 507). Check that log before hunting for a freeze.
     - In Windows PowerShell 5.1, `Get-Content` without `-Encoding utf8` damages "×" and "±" when the file is written back. Edit files with the Edit tool or node.
   - **Footer DONE (2026-12-16, owner's request):** version, "Made in NL", Dutch and Ukrainian flag (`src/shell/Footer.tsx`).
-- **Phase 6 (phases, tasks, timeline) is PLANNED, not started: `docs/phase6/plan.md` waits for the owner's approval.** Five stages (6.1 to 6.5), one per session, each tested and committed. Decisions 57 to 59 come from the owner's answers.
+- **Phase 6 (phases, tasks, timeline) is IN PROGRESS.** The owner approved the plan on 2026-12-17: `docs/phase6/plan.md`. Five stages (6.1 to 6.5), one per session, each tested and committed. Decisions 57 to 59 come from the owner's answers.
+  - **6.1 DONE (2026-12-17).** Typed times (`src/model/time.ts`) and `src/planning`: `ops.ts` (phase recipes), `period.ts` + `PeriodFields.tsx` (date and time fields), `PhasesPanel.tsx`, `PhaseDetails.tsx` (also the phases of a sketch). 629 unit tests, 266/266 e2e checks pass. **Next: 6.2 (tasks and their table).**
+  - Stage 6.1 notes:
+    - `PeriodFields` is meant for tasks and events too. A milestone has one time, so 6.3 must add a variant without an end.
+    - While the end is before the start nothing is stored; changing both moves the whole period in one undo step.
+    - Recipes for tasks and for milestones and events are not there yet: they come in 6.2 and 6.3, when they are used.
+    - `Selection` has the kind `phase`. Picking one switches to the Select tool, because a drawing tool puts the style of new objects in Properties.
+    - `select()` in `Workspace` first leaves the panel field being typed in: a press on the sheet removed that field before its text was stored. This also covers the older Properties fields.
+    - Focus after a question (`ConfirmDialog`) must be set in an effect, not a layout effect: until the dialog is closed, nothing behind it can take the focus.
+    - The second 0230 in the autumn night cannot be typed; the field says that the first is used.
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.
   - (b) DONE. Vector PDF export: exact page sizes for ISO 216 and custom sizes, fonts embedded.
