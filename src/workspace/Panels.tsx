@@ -7,6 +7,7 @@ import { blocksOf } from '../model/template';
 import type { ProjectStore } from '../project/store';
 import { CommitField } from '../shell/CommitField';
 import { ConfirmDialog } from '../shell/ConfirmDialog';
+import { useHoverHelp } from '../shell/HoverHelp';
 import { uuidv7 } from '../model/ids';
 import { isClipped, newFrameRect, nextSketchName, sketchAreaRect, visibleFrameRect } from '../sheet/frames';
 import { layoutSheet, type Rect } from '../sheet/layout';
@@ -323,9 +324,9 @@ export function LeftPanelBody({
 interface ToolsProps {
   tool: ToolId;
   onTool: (tool: ToolId) => void;
-  /** A refusal (e.g. the active layer is locked), shown instead of the tool's hint. */
+  /** A refusal (e.g. the active layer is locked). */
   message?: string | undefined;
-  /** Instead of the tool\'s own hint. */
+  /** What the next click does, for a line or area being drawn. */
   hint?: string | undefined;
   /** How many objects are selected (shown with the Select tool). */
   selectedCount?: number;
@@ -384,11 +385,26 @@ export function ToolsSection({
   editing,
 }: ToolsProps) {
   const [open, setOpen] = useFold('drawing');
-  const status = (
+  // How a tool works is in the card over its button. In view stays what changes while drawing, and the
+  // hint of the two tools that have no button here.
+  const note = message ?? hint ?? (tool === 'symbol' || tool === 'graphic' ? t(`tool.hint.${tool}`) : undefined);
+  const status = note !== undefined && (
     <p className={message ? 'panel-note panel-note--warn' : 'panel-note'} role="status" data-testid="tool-hint">
-      {message ?? hint ?? t(idle ? 'tool.hint.sheet' : `tool.hint.${tool}`)}
+      {note}
     </p>
   );
+  const { helpFor, help } = useHoverHelp((id) => {
+    const of = TOOLS.find((x) => x.id === id);
+    if (!of) return null;
+    return (
+      <div className="symbol-info">
+        <p className="symbol-info__name">{t('tool.button', { name: t(`tool.${of.id}`), key: of.key })}</p>
+        {of.id === 'select' && idle && <p>{t('tool.hint.sheet')}</p>}
+        <p>{t(`tool.hint.${of.id}`)}</p>
+        {of.id !== 'select' && <p className="symbol-info__note">{t('tool.style')}</p>}
+      </div>
+    );
+  });
   return (
     <section className="panel-section" data-testid="tools">
       {editing && (
@@ -414,7 +430,7 @@ export function ToolsSection({
               type="button"
               className={`btn tool-bar__tool ${tool === id ? 'tool-bar__tool--active' : ''}`}
               aria-pressed={tool === id}
-              title={t('tool.button', { name, key })}
+              {...helpFor(id)}
               data-tool={id}
               onClick={() => onTool(id)}
             >
@@ -424,6 +440,7 @@ export function ToolsSection({
           );
         })}
       </div>
+      {help}
       {open && status}
       {tool === 'select' && !idle && (
         <p className="panel-note" data-testid="selection-count">
@@ -432,10 +449,9 @@ export function ToolsSection({
             : t(selectedCount === 1 ? 'select.one' : 'select.many', { n: selectedCount })}
         </p>
       )}
-      {tool !== 'select' && tool !== 'symbol' && tool !== 'graphic' && <p className="panel-note">{t('tool.style')}</p>}
       </Fold>
       {/* Closed, it still says why nothing can be drawn and what the next click does. */}
-      {!open && (message ?? hint) && status}
+      {!open && status}
     </section>
   );
 }

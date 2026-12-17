@@ -196,7 +196,7 @@ describe('properties', () => {
 });
 
 describe('Tools panel', () => {
-  it('shows the 11 tools with their keys; the picked one is pressed and its hint is shown', () => {
+  it('shows the 11 tools with their keys; the picked one is pressed; a refusal is shown', () => {
     const onTool = vi.fn();
     const { rerender } = render(<ToolsPanelBody tool="select" onTool={onTool} />);
     const bar = screen.getByRole('toolbar', { name: 'Drawing tools' });
@@ -205,15 +205,41 @@ describe('Tools panel', () => {
     expect(onTool).toHaveBeenCalledWith('rect');
     rerender(<ToolsPanelBody tool="rect" onTool={onTool} />);
     expect(screen.getByRole('button', { name: /Rectangle/ }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByTestId('tool-hint').textContent).toContain('Shift makes a square');
+    expect(screen.queryByTestId('tool-hint')).toBeNull();
     rerender(<ToolsPanelBody tool="rect" onTool={onTool} message="The active layer is locked." />);
     expect(screen.getByTestId('tool-hint').textContent).toBe('The active layer is locked.');
   });
 
-  it('on the sheet: says how to start, and shows which sketch is being edited, with a way out', () => {
+  it('explains a tool in a card while the pointer rests on it, until it leaves or presses', () => {
+    vi.useFakeTimers();
+    try {
+      render(<ToolsPanelBody tool="rect" onTool={vi.fn()} idle />);
+      const rect = screen.getByRole('button', { name: /Rectangle/ });
+      fireEvent.pointerEnter(rect);
+      expect(screen.queryByTestId('hover-help')).toBeNull();
+      act(() => void vi.advanceTimersByTime(400));
+      const card = screen.getByRole('tooltip');
+      expect(card.textContent).toContain('Shift makes a square');
+      expect(card.textContent).toContain('Properties sets the style');
+      expect(rect.getAttribute('aria-describedby')).toBe(card.id);
+      fireEvent.pointerLeave(rect);
+      expect(screen.queryByTestId('hover-help')).toBeNull();
+
+      const select = screen.getByRole('button', { name: /Select/ });
+      fireEvent.pointerEnter(select);
+      act(() => void vi.advanceTimersByTime(400));
+      expect(screen.getByRole('tooltip').textContent).toContain('Double-click a sketch');
+      fireEvent.pointerDown(select);
+      expect(screen.queryByTestId('hover-help')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('on the sheet: shows which sketch is being edited, with a way out', () => {
     const onDone = vi.fn();
     const { rerender } = render(<ToolsPanelBody tool="select" onTool={vi.fn()} idle />);
-    expect(screen.getByTestId('tool-hint').textContent).toContain('Double-click a sketch');
+    expect(screen.queryByTestId('tool-hint')).toBeNull();
     expect(screen.queryByTestId('selection-count')).toBeNull();
     rerender(<ToolsPanelBody tool="select" onTool={vi.fn()} editing={{ name: 'Sketch 1', onDone }} />);
     expect(screen.getByTestId('editing-sketch').textContent).toContain('Editing "Sketch 1" on the sheet.');

@@ -2229,6 +2229,24 @@ async function suite(kind, port) {
         toolsFolded && stayedFolded && (await tools.getByRole('toolbar').isVisible()),
         JSON.stringify({ toolsFolded, stayedFolded }),
       );
+      // The help of a drawing tool is in a card over its button, not in the panel.
+      const notInPanel = (await page.getByTestId('tool-hint').count()) === 0;
+      await page.locator('[data-tool="rect"]').hover();
+      const helpCard = page.getByTestId('hover-help');
+      await helpCard.waitFor({ timeout: 3000 });
+      const helpText = await helpCard.textContent();
+      const helpBox = await helpCard.boundingBox();
+      const toolsPanel = await page.getByTestId('panel-left').boundingBox();
+      await shot('tool-help');
+      await page.mouse.move(lp(50, 50).x, lp(50, 50).y);
+      await helpCard.waitFor({ state: 'detached', timeout: 3000 });
+      check(
+        'resting on a drawing tool explains it in a card beside the panel',
+        notInPanel &&
+          helpText.includes('Shift makes a square') &&
+          helpBox.x >= toolsPanel.x + toolsPanel.width,
+        JSON.stringify({ notInPanel, helpText }),
+      );
       await line_graphics.locator('summary').click();
       // A picked entry that the filter hides leaves nothing marked, so the first match can be clicked.
       const entries = line_graphics.getByLabel('Lines and areas', { exact: true });

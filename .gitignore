@@ -22,3 +22,8 @@ tools/**/.venv/
 # App build and test output
 dev-dist/
 out/
+
+# Internal docs, not for the public repository (owner, 2026-12-17)
+docs/Endstate brief for Claude Code v2.md
+docs/Endstate-brand-package-v2.zip
+docs/preview.png

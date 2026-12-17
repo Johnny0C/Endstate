@@ -330,12 +330,12 @@ Read this file first in every session.
 ### Noted for later (owner)
 
 - 2026-12-16: the name of an assembly area (field T, decision 53) should stand BELOW the "AA" / "TAA" text. Shelved by the owner; not built yet.
-- 2026-12-16: composition of control measures (8.1.3, p. 392, Figure 8-1): a unit symbol with its amplifiers inside an attack arrow or feint, and text amplifiers inside an area. Text amplifiers are stage 5.4. A symbol can be put on an arrow by hand today, but does not move with it; "attach a symbol to a graphic" is NOT in any plan. Proposed: a small stage after 5.4. Owner to decide.
+- 2026-12-16: composition of control measures (8.1.3, p. 392, Figure 8-1): a unit symbol with its amplifiers inside an attack arrow or feint, and text amplifiers inside an area. Text amplifiers are stage 5.4. A symbol can be put on an arrow by hand today, but does not move with it; "attach a symbol to a graphic" is NOT in any plan. Owner decided (2026-12-17): a nice to have, to be built in the cleanup phase, not now.
 - 2026-12-16 (to do): different lines and areas have the same name in the list, e.g. "Main Attack" is both the axis of advance (25:151403, the double-headed arrow) and the direction of attack; the owner took the arrow for missing. Make them tell apart (e.g. show the category, "Axis of Advance" or "Direction of Attack"), without changing the official names. Check all duplicate names, also Supporting Attack and Feint.
 
 ### Still open (ask the owner)
 
-- 25:212902 "Q": the standard prints a Y. The owner thinks it is an error in the standard; left as it is (Q) for now (2026-12-16).
+Nothing at the moment. (25:212902 stays "Q": owner decided 2026-12-17; the standard's Y is taken as an error in the standard.)
 
 ## 4. Standard and symbol sources
 
