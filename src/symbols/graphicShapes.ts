@@ -134,6 +134,9 @@ const DECORATED_AREAS: ReadonlySet<string> = new Set(
   '151000 151203 151800 270100 270200 270300 270400 270801'.split(' '),
 );
 
+/** An area with marks along its sides: the library's. */
+export const isDecoratedArea = (entity: string) => DECORATED_AREAS.has(entity);
+
 /** Half the passage between the body lines of an arrow with text inside. */
 const BODY = 8;
 /** The length of the box at the rear of Follow and Assume/Support, for a text of this width. */

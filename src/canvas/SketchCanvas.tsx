@@ -7,7 +7,7 @@
 // - With a line or area picked in the Tactical graphics panel, GraphicPlacer places its points.
 // - With the Select tool, SelectionEditor selects and edits, but only in the sketch being edited
 //   (`active`). Otherwise it is a static picture and the parent handles the pointer.
-// - With the Select tool, resting on a symbol shows its card, in a static picture too (stage 4.5).
+// - With the Select tool, resting on a symbol, line or area shows its card, in a static picture too (stage 4.5).
 import { useEffect, useRef, useState } from 'react';
 import type { DrawStyle } from '../drawing/presets';
 import { useSymbolCard } from '../library/useSymbolCard';

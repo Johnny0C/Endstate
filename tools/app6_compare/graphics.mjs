@@ -1,7 +1,7 @@
 // Pictures of our lines and areas next to the standard's template and example (Phase 5). It judges nothing: a
 // person looks at them. Needs out/icons from extract_icons.py. Writes out/graphics/<name>-<n>.png (git-ignored).
 //
-//   node tools/app6_compare/graphics.mjs [--enemy] [--planned] [--empty] [code ...]
+//   node tools/app6_compare/graphics.mjs [--enemy] [--planned] [--empty] [--smooth] [code ...]
 //
 // The pink numbers are the points. Without codes it draws all 302, 33 on a page.
 import fs from 'node:fs';
@@ -22,6 +22,13 @@ const TEXTS = {
   X: '500FTAGL', X1: '3000FTAGL', X2: 'GL', X3: 'GL', AM: '1200', AM1: '2800', AM2: '3400', AM3: '5000',
   AP: 'AB1234', Y: '32UMB12341234',
 }; // prettier-ignore
+/** With --smooth: more bends than the usual example points have. */
+const CURVY = Object.fromEntries(
+  Object.entries({
+    axis: [[94, 12], [72, 38], [40, 30], [8, 58], [94, 38]],
+    arrowLine: [[94, 12], [72, 38], [40, 30], [8, 58]],
+  }).map(([rule, points]) => [rule, points.map(([x, y]) => ({ x, y }))]),
+); // prettier-ignore
 const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const kebab = (k) => k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 const markup = (parts) =>
@@ -54,13 +61,13 @@ try {
   const { loadGraphicLibrary } = await load('graphicLibrary');
   const { mmPerUnit } = await load('graphicUnits');
   const { samplePoints } = await load('graphicSamples');
-  const { graphicsData, graphicFieldIds, takesEchelon, takesModifier } = await load('graphics');
+  const { graphicsData, graphicFieldIds, takesEchelon, takesModifier, canBeSmooth } = await load('graphics');
   const { plainSidc } = await load('sidc');
   const engine = createGraphicEngine(await loadCodeList(), await loadGraphicLibrary());
 
   const cell = (code) => {
     const full = !has('empty');
-    const points = samplePoints(code);
+    const points = (has('smooth') && CURVY[graphicsData.graphics[code].rule]) || samplePoints(code);
     const drawing = engine.drawing({
       sidc: {
         ...plainSidc('25', code),
@@ -72,6 +79,7 @@ try {
       },
       modifiers: full ? Object.fromEntries(graphicFieldIds(code).map((id) => [id, TEXTS[id] ?? id])) : {},
       points,
+      smooth: has('smooth'),
     });
     const ours =
       drawing.state === 'drawn'
@@ -85,14 +93,15 @@ try {
       <svg viewBox="-12 -12 124 94" font-family="Arial">${ours}<g fill="#f0f">${dots.join('')}</g></svg></div></div>`;
   };
 
-  const codes = wanted.length ? wanted : Object.keys(graphicsData.graphics);
-  const name = ['graphics', ...['enemy', 'planned', 'empty'].filter(has)].join('-');
+  const all = Object.keys(graphicsData.graphics);
+  const codes = wanted.length ? wanted : has('smooth') ? all.filter(canBeSmooth) : all;
+  const name = ['graphics', ...['enemy', 'planned', 'empty', 'smooth'].filter(has)].join('-');
   browser = await chromium.launch({ channel: 'msedge' });
   const page = await browser.newPage({ viewport: { width: 1590, height: 500 } });
   for (let i = 0; i * 33 < codes.length; i++) {
     await page.setContent(`<style>body{margin:4px;font:12px Arial}.g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
-      .c{border:1px solid #999}.r{display:flex;align-items:center}img,i{width:150px;max-height:150px;object-fit:contain}
-      svg{width:215px;height:165px}</style><div class="g">${codes.slice(i * 33, i * 33 + 33).map(cell).join('')}</div>`);
+      .c{border:1px solid #999}.r{display:flex;align-items:center}img,i{width:${wanted.length ? 50 : 150}px;max-height:150px;object-fit:contain}
+      svg{width:${wanted.length ? 420 : 215}px;height:${wanted.length ? 320 : 165}px}</style><div class="g">${codes.slice(i * 33, i * 33 + 33).map(cell).join('')}</div>`);
     await page.screenshot({ path: path.join(outDir, `${name}-${i + 1}.png`), fullPage: true });
   }
   console.log(`${codes.length} graphics in ${path.relative(process.cwd(), outDir)}`);

@@ -20,7 +20,7 @@ import {
   type SymbolConfig,
   type SymbolIssue,
 } from '../symbols/validate';
-import { Favorites, SaveFavorite } from './Favorites';
+import { Favorites, SaveFavorite, symbolFavorites } from './Favorites';
 import { LibraryBrowser, type LibraryView } from './LibraryBrowser';
 import { DroppedNote, SymbolForm, type ConfigChange } from './SymbolForm';
 import { SymbolInfo } from './SymbolInfo';
@@ -142,9 +142,10 @@ function Picker({
         </select>
       </label>
       <Favorites
+        kind={symbolFavorites}
         list={list}
-        engine={engine}
-        symbol={symbol}
+        picture={(s) => <SymbolPreview drawing={engine.drawing(s.config)} />}
+        item={symbol}
         onPick={replace}
         onPlace={() => onPlacing(true)}
         onDragStart={(e, favorite) => startDrag(e, 'favorite', () => replace(favorite))}
@@ -201,8 +202,9 @@ function Picker({
       </button>
       <p className="panel-note">{t('library.hint')}</p>
       <SaveFavorite
+        kind={symbolFavorites}
         list={list}
-        symbol={symbol}
+        item={symbol}
         onSaved={() => onView({ ...view, favoritesOpen: true })}
       />
       {lost?.from === symbol.config && <DroppedNote dropped={lost.issues} />}

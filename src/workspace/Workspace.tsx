@@ -534,7 +534,7 @@ function useUndoShortcuts(store: ProjectStore) {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest('input:not([type=range], [type=color]), textarea, [contenteditable="true"]')) return;
+      if (target?.closest('input:not([type=range], [type=color], [type=checkbox]), textarea, [contenteditable="true"]')) return;
       const key = e.key.toLowerCase();
       if (key === 'z' && !e.shiftKey) store.undo();
       else if (key === 'y' || (key === 'z' && e.shiftKey)) store.redo();

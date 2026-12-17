@@ -2461,6 +2461,67 @@ async function suite(kind, port) {
         JSON.stringify({ curved: curved.bend, straight: straight.bend, other: other.bend, back: back.bend }),
       );
 
+      // Stage 5.4b: an axis of advance starts smooth; the switch; a favourite; the card over a placed one.
+      await pickGraphic('151403');
+      const smoothBox = line_graphics.getByLabel('Smooth of the line or area');
+      const startsSmooth = await smoothBox.isChecked();
+      await line_graphics.getByLabel('Name (T) of the line or area').fill('White');
+      await page.keyboard.press('Enter');
+      await line_graphics.getByRole('button', { name: 'Save as favourite' }).click();
+      const gSuggested = await line_graphics.getByLabel('Name of the favourite').inputValue();
+      await line_graphics.getByLabel('Name of the favourite').fill('Main axis');
+      await page.keyboard.press('Enter');
+      const gFavorites = page.getByTestId('graphic-favorite');
+      await gFavorites.first().waitFor({ timeout: 3000 });
+      await pickGraphic('140300');
+      const phaseSmooth = await smoothBox.isChecked();
+      await gFavorites.first().dblclick(); // picks it and starts drawing
+      await page.mouse.move(lp(50, 50).x, lp(50, 50).y);
+      for (const [x, y] of [[88, 42], [70, 40], [55, 60], [80, 48]]) await line_click(x, y);
+      const beforeAxis = await lineIds();
+      await page.keyboard.press('Enter');
+      const axisId = (await lineIds()).find((id) => !beforeAxis.includes(id));
+      const axisMade = await stored(lineSketch, axisId);
+      const axisShape = page.locator(`[data-testid="paper"] [data-object-id="${axisId}"]`);
+      const pathLength = () => axisShape.evaluate((el) => el.querySelector('path').getAttribute('d').length);
+      const smoothLength = await pathLength();
+      await page.keyboard.press('Escape');
+      const tip = lp(88, 42);
+      await page.mouse.move(tip.x + 30, tip.y - 60);
+      await page.mouse.move(tip.x - 1, tip.y);
+      const axisCard = page.getByTestId('placed-card');
+      await axisCard.waitFor({ timeout: 3000 });
+      const axisCardText = await axisCard.textContent();
+      await shot('axis-smooth-card');
+      await page.mouse.click(tip.x - 1, tip.y);
+      await page.getByLabel('Smooth of the selected lines and areas').uncheck();
+      const straightAxis = await stored(lineSketch, axisId);
+      const straightLength = await pathLength();
+      await page.keyboard.press('Control+z');
+      const smoothAgain = await stored(lineSketch, axisId);
+      await shot('axis-selected');
+      await page.keyboard.press('Escape');
+      await pickGraphic('140300'); // for the sheet, below
+      check(
+        'an axis of advance starts smooth and a phase line does not; the switch in the details is one undo step',
+        startsSmooth &&
+          !phaseSmooth &&
+          axisMade?.smooth === true &&
+          straightAxis.smooth === undefined &&
+          smoothAgain.smooth === true &&
+          smoothLength > 5 * straightLength,
+        JSON.stringify({ startsSmooth, phaseSmooth, smoothLength, straightLength, made: axisMade?.smooth, off: straightAxis?.smooth, back: smoothAgain?.smooth }),
+      );
+      check(
+        'offline, a line or area is saved as a favourite and drawn from it; the card over a placed one tells its values',
+        gSuggested === 'Main Attack (Axis of Advance) White' &&
+          axisMade?.sidc.entity === '151403' &&
+          axisMade.modifiers.T === 'White' &&
+          axisCardText.includes('Main Attack (Axis of Advance)') &&
+          axisCardText.includes('White'),
+        JSON.stringify({ gSuggested, entity: axisMade?.sidc.entity, axisCardText }),
+      );
+
       // On the sheet: the tool draws straight into a frame.
       await page.getByTestId('back-to-sheet').click();
       const onSheetFrame = page.locator(`[data-sketch-id="${lineSketch}"][data-frame-id]`);
@@ -2478,9 +2539,13 @@ async function suite(kind, port) {
       }
       await page.keyboard.press('Enter');
       await page.waitForTimeout(1500);
+      const keptFavorite = await page.getByTestId('graphic-favorite').count();
       check(
         'on the sheet, a line is drawn straight into a frame',
-        stillOpen && (await onSheetFrame.locator('[data-shape="graphic"]').count()) === 3,
+        stillOpen &&
+          keptFavorite === 1 &&
+          (await onSheetFrame.locator('[data-shape="graphic"]').count()) === 4,
+        JSON.stringify({ stillOpen, keptFavorite, n: await onSheetFrame.locator('[data-shape="graphic"]').count() }),
       );
       await page.keyboard.press('Escape');
       await page.keyboard.press('Escape');

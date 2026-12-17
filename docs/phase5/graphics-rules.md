@@ -101,7 +101,7 @@ judged by the owner yet (stages 5.5 and 5.6).
 - 242200: the angles (AN) are not written; they are not in our data either.
 - 110100, 190100, 190200 and 218400 have no picture to compare with; see the pages of the standard.
 
-**Attack arrows that bend** (owner's question, 2026-12-16; for the "Smooth" switch in 5.4)
+**Attack arrows that bend** (owner's question, 2026-12-16; solved in 5.4b, see "Smooth" below)
 
 - The standard allows it: axes of advance, Counter-Attack, Counterattack by Fire and Advance to Contact have 3 to 50
   points, directions of attack 2 or more. It prints the axes and Advance to Contact (342900) curved, the two
@@ -110,6 +110,19 @@ judged by the owner yet (stages 5.5 and 5.6).
 - Tried with 4 points and with a curve of 14: the body follows both. With many points close together, the texts of the
   axes pile up at the rear, and the crossing of 151401 and 151402 is squeezed against the arrowhead. So smoothing must
   not simply hand more points to the drawing: texts and crossing have to be placed from the points of the user.
+
+## Smooth (decisions 48 and 51, stage 5.4b)
+
+- The switch is there where the shape between the points is free: lines, areas, attack arrows, directions of attack, the
+  flight path and Multiple Strike. Not for an overhead wire (282003: straight from pylon to pylon), air corridors, fixed
+  shapes, and the placeholders. New axes of advance and Advance to Contact start smooth; everything else starts straight.
+- **The curve is ours, not the standard's:** the standard prints curves but gives no rule for them. It goes through every
+  point of the user. The front of an arrow stays straight over the length of its head.
+- A line or arrow is drawn stretched out and then laid along the curve, so teeth, wire, arrowheads, texts and the crossing
+  of 151401 and 151402 keep their size and place. An area with teeth is drawn with straight sides first, and each side is
+  then laid on its part of the curve.
+- In a bend tighter than half the width of an arrow, its inner line gets a corner, and the crossing is pulled out of shape.
+  Move the points further apart, or make the arrow narrower.
 
 ## The library
 
@@ -127,8 +140,10 @@ offline use. Its network function, `SVGLookup.getData()`, is not called anywhere
 - Resizing moves the points. Texts and marks keep their size (`labelMm`).
 - A graphic is picked by its lines and texts, not by the inside of an area.
 - Since stage 5.4a all text fields of the template, the echelon, the modifiers and the text height can be filled in, before and
-  after placing. Not yet there (5.4b): "Smooth", favourites and the hover card over placed ones. Tiles cannot be dragged:
-  a graphic is placed by its points.
+  after placing. Tiles cannot be dragged: a graphic is placed by its points.
+- A favourite (5.4b) keeps the code, all fields, text height, TAA and smooth, but no points. It is kept in this browser,
+  in a list of its own.
+- The card over a placed one appears on its lines and texts, not inside an area, and stands beside the pointer.
 - Lines and areas with the same name show the heading of the standard behind it, e.g. "Main Attack (Axis of Advance)".
 
 ## Names, and the tactical assembly area (decision 53)

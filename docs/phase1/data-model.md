@@ -222,6 +222,8 @@ interface TacticalGraphicObject extends ObjectBase {
   sidc: Sidc;                       // symbol set 25
   points: { x: number; y: number }[];  // control points in mm; count within the code's min..max
   labelMm?: number;                 // text height; marks on the line scale with it; missing = 3 (stage 5.2)
+  tactical?: boolean;               // an assembly area written as "TAA" (decision 53)
+  smooth?: boolean;                 // a curve through the points instead of straight pieces (decision 48, stage 5.4b)
   modifiers: Record<string, string>;
 }
 ```

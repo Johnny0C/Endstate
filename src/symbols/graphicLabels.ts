@@ -56,6 +56,8 @@ export interface PlacedLabel {
 export interface LabelSource {
   entity: string;
   points: Line;
+  /** A smooth line or arrow: the curve between each two of its points. */
+  pieces?: readonly Line[] | undefined;
   shapes: readonly Shape[];
   sidc: Sidc;
   modifiers: Readonly<Record<string, string>>;
@@ -210,6 +212,9 @@ const longest = (line: Line): [Pt, Pt] => {
   return [line[best - 1] as Pt, line[best] as Pt];
 };
 
+const longestOf = (lines: readonly Line[]) =>
+  [...lines].sort((l, m) => lengthOf(m) - lengthOf(l))[0] as Line;
+
 const BESIDE: ReadonlySet<string> = new Set(['above', 'below', 'right', 'outsideLeft']);
 
 /** The alternating-traffic arrow of a supply route lies this far from the route. */
@@ -221,6 +226,9 @@ export function placeLabels(s: LabelSource): PlacedLabel[] {
   const rule = ruleName(entity);
   const out: PlacedLabel[] = [];
   const [a, b, c, d] = p as [Pt, Pt, Pt, Pt];
+  const curved = s.pieces;
+  /** The ends of the line as it is drawn. */
+  const lineEnds = () => endsOf(curved ? curved.flat() : p);
   const outline = outlineOf(entity, p, shapes);
   const centre = () =>
     ['circle', 'ellipse', 'turnedRectangle', 'rangeCircles', 'safeDistance'].includes(rule)
@@ -306,6 +314,7 @@ export function placeLabels(s: LabelSource): PlacedLabel[] {
     }
   };
   const inMiddle = (rows: readonly Row[], place: (at: Pt, dir: Pt, repeat: boolean) => void) => {
+    if (curved) return onCurve(curved, rows, place);
     if (entity === '140601') {
       // The bow tie of an aviation axis is in the middle of the first piece: the text goes before it.
       const dir = direction(a, b);
@@ -330,6 +339,32 @@ export function placeLabels(s: LabelSource): PlacedLabel[] {
       }
     }
     place(at, dir, false);
+  };
+  /** The same places on a smooth line: the middles of the curve between the user's points. */
+  const onCurve = (
+    legs: readonly Line[],
+    rows: readonly Row[],
+    place: (at: Pt, dir: Pt, repeat: boolean) => void,
+  ) => {
+    const width = Math.max(0, ...rows.map(rowWidth));
+    const placeAt = (leg: Line, fraction: number, repeat: boolean) => {
+      const { p: at, dir } = along(leg, fraction);
+      place(at, dir, repeat);
+    };
+    if (entity === '140601') {
+      const whole = legs.flat();
+      return placeAt(whole, Math.min(1, (SIZE * 1.2 + width / 2) / (lengthOf(whole) || 1)), false);
+    }
+    if (graphic?.segments || entity === '290101') {
+      const fit = legs.filter((l) => distance(l[0] as Pt, l.at(-1) as Pt) >= width + SIZE);
+      return (fit.length ? fit : [longestOf(legs)]).forEach((l, i) => placeAt(l, 0.5, i > 0));
+    }
+    // The piece that is halfway.
+    let rest = legs.reduce((sum, l) => sum + lengthOf(l), 0) / 2;
+    for (const leg of legs) {
+      rest -= lengthOf(leg);
+      if (rest <= 1e-9) return placeAt(leg, 0.5, false);
+    }
   };
   const up = (angle: number): Pt => ({ x: Math.sin(angle), y: -Math.cos(angle) });
   const down = (angle: number): Pt => ({ x: -Math.sin(angle), y: Math.cos(angle) });
@@ -368,7 +403,7 @@ export function placeLabels(s: LabelSource): PlacedLabel[] {
         break;
       case 'endsAbove':
       case 'endsBelow': {
-        const ends = endsOf(p);
+        const ends = lineEnds();
         const short = p.length === 2 && distance(a, b) < 2 * width + SIZE;
         if (short) {
           const angle = upright(direction(a, b));
@@ -387,25 +422,25 @@ export function placeLabels(s: LabelSource): PlacedLabel[] {
         break;
       }
       case 'endsBeside':
-        if (entity === '110500') for (const at of starCentres(p, width)) put(rows, at, 0, false);
-        else for (const end of endsOf(p)) beside(rows, end.p, end.out, 0);
+        if (entity === '110500') for (const at of starCentres(curved ? curved.flat() : p, width)) put(rows, at, 0, false);
+        else for (const end of lineEnds()) beside(rows, end.p, end.out, 0);
         break;
       case 'endBeside': {
-        const end = endsOf(p)[1];
+        const end = lineEnds()[1];
         if (end) beside(rows, end.p, end.out, 0);
         break;
       }
       case 'endBelow': {
-        const end = endsOf(p)[1];
+        const end = lineEnds()[1];
         if (end) beside(rows, plus(end.p, end.out, -SIZE), down(upright(end.out)), 0);
         break;
       }
       case 'endsOn':
-        if (isEnemy) for (const end of endsOf(p)) enemy(plus(end.p, end.out, -SIZE * 2), upright(end.out));
+        if (isEnemy) for (const end of lineEnds()) enemy(plus(end.p, end.out, -SIZE * 2), upright(end.out));
         break;
       case 'startAbove':
       case 'startBelow': {
-        const start = endsOf(p)[0];
+        const start = lineEnds()[0];
         if (!start) break;
         const angle = upright(start.out);
         beside(
@@ -471,7 +506,7 @@ export function placeLabels(s: LabelSource): PlacedLabel[] {
         break;
       case 'rearOn':
         if (isEnemy) {
-          const rear = endsOf(p)[1];
+          const rear = lineEnds()[1];
           if (rear) enemy(plus(rear.p, rear.out, -SIZE * 2), upright(rear.out));
         } else if (rule === 'opening') put(rows, c, 0, true);
         else if (rule === 'sidestep') put(rows, along(p, 0.2).p, 0, true);
@@ -493,6 +528,11 @@ export function placeLabels(s: LabelSource): PlacedLabel[] {
       case 'inside': {
         // Not between the crossed lines of an aviation axis, when there is another piece.
         const crossed = (entity === '151401' || entity === '151402') && p.length > 3;
+        if (curved) {
+          const { p: at, dir } = along(longestOf(curved.slice(crossed ? 1 : 0)), 0.5);
+          put(rows, at, upright(dir), false);
+          break;
+        }
         const [q, r] = longest(p.slice(crossed ? 1 : 0, -1));
         put(rows, middle(q, r), upright(direction(q, r)), false);
         break;

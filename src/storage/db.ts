@@ -1,6 +1,6 @@
 // Browser storage (data model §10.1): IndexedDB through Dexie. Phase 2 has the projects and
 // sketches tables; meta came with the new database name (decision 39), and favorites with Dexie
-// version 2 (decision 30). The templates and journal tables come with autosave and recovery in
+// version 2 (decision 30), and graphicFavorites with version 3 (stage 5.4b). The templates and journal tables come with autosave and recovery in
 // Phase 7, as another Dexie version. This Dexie version
 // number is not the project schemaVersion.
 import Dexie, { type Table } from 'dexie';
@@ -14,7 +14,7 @@ export interface StoredSketch {
   objects: unknown;
 }
 
-/** A saved symbol (favorites.ts). Stored as written; validated only when read back. */
+/** A saved symbol, line or area (favorites.ts). Stored as written; validated only when read back. */
 export type StoredFavorite = Record<string, unknown> & { id: string };
 
 export const DB_NAME = 'endstate-db';
@@ -28,6 +28,7 @@ export class SketchDb extends Dexie {
   sketches!: Table<StoredSketch, string>;
   meta!: Table<{ key: string; value: unknown }, string>;
   favorites!: Table<StoredFavorite, string>;
+  graphicFavorites!: Table<StoredFavorite, string>;
 
   /** `oldName`: a database whose projects are copied in before this one is first used. */
   constructor(name: string = DB_NAME, oldName?: string) {
@@ -38,6 +39,7 @@ export class SketchDb extends Dexie {
       meta: 'key',
     });
     this.version(2).stores({ favorites: 'id' }); // The other tables stay as they are.
+    this.version(3).stores({ graphicFavorites: 'id' });
     // Dexie holds every query back until this has finished. If it fails, opening fails and the
     // start screen says so: an empty list would look as if the projects were gone.
     if (oldName !== undefined) this.on('ready', (db) => copyOldDatabase(db as SketchDb, oldName));

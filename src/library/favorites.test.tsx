@@ -7,7 +7,7 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { addObjects, symbolObject, type NewSymbol } from '../canvas/objectOps';
 import { createProjectStore, useProject } from '../project/store';
 import { getDb } from '../storage/db';
-import { addFavorite, listFavorites } from '../storage/favorites';
+import { symbolStore } from '../storage/favorites';
 import { plainSidc } from '../symbols/sidc';
 import { loadSymbolEngine } from '../symbols/useSymbolEngine';
 import { SymbolDetails } from './SymbolDetails';
@@ -110,7 +110,7 @@ it('saves a symbol that is already on a sketch, with its designation, echelon an
   expect(name.value).toMatch(/A\/11$/);
   fireEvent.click(button('Save'));
   await screen.findByText(/Saved in the favourites as/);
-  expect((await listFavorites(getDb())).map((f) => f.symbol)).toEqual([company]);
+  expect((await symbolStore.list(getDb())).map((f) => f.item)).toEqual([company]);
   // One that breaks a rule cannot be saved; several at once have no button.
   rerender(<Details ids={[second]} />);
   expect((button('Save as favourite') as HTMLButtonElement).disabled).toBe(true);
@@ -119,7 +119,7 @@ it('saves a symbol that is already on a sketch, with its designation, echelon an
 });
 
 it('renames, reorders and deletes', async () => {
-  for (const n of ['a', 'b', 'c']) await addFavorite(getDb(), n, company);
+  for (const n of ['a', 'b', 'c']) await symbolStore.add(getDb(), n, company);
   render(<Library />);
   await hasRows('a', 'b', 'c');
   fireEvent.click(rows()[2]!);
@@ -142,7 +142,7 @@ it('renames, reorders and deletes', async () => {
 
 it('one that is not valid, or damaged, says why and cannot be picked or dragged, only deleted', async () => {
   const heading = { config: { sidc: plainSidc('25', '160200'), modifiers: {} }, sizeMm: 10 };
-  await addFavorite(getDb(), 'Old outpost', heading);
+  await symbolStore.add(getDb(), 'Old outpost', heading);
   await getDb().favorites.add({ id: 'x', name: 'Broken', order: 9 });
   render(<Library />);
   await hasRows('Old outpost', 'Broken');

@@ -225,7 +225,7 @@ Read this file first in every session.
     - Run `npm test` and `npm run e2e` from PowerShell.
   - **Bend for lines and arrows DONE (decision 50).** `src/canvas/arc.ts`; optional `bend` (degrees, -270 to 270) on the `line` shape; drawn and picked as an arc; "Bend (degrees)" in Properties for the Line and Arrow tools and selected lines; a round handle in the middle that snaps to straight. A bent line only resizes in proportion. 533 unit tests and 230/230 e2e checks pass. The repository is now `github.com/Johnny0C/Endstate`.
   - **Owner's small fixes DONE (2026-12-16):** the line and area list after filtering (a filtered-away pick left the first entry looking selected); Drawing, Symbol library and Tactical graphics fold (`localStorage` `endstate.workspace.sections`); decision 53. 534 unit tests and 236/236 e2e checks pass.
-  - **5.4a DONE (2026-12-17; stage 5.4 was split).** The Tactical graphics panel: category tree with drawn tiles, search with abbreviations, card, and the form for all text fields, echelon, modifiers and text height; the same form in Symbol details for one or several placed lines and areas. Help of the drawing tools moved to a hover card (decision 55). 549 unit tests and 242/242 e2e checks pass. **Next: 5.4b (the "Smooth" switch with decision 51, favourites for lines and areas, the hover card over placed ones), then rotating drawings (decision 52).**
+  - **5.4a DONE (2026-12-17; stage 5.4 was split).** The Tactical graphics panel: category tree with drawn tiles, search with abbreviations, card, and the form for all text fields, echelon, modifiers and text height; the same form in Symbol details for one or several placed lines and areas. Help of the drawing tools moved to a hover card (decision 55). 549 unit tests and 242/242 e2e checks pass. 5.4b follows below.
   - Stage 5.4a notes:
     - `LibraryBrowser`, `SymbolTile` and `SymbolForm` are shared with the symbol library: `kind="graphics"`, with the pictures and card texts as props. Test ids start with `graphic-` instead of `library-`.
     - Lines and areas with one name show their heading ("Main Attack (Axis of Advance)"), through `graphicContext()` in `search.ts`. Official names are unchanged. A test proves that no two look the same.
@@ -233,6 +233,16 @@ Read this file first in every session.
     - Picking another one keeps the fields that still apply; "None" is not offered where the echelon is mandatory. Text height: 1 to 50 mm, 3 is not stored.
     - In e2e, tiles are drawn once they are in view: scroll to `graphic-list` before waiting for them.
     - Hover help: `useHoverHelp` in `src/shell/HoverHelp.tsx`, for any control in a panel. `tool-hint` now exists only for refusals, the next point of a line or area, and the symbol tool.
+  - **5.4b DONE (2026-12-17).** "Smooth" (decisions 48 and 51), favourites for lines and areas, the hover card over placed ones. `src/symbols/graphicCurve.ts`. 561 unit tests and 246/246 e2e checks pass. **Next: rotating drawings (decision 52), then 5.5.**
+  - Stage 5.4b notes:
+    - Smooth does not hand more points to the library: a line or arrow is drawn stretched out and laid along the curve (`stretched`, `laidOn`); an area with teeth is drawn with straight sides and laid around it (`laidAround`). Rules and limits: `docs/phase5/graphics-rules.md`, "Smooth".
+    - `smooth?` is stored only when on. Axes that were placed before this stage have no `smooth`, so they stay straight.
+    - 282003 (overhead wire) never gets the switch. When 5.6 draws 141200, 142000 and 152300, take them out of `NEVER_SMOOTH` in `graphics.ts`.
+    - Favourite lines and areas are in a table of their own (`graphicFavorites`, Dexie version 3). `favorites.ts` gives one store per kind; `Favorites.tsx` takes a `FavoriteKind`.
+    - A drawing has `touch` (its lines and text boxes), so the card finds a line without the DOM.
+    - Look at the smooth ones with `node tools/app6_compare/graphics.mjs --smooth [codes]`; with codes the pictures are larger.
+    - Ctrl+Z did nothing while a checkbox had the focus; fixed for all checkboxes.
+    - Air corridors cannot get or lose points after placing, though the rules document says they can. Ask the owner, or decide in 5.6.
   - **Footer DONE (2026-12-16, owner's request):** version, "Made in NL", Dutch and Ukrainian flag (`src/shell/Footer.tsx`).
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.

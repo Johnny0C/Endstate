@@ -10,7 +10,7 @@ import { GraphicInfo } from '../library/SymbolInfo';
 import type { CodeList, Entity } from '../symbols/codelist';
 import type { GraphicDrawing } from '../symbols/graphicEngine';
 import { samplePoints } from '../symbols/graphicSamples';
-import { canBeTactical, graphicOf } from '../symbols/graphics';
+import { canBeSmooth, canBeTactical, graphicOf, startsSmooth } from '../symbols/graphics';
 import { DEFAULT_LABEL_MM } from '../symbols/graphicUnits';
 import { entryKey, type Abbreviation, type LibraryEntry } from '../symbols/search';
 import { plainSidc, sidcToString } from '../symbols/sidc';
@@ -23,7 +23,9 @@ import {
   type SymbolConfig,
   type SymbolIssue,
 } from '../symbols/validate';
-import { LabelSize, TacticalSwitch } from './GraphicFields';
+import { Favorites, SaveFavorite } from '../library/Favorites';
+import { graphicFavorites } from './favorites';
+import { LabelSize, SmoothSwitch, TacticalSwitch } from './GraphicFields';
 import { GraphicPreview } from './GraphicPreview';
 import { graphicName, graphicTextName } from './names';
 
@@ -71,7 +73,7 @@ function Picker({
   const entity = list.entity('25', sidc.entity);
   const graphics = useGraphicEngine();
   /** Undefined until the drawings are loaded. */
-  const drawingOf = (g: Pick<NewGraphic, 'sidc' | 'modifiers'>): GraphicDrawing | undefined =>
+  const drawingOf = (g: Pick<NewGraphic, 'sidc' | 'modifiers' | 'smooth'>): GraphicDrawing | undefined =>
     graphics.status === 'ready'
       ? graphics.engine.drawing({ ...g, points: samplePoints(g.sidc.entity) })
       : undefined;
@@ -82,6 +84,10 @@ function Picker({
   // Fields with a text that was not applied start afresh when everything is cleared.
   const [formNo, setFormNo] = useState(0);
 
+  const replace = (next: NewGraphic) => {
+    onGraphic(next);
+    setFormNo((n) => n + 1);
+  };
   const set = (next: NewGraphic, { config, dropped }: { config: SymbolConfig; dropped: SymbolIssue[] }) => {
     const changed = { ...next, sidc: withNeededEchelon(list, config.sidc), modifiers: config.modifiers };
     setLost({ from: changed, issues: dropped });
@@ -89,7 +95,7 @@ function Picker({
   };
   const pick = ({ entity: { code } }: LibraryEntry) => {
     if (code === sidc.entity) return;
-    set({ ...graphic, tactical: undefined }, fitToEntity(list, graphic, '25', code));
+    set({ ...graphic, tactical: undefined, smooth: startsSmooth(code) }, fitToEntity(list, graphic, '25', code));
   };
   const picture = useCallback(
     ({ entity: { code } }: LibraryEntry) => (
@@ -97,6 +103,7 @@ function Picker({
         graphic={{
           sidc: withNeededEchelon(list, { ...plainSidc('25', code), standardIdentity }),
           modifiers: {},
+          smooth: startsSmooth(code),
         }}
       />
     ),
@@ -106,7 +113,7 @@ function Picker({
     <GraphicInfo
       list={list}
       entity={e}
-      drawing={drawingOf({ sidc: withNeededEchelon(list, plainSidc('25', e.code)), modifiers: {} })}
+      drawing={drawingOf({ sidc: withNeededEchelon(list, plainSidc('25', e.code)), modifiers: {}, smooth: startsSmooth(e.code) })}
     />
   );
 
@@ -114,7 +121,8 @@ function Picker({
   const isClear =
     sidcToString(cleared) === sidcToString(sidc) &&
     Object.keys(graphic.modifiers).length === 0 &&
-    !graphic.tactical;
+    !graphic.tactical &&
+    !!graphic.smooth === startsSmooth(sidc.entity);
   const drawing = drawingOf(graphic);
   const shown = typing ? typing.change(graphic) : graphic;
   return (
@@ -134,6 +142,16 @@ function Picker({
           ))}
         </select>
       </label>
+      <Favorites
+        kind={graphicFavorites}
+        list={list}
+        picture={(g) => <GraphicPreview graphic={g} />}
+        item={graphic}
+        onPick={replace}
+        onPlace={() => onPlacing(true)}
+        open={view.favoritesOpen}
+        onOpen={(favoritesOpen) => onView({ ...view, favoritesOpen })}
+      />
       <LibraryBrowser
         kind="graphics"
         list={list}
@@ -151,7 +169,7 @@ function Picker({
       </p>
       <div className="symbol-tile symbol-tile--still" data-testid="graphic-preview">
         <GraphicPreview
-          graphic={{ sidc: shown.sidc, modifiers: shown.modifiers, tactical: graphic.tactical }}
+          graphic={{ sidc: shown.sidc, modifiers: shown.modifiers, tactical: graphic.tactical, smooth: graphic.smooth }}
         />
       </div>
       {drawing?.state === 'placeholder' ? (
@@ -167,6 +185,12 @@ function Picker({
       >
         {t(placing ? 'graphics.stop' : 'graphics.draw')}
       </button>
+      <SaveFavorite
+        kind={graphicFavorites}
+        list={list}
+        item={graphic}
+        onSaved={() => onView({ ...view, favoritesOpen: true })}
+      />
       {lost?.from === graphic && <DroppedNote dropped={lost.issues} />}
       {entity && (
         <details className="symbol-about" data-testid="graphic-about">
@@ -179,6 +203,13 @@ function Picker({
           checked={graphic.tactical ?? false}
           label={labelOf(t('graphics.tactical'))}
           onChange={(tactical) => onGraphic({ ...graphic, tactical })}
+        />
+      )}
+      {canBeSmooth(sidc.entity) && (
+        <SmoothSwitch
+          label={labelOf(t('graphics.smooth'))}
+          checked={graphic.smooth ?? false}
+          onChange={(smooth) => onGraphic({ ...graphic, smooth })}
         />
       )}
       <LabelSize
@@ -204,8 +235,7 @@ function Picker({
         className="btn btn--small"
         disabled={isClear}
         onClick={() => {
-          onGraphic({ ...graphic, sidc: cleared, modifiers: {}, tactical: undefined });
-          setFormNo((n) => n + 1);
+          replace({ ...graphic, sidc: cleared, modifiers: {}, tactical: undefined, smooth: startsSmooth(sidc.entity) });
         }}
       >
         {t('builder.clear')}

@@ -108,6 +108,26 @@ export const graphicFieldIds = (entity: string): string[] =>
 /** The assembly area: it can be written as a tactical assembly area (decision 53). */
 export const canBeTactical = (entity: string): boolean => entity === '150200';
 
+/**
+ * Never smooth: an overhead wire (282003) runs straight from pylon to pylon, and the others are placeholders
+ * until stage 5.6 draws them.
+ */
+const NEVER_SMOOTH: ReadonlySet<string> = new Set(['282003', '141200', '142000', '152300']);
+
+/** Whether it can be drawn as a curve through its points: where the shape between them is free (decision 48). */
+export const canBeSmooth = (entity: string): boolean => !!pointRule(entity)?.free && !NEVER_SMOOTH.has(entity);
+
+/** The standard prints these arrows curved, so a new one starts smooth (decision 51). */
+const STARTS_SMOOTH: ReadonlySet<string> = new Set([
+  '151401',
+  '151402',
+  '151403',
+  '151404',
+  '151406',
+  '342900',
+]);
+export const startsSmooth = (entity: string): boolean => STARTS_SMOOTH.has(entity);
+
 /** Whether the template has a place for the echelon. */
 export const takesEchelon = (entity: string): boolean => slotsOf(entity).includes('B');
 

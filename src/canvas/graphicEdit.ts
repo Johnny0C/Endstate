@@ -1,6 +1,9 @@
 // Editing the control points of a line or area (plan 5, stage 5.3): which points can be added or deleted,
 // and where. Pure; the draw rules are in symbols/graphics.ts. Points are in the sketch's mm.
-import { graphicOf, pointCountFits, pointRule, type PointRule } from '../symbols/graphics';
+import { smoothPieces } from '../symbols/graphicCurve';
+import { along } from '../symbols/graphicGeometry';
+import { mmPerUnit } from '../symbols/graphicUnits';
+import { canBeSmooth, graphicOf, pointCountFits, pointRule, type PointRule } from '../symbols/graphics';
 import { roundPoint, type Point } from './geometry';
 import type { GraphicObject } from './selection';
 
@@ -13,10 +16,16 @@ function trailing(rule: PointRule): number {
 /** Whether points can be added and deleted: only where the shape between them is free. */
 const free = (rule: PointRule | undefined): rule is PointRule => !!rule?.free && !rule.step;
 
-/** The places where a point can be added: the middle of each part of the path. */
+/** The places where a point can be added: the middle of each part of the path, on the curve of a smooth one. */
 export function addPlaces(o: GraphicObject): { index: number; at: Point }[] {
   const rule = pointRule(o.sidc.entity);
   if (!free(rule) || !pointCountFits(rule, o.points.length + 1)) return [];
+  if (o.smooth && canBeSmooth(o.sidc.entity)) {
+    return smoothPieces(o.sidc.entity, o.points, mmPerUnit(o)).map((piece, i) => ({
+      index: i + 1,
+      at: roundPoint(along(piece, 0.5).p),
+    }));
+  }
   const path = o.points.slice(0, o.points.length - trailing(rule));
   // An area's last point joins the first.
   const closed = rule.more === 'corner';

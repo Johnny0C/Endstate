@@ -26,8 +26,15 @@ const OPTIONAL: readonly (readonly [Exclude<CodeField, 'standardIdentity' | 'sta
 ];
 const SECTORS: readonly Sector[] = ['sector1', 'sector2'];
 
-/** Identity and status always, the other values only when they are used. Unknown codes as they are. */
-export function describeSymbol(list: CodeList, { sidc, modifiers, rotation }: SymbolConfig): Described[] {
+/**
+ * Identity and status always, the other values only when they are used. Unknown codes as they are.
+ * `textName`: how a text field is called.
+ */
+export function describeSymbol(
+  list: CodeList,
+  { sidc, modifiers, rotation }: SymbolConfig,
+  textName = textFieldName,
+): Described[] {
   const name = (field: CodeField) => list.value(field, sidc[field])?.name ?? sidc[field];
   const out: Described[] = [
     { field: 'standardIdentity', label: t('builder.identity'), value: name('standardIdentity') },
@@ -52,7 +59,7 @@ export function describeSymbol(list: CodeList, { sidc, modifiers, rotation }: Sy
     const meaning = field?.values?.find((v) => v.code === text)?.name;
     out.push({
       field: `text:${id}`,
-      label: t('builder.field', { name: field ? textFieldName(field) : id, id }),
+      label: t('builder.field', { name: field ? textName(field) : id, id }),
       value: id === 'Q' ? t('details.degrees', { n: text }) : (meaning ?? text),
     });
   }

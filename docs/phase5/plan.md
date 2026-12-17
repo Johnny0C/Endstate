@@ -52,7 +52,7 @@ Map scale or real distances, export (Phase 8), linking graphics to phases (Phase
 - **Tests:** unit (points, limits, resize); e2e (place, edit a point, undo, reload, locked layer, on the sheet).
 
 ### 5.4 Tactical graphics panel and details
-Split on 2026-12-17. **5.4a (done):** the panel, search, card, form, details of one or several, and the help of the drawing tools in a hover card (decision 55). **5.4b:** smooth (decisions 48 and 51), favourites, and the hover card over placed graphics.
+Split on 2026-12-17. **5.4a (done):** the panel, search, card, form, details of one or several, and the help of the drawing tools in a hover card (decision 55). **5.4b (done):** smooth (decisions 48 and 51), favourites, and the hover card over placed graphics.
 - The panel, the form (identity, status, echelon, text fields, label size, smooth), Symbol details for placed graphics, the hover card and favourites. The search no longer says "comes in Phase 5".
 - **Tests:** component (only the fields of the template); e2e (find, fill in, place, edit, favourite, reload, all offline).
 

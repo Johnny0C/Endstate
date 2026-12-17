@@ -4,12 +4,14 @@ import 'fake-indexeddb/auto'; // the favourites
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { addObjects, symbolObject, type NewSymbol } from '../canvas/objectOps';
+import { addObjects, graphicObject, symbolObject, type NewSymbol } from '../canvas/objectOps';
 import type { SymbolObject } from '../canvas/selection';
 import type { Sidc, Sketch } from '../model/schema';
 import { createProjectStore, useProject, type ProjectStore } from '../project/store';
 import { loadCodeList, type CodeList } from '../symbols/codelist';
 import { describeSymbol } from '../symbols/describe';
+import type { GraphicEngine } from '../symbols/graphicEngine';
+import { pt } from '../symbols/graphicGeometry';
 import { plainSidc } from '../symbols/sidc';
 import { loadSymbolEngine } from '../symbols/useSymbolEngine';
 import { changeConfig, normalizeText, validateSymbol } from '../symbols/validate';
@@ -17,7 +19,7 @@ import { richProject } from '../test/fixtures';
 import { kindsOf, sharedModifiers, sharedTextFields } from './shared';
 import { SymbolDetails } from './SymbolDetails';
 import { DEFAULT_SYMBOL, INITIAL_LIBRARY_VIEW, SymbolPicker } from './SymbolPicker';
-import { cardPlace, symbolAt, useSymbolCard } from './useSymbolCard';
+import { cardPlace, onGraphic, symbolAt, useSymbolCard } from './useSymbolCard';
 
 let list: CodeList;
 beforeAll(async () => {
@@ -305,6 +307,34 @@ describe('placed symbols', () => {
       move(10, 10);
       rest();
       expect(card()).not.toBeNull();
+    });
+
+    it('finds a line or area by its lines and texts, not by the inside of an area', () => {
+      const sketch = store.getState().sketches[0]!;
+      const area = graphicObject(
+        { sidc: plainSidc('25', '150200'), modifiers: {} },
+        [pt(50, 50), pt(80, 50), pt(80, 80), pt(50, 80)],
+        undefined,
+      );
+      // In drawing units (0.3 mm) from its first point.
+      const drawing = {
+        state: 'drawn',
+        issues: [],
+        parts: [],
+        bounds: { x: 0, y: 0, w: 100, h: 100 },
+        touch: {
+          lines: [[pt(0, 0), pt(100, 0), pt(100, 100), pt(0, 100), pt(0, 0)]],
+          boxes: [{ x: 50, y: 50, w: 20, h: 10, angle: 0 }],
+        },
+      } as const;
+      const engine = { drawing: () => drawing } as unknown as GraphicEngine;
+      const s = { ...sketch, layerTree: [], objects: [area] };
+      const at = (x: number, y: number) =>
+        symbolAt(s, pt(x, y), () => ({ x: 0, y: 0, w: 0, h: 0 }), (o) => onGraphic(o, pt(x, y), engine, 1))?.id;
+      expect(at(65, 50.8)).toBe(area.id); // near an edge
+      expect(at(65, 65)).toBe(area.id); // on the text
+      expect(at(55, 55)).toBeUndefined(); // inside
+      expect(at(65, 45)).toBeUndefined();
     });
 
     it('finds the topmost visible symbol, and keeps the card inside the window', () => {

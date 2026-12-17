@@ -161,11 +161,13 @@ export interface NewGraphic {
   labelMm?: number | undefined;
   /** An assembly area written as "TAA" (decision 53). */
   tactical?: boolean | undefined;
+  /** Drawn as a curve through its points (decision 48). */
+  smooth?: boolean | undefined;
 }
 
 /** The new object for a line or area with these points, on the given layer (or the base level). */
 export function graphicObject(
-  { sidc, modifiers, labelMm, tactical }: NewGraphic,
+  { sidc, modifiers, labelMm, tactical, smooth }: NewGraphic,
   points: readonly Point[],
   layerId: string | undefined,
   id: string = uuidv7(),
@@ -180,6 +182,7 @@ export function graphicObject(
     points: points.map(roundPoint),
     ...(labelMm === undefined ? {} : { labelMm }),
     ...(tactical ? { tactical } : {}),
+    ...(smooth ? { smooth } : {}),
     modifiers: { ...modifiers },
   };
 }

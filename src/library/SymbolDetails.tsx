@@ -19,7 +19,7 @@ import type { SymbolEngine } from '../symbols/engine';
 import { useSymbolEngine } from '../symbols/useSymbolEngine';
 import { changeConfig, fitToEntity, type SymbolConfig, type SymbolIssue } from '../symbols/validate';
 import { common } from './shared';
-import { SaveFavorite } from './Favorites';
+import { SaveFavorite, symbolFavorites } from './Favorites';
 import { DroppedNote, SymbolForm, type ConfigChange } from './SymbolForm';
 import { SymbolPreview } from './SymbolPreview';
 
@@ -149,8 +149,9 @@ function Details({
       />
       {only && (
         <SaveFavorite
+          kind={symbolFavorites}
           list={list}
-          symbol={{
+          item={{
             config: { sidc: only.sidc, modifiers: only.modifiers, rotation: only.rotation },
             sizeMm: only.sizeMm,
           }}

@@ -1,58 +1,88 @@
-// The favourites in the symbol library (plan 4, stage 4.6): picking one makes it the symbol that is placed
-// next, with all its fields and its size. One that the standard does not allow (or that cannot be read) is
+// The favourites in the symbol library (plan 4, stage 4.6) and in the Tactical graphics panel (plan 5, stage
+// 5.4b): picking one makes it what is placed next, with all its fields. `FavoriteKind` says which of the two. One that the standard does not allow (or that cannot be read) is
 // shown with the reason; it can be renamed or deleted, but not picked.
-import { useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type DragEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import type { NewSymbol } from '../canvas/objectOps';
+import type { StringKey } from '../i18n/en';
 import { t } from '../i18n/t';
+import type { Sidc } from '../model/schema';
 import { CommitField } from '../shell/CommitField';
 import { ConfirmDialog } from '../shell/ConfirmDialog';
 import { getDb } from '../storage/db';
-import {
-  addFavorite,
-  deleteFavorite,
-  moveFavorite,
-  renameFavorite,
-  type Favorite,
-} from '../storage/favorites';
+import { symbolStore, type Favorite, type FavoriteStore } from '../storage/favorites';
 import type { CodeList } from '../symbols/codelist';
-import type { SymbolEngine } from '../symbols/engine';
 import { sidcToString } from '../symbols/sidc';
-import { validateSymbol, type SymbolConfig } from '../symbols/validate';
-import { SymbolPreview } from './SymbolPreview';
+import { validateSymbol, type SymbolIssue } from '../symbols/validate';
 import { useFavorites } from './useFavorites';
 
-const sameSymbol = (a: NewSymbol, b: NewSymbol) => a.sizeMm === b.sizeMm && keyOf(a.config) === keyOf(b.config);
-const keyOf = ({ sidc, modifiers, rotation }: SymbolConfig) =>
-  JSON.stringify([sidcToString(sidc), Object.entries(modifiers).sort(), rotation ?? 0]);
+/** What differs between favourite symbols, and favourite lines and areas. */
+export interface FavoriteKind<T> {
+  store: FavoriteStore<T>;
+  /** The test ids: "favorite" and "favorites" behind it. */
+  prefix: string;
+  texts: { title: StringKey; list: StringKey; empty: StringKey };
+  sidcOf(item: T): Sidc;
+  modifiersOf(item: T): Readonly<Record<string, string>>;
+  issues(list: CodeList, item: T): SymbolIssue[];
+  /** Everything else that makes two of them differ. */
+  rest(item: T): unknown;
+  nameOf(list: CodeList, item: T): string | undefined;
+}
+
+export const symbolFavorites: FavoriteKind<NewSymbol> = {
+  store: symbolStore,
+  prefix: '',
+  texts: { title: 'favorites.title', list: 'favorites.list', empty: 'favorites.empty' },
+  sidcOf: (s) => s.config.sidc,
+  modifiersOf: (s) => s.config.modifiers,
+  issues: (list, s) => validateSymbol(list, s.config),
+  rest: (s) => [s.sizeMm, s.config.rotation ?? 0],
+  nameOf: (list, { config: { sidc } }) => list.entity(sidc.symbolSet, sidc.entity)?.name,
+};
+
+function keyOf<T>(kind: FavoriteKind<T>, item: T): string {
+  const modifiers = Object.entries(kind.modifiersOf(item)).sort();
+  return JSON.stringify([sidcToString(kind.sidcOf(item)), modifiers, kind.rest(item)]);
+}
 
 /** Why a favourite cannot be used, or undefined. */
-function problemOf(list: CodeList, { symbol }: Favorite): string | undefined {
-  if (!symbol) return t('favorites.damaged');
-  const issues = validateSymbol(list, symbol.config);
+function problemOf<T>(kind: FavoriteKind<T>, list: CodeList, { item }: Favorite<T>): string | undefined {
+  if (!item) return t('favorites.damaged');
+  const issues = kind.issues(list, item);
   return issues.length ? issues.map((i) => t(i.message, i.params)).join(' ') : undefined;
 }
 
-interface Props {
+interface Props<T> {
+  kind: FavoriteKind<T>;
   list: CodeList;
-  engine: SymbolEngine;
-  /** The symbol in the library. */
-  symbol: NewSymbol;
-  onPick: (symbol: NewSymbol) => void;
+  picture: (item: T) => ReactNode;
+  /** What is picked in the library. */
+  item: T;
+  onPick: (item: T) => void;
   onPlace: () => void;
-  onDragStart: (e: DragEvent, symbol: NewSymbol) => void;
-  onDragEnd: () => void;
+  /** Without it a favourite cannot be dragged: a line or area is placed by its points. */
+  onDragStart?: (e: DragEvent, item: T) => void;
+  onDragEnd?: () => void;
   open: boolean;
   onOpen: (open: boolean) => void;
 }
 
-export function Favorites(props: Props) {
-  const { list, engine, symbol, onPick, onPlace, onDragStart, onDragEnd, open, onOpen } = props;
-  const state = useFavorites();
+export function Favorites<T>(props: Props<T>) {
+  const { kind, list, picture: pictureOf, item, onPick, onPlace, onDragStart, onDragEnd, open, onOpen } = props;
+  const { store, prefix, texts } = kind;
+  const state = useFavorites(store);
   const favorites = state.status === 'ready' ? state.favorites : [];
   // The row the buttons work on. One that cannot be used can be chosen here, but is never picked.
   const [chosenId, setChosenId] = useState<string | undefined>(undefined);
   const [renaming, setRenaming] = useState<string | undefined>(undefined);
-  const [toDelete, setToDelete] = useState<Favorite | undefined>(undefined);
+  const [toDelete, setToDelete] = useState<Favorite<T> | undefined>(undefined);
   const [failed, setFailed] = useState(false);
   const listRef = useRef<HTMLUListElement>(null);
   // Moving a row in the page drops its focus: put it back after the change is shown.
@@ -77,11 +107,12 @@ export function Favorites(props: Props) {
   const move = (id: string, direction: 'up' | 'down') => {
     if (id === (direction === 'up' ? favorites[0] : favorites.at(-1))?.id) return;
     focusNext.current = id;
-    write(moveFavorite(getDb(), id, direction));
+    write(store.move(getDb(), id, direction));
   };
-  const nameOf = (f: Favorite) => f.name || t('layers.unnamed');
+  const picked = keyOf(kind, item);
+  const nameOf = (f: Favorite<T>) => f.name || t('layers.unnamed');
 
-  const onKey = (e: KeyboardEvent, f: Favorite) => {
+  const onKey = (e: KeyboardEvent, f: Favorite<T>) => {
     if (e.ctrlKey || e.metaKey || e.shiftKey) return;
     const direction = e.key === 'ArrowUp' ? 'up' : e.key === 'ArrowDown' ? 'down' : undefined;
     if (direction && e.altKey) {
@@ -91,7 +122,7 @@ export function Favorites(props: Props) {
     } else if (direction) {
       const next = favorites[favorites.indexOf(f) + (direction === 'up' ? -1 : 1)];
       if (next) focusRow(next.id);
-    } else if (e.key === 'F2' && f.symbol) {
+    } else if (e.key === 'F2' && f.item) {
       setChosenId(f.id);
       setRenaming(f.id);
     } else if (e.key === 'Delete') {
@@ -102,13 +133,14 @@ export function Favorites(props: Props) {
     e.preventDefault();
   };
 
-  const row = (f: Favorite) => {
-    const problem = problemOf(list, f);
-    const usable = problem === undefined ? f.symbol : undefined;
-    const entity = f.symbol && list.entity(f.symbol.config.sidc.symbolSet, f.symbol.config.sidc.entity);
+  const row = (f: Favorite<T>) => {
+    const problem = problemOf(kind, list, f);
+    const usable = problem === undefined ? f.item : undefined;
+    const official = f.item && kind.nameOf(list, f.item);
+    const isPicked = usable !== undefined && keyOf(kind, usable) === picked;
     const picture = (
       <span className="lib-tile__picture">
-        {f.symbol && <SymbolPreview drawing={engine.drawing(f.symbol.config)} />}
+        {f.item !== undefined && pictureOf(f.item)}
       </span>
     );
     if (renaming === f.id) {
@@ -121,7 +153,7 @@ export function Favorites(props: Props) {
             value={f.name}
             allowEmpty={false}
             autoFocus
-            onCommit={(name) => write(renameFavorite(getDb(), f.id, name))}
+            onCommit={(name) => write(store.rename(getDb(), f.id, name))}
             onDone={() => setRenaming(undefined)}
           />
         </li>
@@ -131,25 +163,25 @@ export function Favorites(props: Props) {
       <li key={f.id}>
         <button
           type="button"
-          className={`lib-tile lib-tile--row ${usable && sameSymbol(usable, symbol) ? 'lib-tile--picked' : ''} ${usable ? '' : 'lib-tile--unusable'} ${chosenId === f.id ? 'lib-tile--chosen' : ''}`}
-          aria-pressed={!!usable && sameSymbol(usable, symbol)}
-          data-testid="favorite"
+          className={`lib-tile lib-tile--row ${isPicked ? 'lib-tile--picked' : ''} ${usable ? '' : 'lib-tile--unusable'} ${chosenId === f.id ? 'lib-tile--chosen' : ''}`}
+          aria-pressed={isPicked}
+          data-testid={`${prefix}favorite`}
           data-favorite-row={f.id}
           data-usable={usable !== undefined}
-          draggable={usable !== undefined}
+          draggable={usable !== undefined && onDragStart !== undefined}
           onClick={() => {
             setChosenId(f.id);
-            if (usable) onPick(usable);
+            if (usable !== undefined) onPick(usable);
           }}
-          onDoubleClick={() => usable && onPlace()}
-          onDragStart={(e) => usable && onDragStart(e, usable)}
+          onDoubleClick={() => usable !== undefined && onPlace()}
+          onDragStart={(e) => usable !== undefined && onDragStart?.(e, usable)}
           onDragEnd={onDragEnd}
           onKeyDown={(e) => onKey(e, f)}
         >
           {picture}
           <span className="lib-tile__text">
             <span className="lib-tile__name">{nameOf(f)}</span>
-            {entity && entity.name !== f.name && <span className="lib-tile__path">{entity.name}</span>}
+            {official && official !== f.name && <span className="lib-tile__path">{official}</span>}
             {problem !== undefined && (
               <span className="lib-tile__problem">{t('favorites.unusable', { problem })}</span>
             )}
@@ -165,12 +197,12 @@ export function Favorites(props: Props) {
     // data-own-keys: arrows and Delete here are for the list, not for the selected objects.
     <details
       className="symbol-about"
-      data-testid="favorites"
+      data-testid={`${prefix}favorites`}
       data-own-keys
       open={open}
       onToggle={(e) => e.currentTarget.open !== open && onOpen(e.currentTarget.open)}
     >
-      <summary>{t('favorites.title', { n: favorites.length })}</summary>
+      <summary>{t(texts.title, { n: favorites.length })}</summary>
       {state.status === 'failed' && <p className="panel-note panel-note--warn">{t('favorites.loadFailed')}</p>}
       {failed && (
         <p className="panel-note panel-note--warn" role="alert">
@@ -178,10 +210,10 @@ export function Favorites(props: Props) {
         </p>
       )}
       {state.status === 'ready' && favorites.length === 0 && (
-        <p className="panel-note">{t('favorites.empty')}</p>
+        <p className="panel-note">{t(texts.empty)}</p>
       )}
       {favorites.length > 0 && (
-        <ul ref={listRef} className="lib-favorites" aria-label={t('favorites.list')}>
+        <ul ref={listRef} className="lib-favorites" aria-label={t(texts.list)}>
           {favorites.map(row)}
         </ul>
       )}
@@ -194,7 +226,7 @@ export function Favorites(props: Props) {
           <button
             type="button"
             className="btn btn--small"
-            disabled={!chosen.symbol}
+            disabled={chosen.item === undefined}
             onClick={() => setRenaming(chosen.id)}
           >
             {t('layers.rename')}
@@ -210,7 +242,7 @@ export function Favorites(props: Props) {
               aria-label={t(`layers.${direction}`)}
               title={t(`layers.${direction}`)}
               disabled={direction === 'up' ? at === 0 : at === favorites.length - 1}
-              onClick={() => write(moveFavorite(getDb(), chosen.id, direction))}
+              onClick={() => write(store.move(getDb(), chosen.id, direction))}
             >
               {direction === 'up' ? '↑' : '↓'}
             </button>
@@ -225,7 +257,7 @@ export function Favorites(props: Props) {
         cancelLabel={t('home.delete.cancel')}
         danger
         onConfirm={() => {
-          if (toDelete) write(deleteFavorite(getDb(), toDelete.id));
+          if (toDelete) write(store.remove(getDb(), toDelete.id));
           setToDelete(undefined);
         }}
         onCancel={() => setToDelete(undefined)}
@@ -236,23 +268,24 @@ export function Favorites(props: Props) {
 
 /**
  * "Save as favourite": asks for a name, with the symbol's own name and designation filled in. For the
- * symbol in the library, and in Symbol details for a placed one. Not for one that breaks a rule.
+ * one in the library, and in Symbol details for a placed one. Not for one that breaks a rule.
  */
-export function SaveFavorite({
+export function SaveFavorite<T>({
+  kind,
   list,
-  symbol,
+  item,
   onSaved,
 }: {
+  kind: FavoriteKind<T>;
   list: CodeList;
-  symbol: NewSymbol;
+  item: T;
   onSaved?: () => void;
 }) {
-  const { sidc, modifiers } = symbol.config;
-  const suggestion = [list.entity(sidc.symbolSet, sidc.entity)?.name, modifiers.T].filter(Boolean).join(' ');
-  const disabled = validateSymbol(list, symbol.config).length > 0;
+  const suggestion = [kind.nameOf(list, item), kind.modifiersOf(item).T].filter(Boolean).join(' ');
+  const disabled = kind.issues(list, item).length > 0;
   const [name, setName] = useState<string | undefined>(undefined);
-  // The list is often out of view from here, so the result is said here too, until the symbol changes.
-  const [saved, setSaved] = useState<{ name: string; symbol: NewSymbol } | undefined>(undefined);
+  // The list is often out of view from here, so the result is said here too, until the item changes.
+  const [saved, setSaved] = useState<{ name: string; key: string } | undefined>(undefined);
   const [failed, setFailed] = useState(false);
   if (name === undefined) {
     return (
@@ -260,7 +293,7 @@ export function SaveFavorite({
         <button type="button" className="btn" disabled={disabled} onClick={() => setName(suggestion)}>
           {t('favorites.save')}
         </button>
-        {saved && sameSymbol(saved.symbol, symbol) && (
+        {saved?.key === keyOf(kind, item) && (
           <p className="panel-note" role="status">
             {t('favorites.saved', { name: saved.name })}
           </p>
@@ -279,10 +312,10 @@ export function SaveFavorite({
       onSubmit={(e) => {
         e.preventDefault();
         if (!name.trim()) return;
-        addFavorite(getDb(), name.trim(), symbol).then(
+        kind.store.add(getDb(), name.trim(), item).then(
           () => {
             close();
-            setSaved({ name: name.trim(), symbol });
+            setSaved({ name: name.trim(), key: keyOf(kind, item) });
             onSaved?.();
           },
           (error: unknown) => {

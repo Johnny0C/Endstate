@@ -17,8 +17,9 @@ import {
 } from './graphicGeometry';
 import { filledIn, placeLabels, type Figure } from './graphicLabels';
 import type { loadGraphicLibrary } from './graphicLibrary';
-import { canBeTactical, graphicOf } from './graphics';
-import { hatchingOf, LINE_WIDTH, outlineOf, shapesOf, type LibraryShapes, type Shape } from './graphicShapes';
+import { laidAround, laidOn, smoothPieces, smoothRing, stretched } from './graphicCurve';
+import { canBeSmooth, canBeTactical, graphicOf, pointRule } from './graphics';
+import { hatchingOf, isDecoratedArea, LINE_WIDTH, outlineOf, shapesOf, type LibraryShapes, type Shape } from './graphicShapes';
 import { UNITS_PER_LABEL } from './graphicUnits';
 import { parseSvg, type SvgPart } from './svgParts';
 import { textWidth } from './textWidth';
@@ -148,6 +149,8 @@ export interface GraphicPicture {
   /** In drawing units (a label is 10 high), with the first point at 0, 0. */
   parts: SvgPart[];
   bounds: Bounds;
+  /** What the pointer can rest on: the lines, and the boxes of the texts and pictures. */
+  touch: { lines: readonly Line[]; boxes: readonly TurnedBox[] };
 }
 
 const n = (v: number) => Math.round(v * 1000) / 1000;
@@ -166,11 +169,16 @@ export function drawGraphic(
     modifiers: Readonly<Record<string, string>>;
     points: readonly Pt[];
     tactical?: boolean | undefined;
+    smooth?: boolean | undefined;
   },
 ): GraphicPicture {
   const { sidc, modifiers } = config;
   const { entity } = sidc;
-  const points = config.points.map((p) => minus(p, config.points[0] as Pt));
+  const given = config.points.map((p) => minus(p, config.points[0] as Pt));
+  const smooth = !!config.smooth && canBeSmooth(entity);
+  const ring = pointRule(entity)?.more === 'corner' || !!pointRule(entity)?.halves;
+  const curve = smooth ? smoothPieces(entity, given) : undefined;
+  const points = curve && ring ? smoothRing(curve) : given;
   const graphic = graphicOf(entity);
   const planned = sidc.status === '1';
   const color = graphicColor(entity, sidc.standardIdentity);
@@ -181,10 +189,17 @@ export function drawGraphic(
     0,
     ...(roomFor?.text ?? []).map((t) => textWidth(filledIn(t, modifiers) ?? '', UNITS_PER_LABEL, false)),
   );
-  const shapes = shapesOf(entity, points, planned, labelWidth, libraryShapes(library));
+  const draw = (p: Line) => shapesOf(entity, p, planned, labelWidth, libraryShapes(library));
+  let shapes: Shape[];
+  if (curve && !ring) {
+    const straight = stretched(entity, given, curve);
+    shapes = laidOn(entity, curve, straight, draw(straight));
+  } else if (curve && isDecoratedArea(entity)) shapes = laidAround(given, curve, draw(given));
+  else shapes = draw(points);
   const labels = placeLabels({
     entity,
     points,
+    pieces: ring ? undefined : curve,
     shapes,
     sidc,
     modifiers,
@@ -271,5 +286,9 @@ export function drawGraphic(
     });
   }
   parts.push(...labels.flatMap((l) => l.parts));
-  return { parts, bounds: boundsOf(extent) };
+  const touch = {
+    lines: shapes.flatMap((s) => (s.closed ? s.lines.map((l) => [...l, l[0] as Pt]) : s.lines)),
+    boxes: labels.map((l) => l.box),
+  };
+  return { parts, bounds: boundsOf(extent), touch };
 }

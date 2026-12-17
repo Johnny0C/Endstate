@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Component tests for the Tactical graphics panel and the details of lines and areas (plan 5, stage 5.4).
 // The drawings themselves are tested in src/symbols/graphicEngine.test.ts.
+import 'fake-indexeddb/auto';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +10,8 @@ import type { GraphicObject } from '../canvas/selection';
 import { createProjectStore, useProject, type ProjectStore } from '../project/store';
 import { plainSidc } from '../symbols/sidc';
 import { loadSymbolEngine } from '../symbols/useSymbolEngine';
+import { getDb } from '../storage/db';
+import { graphicStore } from '../storage/favorites';
 import { richProject } from '../test/fixtures';
 import { DEFAULT_GRAPHIC, INITIAL_GRAPHICS_VIEW } from './defaults';
 import { GraphicDetails } from './GraphicDetails';
@@ -138,6 +141,45 @@ describe('tactical graphics panel', () => {
     expect('labelMm' in graphicObject(graphic, [{ x: 0, y: 0 }], undefined)).toBe(false);
   });
 
+  it('"Smooth" is offered where the shape is free, and is on at first for the axes of advance', () => {
+    render(<Harness />);
+    const label = field('Smooth');
+    expect(screen.getByLabelText<HTMLInputElement>(label).checked).toBe(false);
+    pick('151403');
+    expect(screen.getByLabelText<HTMLInputElement>(label).checked).toBe(true);
+    expect(graphicObject(graphic, [{ x: 0, y: 0 }], undefined).smooth).toBe(true);
+    fireEvent.click(screen.getByLabelText(label));
+    expect('smooth' in graphicObject(graphic, [{ x: 0, y: 0 }], undefined)).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all fields' }));
+    expect(graphic.smooth).toBe(true);
+    pick('240804');
+    expect(screen.queryByLabelText(label)).toBeNull();
+  });
+
+  it('saves a favourite with its fields, and brings them back', async () => {
+    await getDb().graphicFavorites.clear();
+    render(<Harness />);
+    pick('150200');
+    type(field('Name (T)'), 'Raven');
+    fireEvent.click(screen.getByLabelText(field('Smooth')));
+    fireEvent.click(screen.getByLabelText(field('Tactical assembly area (TAA)')));
+    const saved = graphic;
+    fireEvent.click(screen.getByRole('button', { name: 'Save as favourite' }));
+    expect(screen.getByLabelText<HTMLInputElement>('Name of the favourite').value).toBe(
+      'Assembly Area (AA) Raven',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const row = await screen.findByTestId('graphic-favorite');
+    expect(row.getAttribute('aria-pressed')).toBe('true');
+    expect(row.draggable).toBe(false);
+    pick('140300');
+    expect(row.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(screen.getByTestId('graphic-favorite'));
+    expect(graphicObject(graphic, [], undefined, 'x')).toEqual(graphicObject(saved, [], undefined, 'x'));
+    fireEvent.doubleClick(screen.getByTestId('graphic-favorite'));
+    expect(onPlacing).toHaveBeenLastCalledWith(true);
+  });
+
   it('"About" gives the points, the fields and the page of the standard', () => {
     render(<Harness />);
     pick('151403');
@@ -210,6 +252,27 @@ describe('details of lines and areas', () => {
       ['1', 2],
       ['1', 2],
     ]);
+  });
+
+  it('"Smooth" for one or several, one undo step; a placed one can be a favourite', async () => {
+    await getDb().graphicFavorites.clear();
+    const { rerender } = render(<Details ids={[line.id]} />);
+    const box = () => screen.getByLabelText<HTMLInputElement>(field('Smooth'));
+    fireEvent.click(box());
+    expect(stored(line).smooth).toBe(true);
+    rerender(<Details ids={[line.id, area.id]} />);
+    expect(box().indeterminate).toBe(true);
+    fireEvent.click(box());
+    expect([stored(line), stored(area)].map((o) => o.smooth)).toEqual([true, true]);
+    act(() => void store.undo());
+    act(() => void store.undo());
+    expect('smooth' in stored(line)).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Save as favourite' })).toBeNull();
+    rerender(<Details ids={[area.id]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Save as favourite' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText(/Saved in the favourites as/);
+    expect((await graphicStore.list(getDb()))[0]?.item).toEqual({ sidc: area.sidc, modifiers: {} });
   });
 
   it('shows the details of symbols when there is no line or area', () => {

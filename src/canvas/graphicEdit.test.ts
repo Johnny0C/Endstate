@@ -26,6 +26,15 @@ describe('editing the points of a line or area', () => {
     expect(insertPoint(phaseLine, 1, { x: 5, y: 2 }).points[1]).toEqual({ x: 5, y: 2 });
   });
 
+  it('adds a point on the curve of a smooth line, not beside it', () => {
+    const [first, second] = addPlaces({ ...phaseLine, smooth: true });
+    expect(first?.index).toBe(1);
+    expect(first?.at.y).toBeLessThan(-0.5);
+    expect(second?.at.x).toBeGreaterThan(10.5);
+    expect(addPlaces({ ...area, smooth: true })).toHaveLength(4);
+    expect(addPlaces({ ...axis, smooth: true }).map((a) => a.index)).toEqual([1, 2]);
+  });
+
   it('closes an area and leaves out the width point of an arrow', () => {
     expect(addPlaces(area).at(-1)).toEqual({ index: 4, at: { x: 0, y: 5 } });
     expect(addPlaces(axis).map((a) => a.index)).toEqual([1, 2]);

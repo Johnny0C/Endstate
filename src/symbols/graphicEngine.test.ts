@@ -13,7 +13,7 @@ import { cutOut, hatch, labelPoint, pt, rounded, type Pt } from './graphicGeomet
 import { filledIn } from './graphicLabels';
 import { loadGraphicLibrary } from './graphicLibrary';
 import { samplePoints } from './graphicSamples';
-import { graphicFieldIds, graphicOf, graphicsData, pointRole, pointRule, type PointRole } from './graphics';
+import { canBeSmooth, graphicFieldIds, graphicOf, graphicsData, pointRole, pointRule, type PointRole } from './graphics';
 import { mmPerUnit } from './graphicUnits';
 import { plainSidc } from './sidc';
 import type { SvgPart } from './svgParts';
@@ -356,5 +356,88 @@ describe('names, and the tactical assembly area (decision 53)', () => {
     // Also without a name, and only for the assembly area.
     expect(textsOf(engine.drawing({ ...graphic('150200'), tactical: true }))).toContain('TAA');
     expect(textsOf(engine.drawing({ ...graphic('140300'), tactical: true }))).toEqual(['PL', 'PL']);
+  });
+});
+
+describe('smooth lines and areas (decisions 48 and 51)', () => {
+  const smoothCodes = drawnCodes.filter(canBeSmooth);
+  const smooth = (code: string, points?: Pt[], modifiers = {}) => {
+    const d = engine.drawing({ ...graphic(code, modifiers, {}, points), smooth: true });
+    if (d.state !== 'drawn') throw new Error(code);
+    return d;
+  };
+  /** Four bends behind a wide arrowhead. */
+  const axis = [pt(94, 12), pt(72, 38), pt(40, 30), pt(8, 58), pt(94, 38)];
+
+  it('is offered where the shape is free, and changes nothing elsewhere', () => {
+    expect(smoothCodes.length).toBeGreaterThan(150);
+    for (const code of ['140300', '150200', '151403', '290202', '342900']) expect(canBeSmooth(code)).toBe(true);
+    // Fixed shapes, the wire between pylons, and what is not drawn yet.
+    for (const code of ['240804', '152000', '170100', '282003', '152300']) expect(canBeSmooth(code)).toBe(false);
+    expect(linesOf(smooth('240804'))).toEqual(linesOf(draw('240804')));
+  });
+
+  it('every one still goes through the points and lies within its box', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const interrupted = new Set(['140100', '290301', '240501', '240503', '242400', '242500']);
+    const misses: string[] = [];
+    for (const code of smoothCodes) {
+      const isAxis = graphicOf(code)!.rule === 'axis';
+      const points = isAxis ? axis : samplePoints(code);
+      const d = smooth(code, points);
+      expect(JSON.stringify(d), code).not.toMatch(/NaN|Infinity/);
+      const lines = linesOf(d);
+      const o = points[0]!;
+      (isAxis ? points.slice(0, 1) : points).forEach((p, i) => {
+        const far = Math.min(...lines.map((l) => toLine(pt(p.x - o.x, p.y - o.y), l)));
+        if (far > 0.1 && !interrupted.has(code)) misses.push(`${code} ${i} ${far.toFixed(2)}`);
+      });
+      const b = d.bounds;
+      for (const p of lines.flat())
+        expect(
+          p.x >= b.x * 0.3 - 0.01 && p.x <= (b.x + b.w) * 0.3 + 0.01 && p.y >= b.y * 0.3 - 0.01,
+          code,
+        ).toBe(true);
+    }
+    expect(misses).toEqual([]);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
+  it('a line has no corners any more; two points stay a straight line', () => {
+    const turns = (l: Pt[]) =>
+      l.slice(2).map((c, i) => {
+        const [a, b] = [l[i]!, l[i + 1]!];
+        const t = Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(b.y - a.y, b.x - a.x);
+        return Math.abs(Math.atan2(Math.sin(t), Math.cos(t)));
+      });
+    expect(Math.max(...turns(linesOf(draw('140300'))[0]!))).toBeGreaterThan(1);
+    expect(Math.max(...turns(linesOf(smooth('140300'))[0]!))).toBeLessThan(0.3);
+    const two = [pt(0, 0), pt(40, 10)];
+    for (const p of linesOf(smooth('140300', two)).flat()) expect(p.y * 4).toBeCloseTo(p.x, 2);
+  });
+
+  it('writes the texts as often as on the straight one, however many points the curve has', () => {
+    for (const code of smoothCodes) {
+      const points = graphicOf(code)!.rule === 'axis' ? axis : samplePoints(code);
+      const straight = textsOf(draw(code, filled(code), {}, points)).sort();
+      expect(textsOf(smooth(code, points, filled(code))).sort(), code).toEqual(straight);
+    }
+  });
+
+  it('keeps the arrowhead: its back corner is the point of the user', () => {
+    const o = axis[0]!;
+    for (const code of ['151401', '151402', '151403', '151404', '342900']) {
+      const at = pt(axis[4]!.x - o.x, axis[4]!.y - o.y);
+      const far = (d: GraphicDrawing) => Math.min(...linesOf(d).map((l) => toLine(at, l)));
+      // The library itself misses the corner of some by a little.
+      expect(far(smooth(code, axis)), code).toBeLessThan(far(draw(code, {}, {}, axis)) + 0.1);
+    }
+  });
+
+  it('keeps the marks on a smooth area: as many teeth as with straight sides', () => {
+    const ends = (d: GraphicDrawing) => linesOf(d).length;
+    expect(ends(smooth('270801'))).toBe(ends(draw('270801')));
+    expect(ends(smooth('151203'))).toBe(ends(draw('151203')));
   });
 });

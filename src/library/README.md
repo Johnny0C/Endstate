@@ -18,9 +18,9 @@ Finding, placing and inspecting symbols (Phase 4).
 - `SymbolDetails.tsx`: the Symbol details section for the selected symbols: name, code, preview, size, the
   rules a symbol breaks, the form, and changing them to the symbol picked in the library.
 - `Favorites.tsx` (stage 4.6): the list of favourites (pick, place, rename, reorder, delete) and "Save as
-  favourite", also used in Symbol details for one placed symbol. One that the standard does not allow, or that is damaged, says why and cannot be picked.
+  favourite", also used in Symbol details for one placed symbol, and for lines and areas (`src/graphics`). One that the standard does not allow, or that is damaged, says why and cannot be picked.
   `useFavorites.ts` reads them from browser storage again whenever they change, also in another tab.
-- `useSymbolCard.tsx`: the card over a placed symbol (decision 41), used by `canvas/SketchCanvas.tsx`.
+- `useSymbolCard.tsx`: the card over a placed symbol, line or area (decision 41), used by `canvas/SketchCanvas.tsx`.
 - `SymbolPreview.tsx`: one symbol, fitted in a tile.
 
 Placing itself is in `src/canvas/SymbolPlacer.tsx`. Drag and drop does not work by touch; "Place on

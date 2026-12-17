@@ -176,6 +176,8 @@ export const TacticalGraphicObjectSchema = z.strictObject({
   labelMm: z.number().positive().optional(),
   /** An assembly area written as "TAA", tactical assembly area (decision 53). The code stays the same. */
   tactical: z.boolean().optional(),
+  /** Drawn as a curve through its points (decision 48). Only where the shape between them is free. */
+  smooth: z.boolean().optional(),
   modifiers: Modifiers,
 });
 

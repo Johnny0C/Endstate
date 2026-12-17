@@ -29,6 +29,32 @@ export function LabelSize({
   );
 }
 
+/** A curve through the points instead of straight pieces (decision 48). `mixed`: not all of them are smooth. */
+export function SmoothSwitch({
+  checked,
+  label,
+  onChange,
+}: {
+  checked: boolean | 'mixed';
+  label: string;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <label className="props__check" title={t('graphics.smoothHint')}>
+      <input
+        type="checkbox"
+        aria-label={label}
+        checked={checked === true}
+        ref={(el) => {
+          if (el) el.indeterminate = checked === 'mixed';
+        }}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <span>{t('graphics.smooth')}</span>
+    </label>
+  );
+}
+
 /** "TAA" instead of "AA" (decision 53). */
 export function TacticalSwitch({
   checked,

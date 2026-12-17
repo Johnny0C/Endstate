@@ -12,7 +12,7 @@ import {
 } from '../symbols/validate';
 
 /** The value they all have, or 'mixed'. */
-export function common<C extends SymbolConfig, T extends string | number>(
+export function common<C extends SymbolConfig, T extends string | number | boolean>(
   configs: readonly C[],
   get: (c: C) => T,
 ): T | 'mixed' {

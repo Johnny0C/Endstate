@@ -1,11 +1,15 @@
 // What the standard says about a symbol (plan 4, choice 8): official name, code, category, remark, the
 // modifiers and fields it can have, and whether its drawing was checked. Shown in the card next to a
 // library tile, and under the picked symbol, where it can also be read without hover or a keyboard.
-// `GraphicInfo` is the same for a line or area. `PlacedSymbolInfo` is the card of a placed symbol (decision 41): the same head, then its own values.
+// `GraphicInfo` is the same for a line or area. `PlacedSymbolInfo` is
+// the card of a placed symbol (decision 41): the same head, then its own values; `PlacedGraphicInfo` that of
+// a placed line or area.
 import { t } from '../i18n/t';
 import type { CodeList, Entity, Sector, SymbolSetCode } from '../symbols/codelist';
 import { describeSymbol } from '../symbols/describe';
 import type { SymbolDrawing, SymbolEngine } from '../symbols/engine';
+import type { GraphicObject } from '../canvas/selection';
+import { graphicName, graphicTextName } from '../graphics/names';
 import type { GraphicDrawing } from '../symbols/graphicEngine';
 import { graphicOf, pointRule } from '../symbols/graphics';
 import { categoryPath } from '../symbols/search';
@@ -133,6 +137,31 @@ export function GraphicInfo({
         [t('info.source'), t('info.page', { page: graphicOf(code)?.page ?? entity.page })],
       ]}
       note={t('info.noMeaning')}
+    />
+  );
+}
+
+export function PlacedGraphicInfo({
+  list,
+  o,
+  drawing,
+}: {
+  list: CodeList;
+  o: GraphicObject;
+  drawing: GraphicDrawing;
+}) {
+  const { symbolSet: set, entity: code } = o.sidc;
+  return (
+    <InfoCard
+      name={graphicName(list, code)}
+      checked={!!list.entity(set, code)?.render.checked}
+      drawing={drawing}
+      rows={[
+        [t('info.code'), t('details.code', { set, code })],
+        [t('info.category'), categoryPath(list, set, code).slice(1).join(' › ')],
+        ...describeSymbol(list, o, graphicTextName).map(({ label, value }): Row => [label, value]),
+        ...(o.tactical ? [[t('graphics.tactical'), t('card.yes')] as const] : []),
+      ]}
     />
   );
 }

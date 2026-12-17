@@ -206,8 +206,12 @@ export const en = {
   'library.unchecked': 'This drawing is not yet checked against the standard.',
   'favorites.title': 'Favourites ({n})',
   'favorites.list': 'Favourites',
+  'favorites.listGraphics': 'Favourite lines and areas',
   'favorites.empty':
     'No favourites yet. Fill in a symbol and choose "Save as favourite". Favourites are kept in this browser, for all projects.',
+  'favorites.emptyGraphics':
+    'No favourites yet. Fill in a line or area and choose "Save as favourite". Favourites are kept in this browser, for all projects.',
+  'favorites.titleGraphics': 'Favourite lines and areas ({n})',
   'favorites.save': 'Save as favourite',
   'favorites.saveConfirm': 'Save',
   'favorites.saved': 'Saved in the favourites as "{name}".',
@@ -219,7 +223,7 @@ export const en = {
   'favorites.saveFailed': 'The change to the favourites could not be saved in browser storage.',
   'favorites.deleteTitle': 'Delete favourite?',
   'favorites.deleteBody':
-    '"{name}" will be deleted from the favourites. Symbols already placed stay. This cannot be undone.',
+    '"{name}" will be deleted from the favourites. What is already placed stays. This cannot be undone.',
   'info.code': 'Code',
   'info.category': 'Category',
   'info.remark': 'Remark in the standard',
@@ -272,6 +276,7 @@ export const en = {
   'builder.remove': 'Remove {name}',
   'builder.dropped': 'Left out, because it no longer applies:',
   'builder.clear': 'Clear all fields',
+  'card.yes': 'Yes',
   'card.notDrawn': '{value} (not drawn)',
   'panel.tools': 'Tools',
   'panel.drawing': 'Drawing',
@@ -317,6 +322,8 @@ export const en = {
   'graphics.name': 'Name',
   'graphics.tactical': 'Tactical assembly area (TAA)',
   'graphics.tacticalNote': 'Writes TAA instead of AA. APP-6(E) has no TAA symbol of its own: the code stays that of an assembly area.',
+  'graphics.smooth': 'Smooth',
+  'graphics.smoothHint': 'Draws a curve through the points instead of straight pieces.',
   'graphics.reverse': 'Reverse direction',
   'graphics.reverseHint': 'Turns the order of the points around: marks on one side of the line move to the other.',
   'tool.button': '{name} ({key})',
@@ -636,7 +643,7 @@ export const en = {
     'Some values are stored but not drawn, such as "restricted target". The app says so when you use one.',
   'about.missing.heading': 'What the app cannot do yet',
   'about.missing.graphics':
-    'Smooth curves in lines and areas, and saving them as favourites (planned for Phase 5). Their drawings are not yet checked against the standard.',
+    'The drawings of lines and areas are not yet checked against the standard, and four of them cannot be drawn yet (planned for Phase 5).',
   'about.missing.planning': 'Timeline, phases and tasks (planned for Phase 6).',
   'about.missing.files': 'Saving a project as a file, or sharing it (planned for Phase 7).',
   'about.missing.export': 'Export to PDF or pictures (planned for Phase 8).',
