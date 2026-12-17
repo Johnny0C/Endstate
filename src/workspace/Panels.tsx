@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { t } from '../i18n/t';
 import type { Project, Sketch } from '../model/schema';
-import { blocksOf } from '../model/template';
+import { blocksOf, type BlockNode } from '../model/template';
 import type { ProjectStore } from '../project/store';
 import { CommitField } from '../shell/CommitField';
 import { ConfirmDialog } from '../shell/ConfirmDialog';
@@ -21,6 +21,8 @@ import {
   setLabel,
 } from '../sheet/ops';
 import type { Selection } from '../sheet/SheetView';
+import { defaultHeading, HEADING_KEYS, headingOf, TASK_COLUMNS } from '../sheet/taskLayout';
+import { useTaskTable } from '../sheet/useTaskTable';
 import { ObjectStyle, type DrawingPanel } from '../drawing/ObjectStyle';
 import type { NewSymbol } from '../canvas/objectOps';
 import { TOOLS, type ToolId } from '../canvas/tools';
@@ -29,6 +31,8 @@ import { LayersPanel } from '../layers/LayersPanel';
 import { SymbolDetails } from '../library/SymbolDetails';
 import { PhaseDetails, SketchPhases } from '../planning/PhaseDetails';
 import { PhasesPanel } from '../planning/PhasesPanel';
+import { TaskDetails } from '../planning/TaskDetails';
+import { TasksPanel } from '../planning/TasksPanel';
 import { CUSTOM_MAX_MM, pageSizeMm } from '../model/paper';
 
 export type PanelSide = 'left' | 'right' | 'bottom';
@@ -304,8 +308,13 @@ export function LeftPanelBody({
           onSelect={(id) => onSelect({ kind: 'phase', id })}
         />
       </Section>
-      <Section title={t('panel.tasks')}>
-        <Later text={t('panel.later', { phase: 6 })} />
+      <Section title={t('panel.tasks')} testId="tasks">
+        <TasksPanel
+          project={project}
+          store={store}
+          selectedId={selection?.kind === 'task' ? selection.id : undefined}
+          onSelect={(id) => onSelect({ kind: 'task', id })}
+        />
       </Section>
       <ConfirmDialog
         open={toDelete !== null}
@@ -628,9 +637,10 @@ function Properties({
             </label>
           ),
         )}
-        {(block.kind === 'timeline' || block.kind === 'tasks') && (
-          <Later text={t('panel.later', { phase: 6 })} />
+        {block.kind === 'tasks' && rect && (
+          <TasksBlock project={project} store={store} block={block} rect={rect} />
         )}
+        {block.kind === 'timeline' && <Later text={t('panel.later', { phase: 6 })} />}
       </div>
     );
   }
@@ -638,6 +648,11 @@ function Properties({
   if (selection?.kind === 'phase') {
     const phase = project.phases.find((p) => p.id === selection.id);
     return phase ? <PhaseDetails key={phase.id} project={project} store={store} phase={phase} /> : null;
+  }
+
+  if (selection?.kind === 'task') {
+    const task = project.tasks.find((x) => x.id === selection.id);
+    return task ? <TaskDetails key={task.id} project={project} store={store} task={task} /> : null;
   }
 
   if (selection?.kind === 'frame') {
@@ -701,6 +716,45 @@ function Properties({
     );
   }
   return <p className="panel-note">{t('props.none')}</p>;
+}
+
+/** The block with the table of tasks: the column headings, and how many tasks do not fit. */
+function TasksBlock({
+  project,
+  store,
+  block,
+  rect,
+}: {
+  project: Project;
+  store: ProjectStore;
+  block: BlockNode;
+  rect: Rect;
+}) {
+  const { missing } = useTaskTable(project, block, rect).table;
+  return (
+    <>
+      {missing > 0 && (
+        <p className="panel-line panel-line--warning" data-testid="props-tasks-missing">
+          {t(missing === 1 ? 'props.taskMissing' : 'props.tasksMissing', { n: missing })}
+        </p>
+      )}
+      {TASK_COLUMNS.map((column) => {
+        const name = t('props.heading', { name: defaultHeading(column) });
+        return (
+          <label key={column} className="props__field">
+            <span>{name}</span>
+            <CommitField
+              className="input"
+              label={name}
+              value={headingOf(project.sheet.labels, column)}
+              allowEmpty={false}
+              onCommit={(text) => store.commit(setLabel(HEADING_KEYS[column], text))}
+            />
+          </label>
+        );
+      })}
+    </>
+  );
 }
 
 /** A number in mm. A side must be above 0 and at most 5080 mm; a bad entry is refused, with a message. */

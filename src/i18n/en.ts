@@ -97,6 +97,8 @@ export const en = {
   'sheet.editHint': 'Double-click to draw in it here; Enter opens it full-size',
   'sheet.editing': 'Sketch "{name}", being edited',
   'sheet.clipped': 'clipped',
+  'sheet.taskMissing': '1 task does not fit',
+  'sheet.tasksMissing': '{n} tasks do not fit',
 
   'block.kind.text': 'Text block',
   'block.kind.fields': 'Fields block',
@@ -164,6 +166,24 @@ export const en = {
   'phases.swatch': 'Phase colour: {color}',
   'phases.sketches': 'Sketches in this phase',
   'phases.ofSketch': 'Phases',
+
+  'tasks.list': 'Tasks, in order',
+  'tasks.empty': 'No tasks yet.',
+  'tasks.add': '+ Task',
+  'tasks.newName': 'Task {n}',
+  'tasks.rowHint': 'Drag to reorder. Keys: ↑ ↓ go to a task, Alt+↑ ↓ move it, F2 rename, Delete.',
+  'tasks.delete': 'Delete',
+  'tasks.up': 'Move task up',
+  'tasks.down': 'Move task down',
+  'tasks.deleteTitle': 'Delete task?',
+  'tasks.deleteBody': '"{name}" will be deleted. You can undo this.',
+  'tasks.name': 'Task name',
+  'tasks.description': 'Description (not on the sheet)',
+  'tasks.responsible': 'Unit or person',
+  'tasks.phase': 'Phase',
+  'tasks.sketch': 'Sketch',
+  'tasks.none': 'None',
+  'tasks.outside': 'Part of this task is outside the times of "{phase}". That is allowed; nothing is moved.',
 
   'period.start': 'Start',
   'period.end': 'End',
@@ -472,9 +492,13 @@ export const en = {
   'draw.textLabel': 'New text',
   'draw.editTextLabel': 'Edit text',
 
-  'props.none': 'Select a block, a sketch, a frame or a phase to see its properties.',
+  'props.none': 'Select a block, a sketch, a frame, a phase or a task to see its properties.',
   'props.size': 'Size: {w} × {h} mm',
   'props.label': 'Label "{name}"',
+  'props.heading': 'Column heading "{name}"',
+  'props.taskMissing': '1 task does not fit on the sheet. Make this block higher with the line above or below it.',
+  'props.tasksMissing':
+    '{n} tasks do not fit on the sheet. Make this block higher with the line above or below it.',
   'props.pageSketch': 'Covers the whole page.',
   'props.x': 'X (mm)',
   'props.y': 'Y (mm)',
@@ -709,7 +733,7 @@ export const en = {
   'about.missing.heading': 'What the app cannot do yet',
   'about.missing.attach':
     'Attaching a symbol to a line or area, such as a unit on an attack arrow, so that they move together (to be considered in Phase 9).',
-  'about.missing.planning': 'Tasks, the timeline, and showing phases on the sheet (planned for Phase 6).',
+  'about.missing.planning': 'The timeline, on the screen and on the sheet (planned for Phase 6).',
   'about.missing.files': 'Saving a project as a file, or sharing it (planned for Phase 7).',
   'about.missing.export': 'Export to PDF or pictures (planned for Phase 8).',
   'about.missing.domains':

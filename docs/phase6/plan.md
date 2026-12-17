@@ -47,7 +47,7 @@ Already there:
 - New module `src/planning`: changes to phases, tasks and entries as pure functions, and the Phases panel with details in Properties. Linking sketches from the phase and from the sketch.
 - **Tests:** unit (valid and invalid times, both clock changes, order, duplicate, delete with links, undo); component (form); e2e (create, time, reorder, link, delete, undo, reload, offline).
 
-### 6.2 Tasks and their table
+### 6.2 Tasks and their table (DONE, 2026-12-17)
 - Tasks panel, details in Properties, and the table in the Opgedragen deeltaken block. Clicking a row selects the task.
 - The headings as renamable labels.
 - **Tests:** unit (which rows fit, wrapping, numbering); component; e2e (all fields, reorder, links, a full block is marked, reload).

@@ -32,8 +32,9 @@ import {
 import { SketchCanvas, type EditorState } from '../canvas/SketchCanvas';
 import { fitVerticalLabel } from './labelFit';
 import { setBlockField, setBlockText, setFrameRect, setSplitSizes } from './ops';
+import { TaskTable } from './TaskTable';
 
-export type Selection = { kind: 'block' | 'sketch' | 'frame' | 'phase'; id: string } | null;
+export type Selection = { kind: 'block' | 'sketch' | 'frame' | 'phase' | 'task'; id: string } | null;
 
 /**
  * Editing sketches in place. At most one sketch is being edited. With a drawing tool picked, a press
@@ -309,6 +310,17 @@ function BlockBody({
           value={content.text}
           onCommit={(text) => store.commit(setBlockText(block.id, text))}
           testId={`text-${block.id}`}
+        />
+      )}
+      {block.kind === 'tasks' && (
+        <TaskTable
+          project={project}
+          block={block}
+          rect={rect}
+          label={label || block.id}
+          scale={scale}
+          selectedId={selection?.kind === 'task' ? selection.id : undefined}
+          onSelect={(id) => onSelect({ kind: 'task', id })}
         />
       )}
       {block.kind === 'sketchArea' && (

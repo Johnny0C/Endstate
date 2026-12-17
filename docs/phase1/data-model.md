@@ -287,6 +287,7 @@ interface Task {
 
 - `Project.tasks` order is the user's order.
 - A task appears on the timeline when it has a start time.
+- Added in stage 6.2: the column headings of the table on the sheet are sheet labels: `deeltaakNr`, `deeltaakNaam`, `deeltaakWie`, `deeltaakTijd`, `deeltaakFase`. A project from before that does not have them; it shows the defaults of the template, and a heading is stored when it is renamed. No migration.
 
 ## 8. Timeline
 

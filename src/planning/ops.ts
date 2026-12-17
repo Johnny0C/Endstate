@@ -2,24 +2,39 @@
 // keep the project valid (integrity.ts): a deleted phase takes the links to it along, and an end
 // before its start is never stored. Ids come from the caller.
 import { t } from '../i18n/t';
-import type { Phase, Project } from '../model/schema';
+import type { Phase, Project, Task } from '../model/schema';
 import type { Recipe } from '../project/store';
 import { endsBeforeStart } from './period';
 
 /** An undefined value removes that field. */
 export type PhasePatch = { [K in keyof Omit<Phase, 'id'>]?: Phase[K] | undefined };
 
-/** "Phase n" with the lowest n that no phase is called yet. */
-export function nextPhaseName(phases: readonly Pick<Phase, 'name'>[]): string {
-  const taken = new Set(phases.map((p) => p.name));
+export type TaskPatch = { [K in keyof Omit<Task, 'id'>]?: Task[K] | undefined };
+
+type Named = readonly { name: string }[];
+
+/** The name for a new one, with the lowest number that is not taken yet. */
+function nextName(items: Named, key: 'phases.newName' | 'tasks.newName'): string {
+  const taken = new Set(items.map((x) => x.name));
   for (let n = 1; ; n++) {
-    const name = t('phases.newName', { n });
+    const name = t(key, { n });
     if (!taken.has(name)) return name;
   }
 }
+export const nextPhaseName = (phases: Named) => nextName(phases, 'phases.newName');
+export const nextTaskName = (tasks: Named) => nextName(tasks, 'tasks.newName');
+
+/** Puts an item before another one, or at the end. Already there: no change, so no undo step. */
+function moveItem(items: { id: string }[], id: string, beforeId: string | undefined) {
+  const from = items.findIndex((x) => x.id === id);
+  const target = beforeId === undefined ? items.length : items.findIndex((x) => x.id === beforeId);
+  if (from < 0 || target < 0 || target === from || target === from + 1) return;
+  const [item] = items.splice(from, 1);
+  if (item) items.splice(target > from ? target - 1 : target, 0, item);
+}
 
 /** "{name} copy", or "{name} copy 2" and up when that is taken. */
-export function copyPhaseName(phases: readonly Pick<Phase, 'name'>[], name: string): string {
+export function copyPhaseName(phases: Named, name: string): string {
   const taken = new Set(phases.map((p) => p.name));
   for (let n = 1; ; n++) {
     const copy = n === 1 ? t('phases.copyName', { name }) : t('phases.copyNameN', { name, n });
@@ -46,16 +61,8 @@ export function patchPhase(id: string, patch: PhasePatch): Recipe {
   };
 }
 
-/** Puts a phase before another one, or at the end. */
 export function movePhase(id: string, beforeId: string | undefined): Recipe {
-  return (d) => {
-    const from = d.phases.findIndex((p) => p.id === id);
-    const target = beforeId === undefined ? d.phases.length : d.phases.findIndex((p) => p.id === beforeId);
-    // Already there: no undo step.
-    if (from < 0 || target < 0 || target === from || target === from + 1) return;
-    const [phase] = d.phases.splice(from, 1);
-    if (phase) d.phases.splice(target > from ? target - 1 : target, 0, phase);
-  };
+  return (d) => moveItem(d.phases, id, beforeId);
 }
 
 /** Copies the phase only, right after it: its sketches and tasks stay with the original (choice 7). */
@@ -90,6 +97,45 @@ export function linkSketch(sketchId: string, phaseId: string, linked: boolean): 
     const at = sketch.phaseIds.indexOf(phaseId);
     if (linked && at < 0) sketch.phaseIds.push(phaseId);
     if (!linked && at >= 0) sketch.phaseIds.splice(at, 1);
+  };
+}
+
+// ---- Tasks (stage 6.2) ----
+
+export function addTask(id: string, name: string): Recipe {
+  return (d) => {
+    d.tasks.push({ id, name });
+  };
+}
+
+/** Changes a task. Refused as a whole: an end before the start, or a link to what does not exist. */
+export function patchTask(id: string, patch: TaskPatch): Recipe {
+  return (d) => {
+    const task = d.tasks.find((x) => x.id === id);
+    if (!task || endsBeforeStart({ start: task.start, end: task.end, ...patch })) return;
+    const { sketchId, phaseId } = patch;
+    if (sketchId !== undefined && !d.sketches.some((s) => s.id === sketchId)) return;
+    if (phaseId !== undefined && !d.phases.some((p) => p.id === phaseId)) return;
+    const { name = task.name, ...rest } = patch;
+    Object.assign(task, rest, { name });
+    if (!task.description) delete task.description;
+    if (!task.responsible) delete task.responsible;
+    if (task.start === undefined) delete task.start;
+    if (task.end === undefined) delete task.end;
+    if (task.sketchId === undefined) delete task.sketchId;
+    if (task.phaseId === undefined) delete task.phaseId;
+  };
+}
+
+export function moveTask(id: string, beforeId: string | undefined): Recipe {
+  return (d) => moveItem(d.tasks, id, beforeId);
+}
+
+/** Nothing links to a task, so nothing else changes. */
+export function deleteTask(id: string): Recipe {
+  return (d) => {
+    const i = d.tasks.findIndex((x) => x.id === id);
+    if (i >= 0) d.tasks.splice(i, 1);
   };
 }
 

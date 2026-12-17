@@ -71,6 +71,29 @@ export function readPeriod(stored: Period, draft: PeriodDraft): ReadPeriod {
   return { next, errors, order: endsBeforeStart(next) };
 }
 
+/**
+ * A period as printed on the sheet: no words, because the sheet is not in the language of the app.
+ * "15-12-2026 0600 – 1700"; a missing start or end stays open; "" without both. The only normal space
+ * is where the text may be broken over two lines.
+ */
+export function sheetPeriod({ start, end }: Period): string {
+  const a = fieldsOf(start);
+  const b = fieldsOf(end);
+  const until = a.date === b.date ? b.time : `${b.date}\u00a0${b.time}`;
+  if (start === undefined) return end === undefined ? '' : `–\u00a0${until}`;
+  const from = `${a.date}\u00a0${a.time}\u00a0–`;
+  return end === undefined ? from : `${from} ${until}`;
+}
+
+/** Part of a period lies before the start or after the end of another one. Open ends set no limit. */
+export function outsidePeriod(period: Period, of: Period): boolean {
+  const from = of.start === undefined ? -Infinity : Date.parse(of.start);
+  const until = of.end === undefined ? Infinity : Date.parse(of.end);
+  return [period.start, period.end].some(
+    (x) => x !== undefined && (Date.parse(x) < from || Date.parse(x) > until),
+  );
+}
+
 /** "15-12-2026 0600 – 1700"; the end's date is left out when it is the same day. */
 export function formatPeriod({ start, end }: Period): string {
   if (start === undefined && end === undefined) return t('period.none');

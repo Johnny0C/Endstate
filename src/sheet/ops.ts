@@ -9,6 +9,7 @@ import { blocksOf } from '../model/template';
 import { newSketch } from '../project/factory';
 import type { Recipe } from '../project/store';
 import type { Rect } from './layout';
+import { isHeadingKey } from './taskLayout';
 
 export function setTitle(title: string): Recipe {
   return (d) => {
@@ -30,10 +31,13 @@ export function setBlockField(blockId: string, fieldId: string, text: string): R
   };
 }
 
-/** Renames a sheet label for this project only (decision 5). */
+/**
+ * Renames a sheet label for this project only (decision 5). Projects from before stage 6.2 get the
+ * headings of the task table this way.
+ */
 export function setLabel(labelKey: string, text: string): Recipe {
   return (d) => {
-    if (labelKey in d.sheet.labels) d.sheet.labels[labelKey] = text;
+    if (labelKey in d.sheet.labels || isHeadingKey(labelKey)) d.sheet.labels[labelKey] = text;
   };
 }
 

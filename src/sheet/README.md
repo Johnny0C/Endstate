@@ -23,7 +23,7 @@ The planning sheet: where its blocks go, how they are edited, how they are drawn
 - `SheetView.tsx`: the sheet as HTML positioned in mm (`--mm` = CSS px per mm). Labels top,
   inline or left-vertical; in a fields block each field has its own label, above its text when
   the block's position is "top", otherwise beside it; text and fields are edited in place (one undo step per finished edit);
-  timeline and tasks blocks show only their label until Phase 6. Dividers: drag (live preview, one
+  the timeline block shows only its label until stage 6.4. Dividers: drag (live preview, one
   undo step on release, Escape cancels) or arrow keys (1 mm). Frames: drag to move, eight handles
   on the selected frame to resize (live preview, one undo step, Escape cancels), arrow keys move
   1 mm, double-click edits the sketch in place, Enter opens it full-size. Frames that no longer fit (a divider
@@ -40,6 +40,11 @@ The planning sheet: where its blocks go, how they are edited, how they are drawn
   - Esc, Done, or (with the Select tool) a press outside the sketch ends it. A press with a drawing
     tool where there is no sketch draws nothing, and the Tools panel says so.
 
+- `taskLayout.ts` (pure), `useTaskTable.ts`, `TaskTable.tsx`: the table of tasks in the tasks block
+  (decision 58). Number, time, who and phase are as wide as their text, up to a share of the width;
+  the name of the task gets the rest. Text is 10, 8.5 or 7 pt, the largest at which all tasks fit;
+  at 7 pt whole rows are left out and counted (a mark, editor only, and in Properties). The headings
+  are sheet labels. A press on a row, or Enter on it, selects the task.
 - `labelFit.ts`: fits a left-strip label (decision 22). It wraps the words onto lines; if the lines
   do not fit the strip at 8.5 pt, it uses 7 pt; if they still do not fit, it is clipped and marked
   (editor only). Measured with the sheet font (Roboto bold) on a canvas, at 100 px and scaled.

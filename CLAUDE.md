@@ -275,7 +275,7 @@ Read this file first in every session.
     - In Windows PowerShell 5.1, `Get-Content` without `-Encoding utf8` damages "×" and "±" when the file is written back. Edit files with the Edit tool or node.
   - **Footer DONE (2026-12-16, owner's request):** version, "Made in NL", Dutch and Ukrainian flag (`src/shell/Footer.tsx`).
 - **Phase 6 (phases, tasks, timeline) is IN PROGRESS.** The owner approved the plan on 2026-12-17: `docs/phase6/plan.md`. Five stages (6.1 to 6.5), one per session, each tested and committed. Decisions 57 to 59 come from the owner's answers.
-  - **6.1 DONE (2026-12-17).** Typed times (`src/model/time.ts`) and `src/planning`: `ops.ts` (phase recipes), `period.ts` + `PeriodFields.tsx` (date and time fields), `PhasesPanel.tsx`, `PhaseDetails.tsx` (also the phases of a sketch). 629 unit tests, 266/266 e2e checks pass. **Next: 6.2 (tasks and their table).**
+  - **6.1 DONE (2026-12-17).** Typed times (`src/model/time.ts`) and `src/planning`: `ops.ts` (phase recipes), `period.ts` + `PeriodFields.tsx` (date and time fields), `PhasesPanel.tsx`, `PhaseDetails.tsx` (also the phases of a sketch). 629 unit tests, 266/266 e2e checks pass.
   - Stage 6.1 notes:
     - `PeriodFields` is meant for tasks and events too. A milestone has one time, so 6.3 must add a variant without an end.
     - While the end is before the start nothing is stored; changing both moves the whole period in one undo step.
@@ -284,6 +284,14 @@ Read this file first in every session.
     - `select()` in `Workspace` first leaves the panel field being typed in: a press on the sheet removed that field before its text was stored. This also covers the older Properties fields.
     - Focus after a question (`ConfirmDialog`) must be set in an effect, not a layout effect: until the dialog is closed, nothing behind it can take the focus.
     - The second 0230 in the autumn night cannot be typed; the field says that the first is used.
+  - **6.2 DONE (2026-12-17).** Tasks panel, details in Properties, and the table in the Opgedragen deeltaken block. `src/planning`: `PlanList.tsx` (the list that phases and tasks share), `TasksPanel.tsx`, `TaskDetails.tsx`; `src/sheet`: `taskLayout.ts` (pure, in mm), `useTaskTable.ts`, `TaskTable.tsx`. 647 unit tests, 282/282 e2e checks pass. **Next: 6.3 (timeline editor).**
+  - Stage 6.2 notes:
+    - The table's text goes from 10 to 8.5 to 7 pt until all tasks fit. After that whole rows are left out, with the number in a mark on the sheet (editor only: exports must leave it out, Phase 8) and in the block's Properties.
+    - The headings are sheet labels (`deeltaakNr`, `deeltaakNaam`, `deeltaakWie`, `deeltaakTijd`, `deeltaakFase`). Older projects do not have them stored: `headingOf()` gives the default, and `setLabel` adds one when it is renamed.
+    - Times on the sheet use `sheetPeriod()`, which has no words ("17-12-2026 0600 –"), because the sheet is Dutch and the app English. The Tijdlijn block (6.4) should do the same.
+    - The description of a task and its sketch are not printed (decision 58); the field says so for the description.
+    - Windows sees `taskTable.ts` and `TaskTable.tsx` as one name: do not give two files names that differ only in capitals.
+    - In e2e, type dates and times with real keys and leave the last field with Tab. `fill()` on the next field comes before React has taken in the blur of the one before it.
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.
   - (b) DONE. Vector PDF export: exact page sizes for ISO 216 and custom sizes, fonts embedded.

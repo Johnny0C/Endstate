@@ -2734,7 +2734,7 @@ async function suite(kind, port) {
       await page.keyboard.press('Alt+ArrowUp');
       await page.keyboard.press('Alt+ArrowUp');
       const byKeys = (await names()).join();
-      await panel.locator('[data-phase-id]').first().dragTo(panel.locator('[data-phase-id]').last(), {
+      await panel.locator('[data-plan-id]').first().dragTo(panel.locator('[data-plan-id]').last(), {
         targetPosition: { x: 60, y: 30 },
       });
       const byDrag = (await names()).join();
@@ -2811,6 +2811,165 @@ async function suite(kind, port) {
           (await details.getByLabel('Sketch 1').isChecked()) &&
           (await details.getByRole('button', { name: 'Phase colour: Blue' }).getAttribute('aria-pressed')) === 'true',
         JSON.stringify(reloaded),
+      );
+      await page.context().setOffline(false);
+    }
+
+    // ---- Stage 6.2: tasks and their table on the sheet, offline, in the same project. ----
+    {
+      await page.context().setOffline(true);
+      const panel = page.getByTestId('tasks');
+      const details = page.getByTestId('task-details');
+      const props = page.getByTestId('properties');
+      const table = page.getByTestId('task-table');
+      const names = async () => (await panel.locator('.plan-row__name').allTextContents()).join();
+      const row = (name) => panel.getByRole('button', { name: new RegExp(`^${name}`) });
+      const cells = () =>
+        table.locator('[data-task-id]').evaluateAll((rows) =>
+          rows.map((r) => [...r.children].map((c) => c.textContent.replaceAll('\u00a0', ' '))),
+        );
+      const shot = async (name) => {
+        if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(repo, `out/${kind}-${name}.png`) });
+      };
+      for (let i = 0; i < 3; i++) await panel.getByRole('button', { name: '+ Task' }).click();
+      await row('Task 1').click();
+      await details.getByLabel('Task name').fill('Verken de route naar de brug');
+      await details.getByLabel('Description').fill('Let op mijnen');
+      await details.getByLabel('Unit or person').fill('A-Cie');
+      // Real keys: fill() types before the app has taken in that the field before it was left.
+      for (const [name, text] of [
+        ['Start date', '17-12-2026'],
+        ['Start time', '0500'],
+        ['End date', '17-12-2026'],
+        ['End time', '1200'],
+      ]) {
+        await details.getByLabel(name).click();
+        await page.keyboard.press('Control+A');
+        await page.keyboard.type(text);
+      }
+      await page.keyboard.press('Tab');
+      await details.getByLabel('Phase', { exact: true }).selectOption({ label: 'Verplaatsing' });
+      await details.getByLabel('Sketch', { exact: true }).selectOption({ label: 'Sketch 1' });
+      const outside = (await details.getByTestId('task-outside').textContent()) ?? '';
+      const first = (await cells())[0];
+      await shot('tasks');
+      check(
+        'tasks: all fields are filled in, the table on the sheet follows, and a task outside its phase gets a note',
+        first?.join('|') === '1|Verken de route naar de brug|A-Cie|17-12-2026 0500 – 1200|Verplaatsing' &&
+          outside.includes('Verplaatsing'),
+        JSON.stringify({ first, outside }),
+      );
+
+      // Nothing of the text is wider than its cell, with the real font.
+      const tooWide = await table.locator('.sheet-table__cell').evaluateAll(
+        (all) => all.filter((c) => c.scrollWidth > c.clientWidth + 1).length,
+      );
+      check('tasks: the text in the table fits its cells', tooWide === 0, String(tooWide));
+
+      await row('Task 3').click();
+      await page.keyboard.press('Alt+ArrowUp');
+      await page.keyboard.press('Alt+ArrowUp');
+      const byKeys = await names();
+      const numbered = (await cells()).map((c) => c.slice(0, 2).join(' ')).join();
+      await panel.locator('[data-plan-id]').first().dragTo(panel.locator('[data-plan-id]').last(), {
+        targetPosition: { x: 60, y: 30 },
+      });
+      const byDrag = await names();
+      check(
+        'tasks: reordered with the keys and by dragging; the numbers on the sheet follow',
+        byKeys === 'Task 3,Verken de route naar de brug,Task 2' &&
+          numbered === '1 Task 3,2 Verken de route naar de brug,3 Task 2' &&
+          byDrag === 'Verken de route naar de brug,Task 2,Task 3',
+        JSON.stringify({ byKeys, numbered, byDrag }),
+      );
+
+      // A press on a row selects the task, also while its name is being typed in a field.
+      await table.getByRole('row', { name: /Task 2/ }).click();
+      const picked = await details.getByLabel('Task name').inputValue();
+      await details.getByLabel('Task name').fill('Beveilig de brug');
+      await table.getByRole('row', { name: /Task 3/ }).click();
+      check(
+        'tasks: a press on a row of the table selects that task, and keeps what was being typed',
+        picked === 'Task 2' &&
+          (await details.getByLabel('Task name').inputValue()) === 'Task 3' &&
+          (await names()) === 'Verken de route naar de brug,Beveilig de brug,Task 3',
+        picked,
+      );
+
+      await row('Task 3').focus();
+      await page.keyboard.press('Delete');
+      await page.locator('dialog[open]').getByRole('button', { name: 'Delete' }).click();
+      const afterDelete = await names();
+      await page.keyboard.press('Control+z');
+      const undone = await names();
+      check(
+        'tasks: deleted after a question, and undo brings the task back',
+        afterDelete === 'Verken de route naar de brug,Beveilig de brug' && undone === `${afterDelete},Task 3`,
+        JSON.stringify({ afterDelete, undone }),
+      );
+
+      // Deleting the phase keeps the task and empties its cell.
+      const phases = page.getByTestId('phases');
+      await phases.getByRole('button', { name: /^Verplaatsing/ }).focus();
+      await page.keyboard.press('Delete');
+      const question = (await page.locator('dialog[open]').textContent()) ?? '';
+      await page.locator('dialog[open]').getByRole('button', { name: 'Delete' }).click();
+      const unlinked = (await cells())[0]?.[4];
+      await page.keyboard.press('Control+z');
+      check(
+        'tasks: deleting the phase names the task in the question and only removes the link',
+        question.includes('1 task') && unlinked === '' && (await cells())[0]?.[4] === 'Verplaatsing',
+        JSON.stringify({ question, unlinked }),
+      );
+
+      // A heading is renamed in the properties of the block.
+      await page.locator('[data-block-id="deeltaken"] .sheet-label').click();
+      await props.getByLabel('Column heading "Wie"').fill('Eenheid');
+      await page.keyboard.press('Enter');
+      const heading = await table.getByRole('columnheader').allTextContents();
+
+      // A full block: smaller text first, then whole rows are left out and counted.
+      for (let i = 0; i < 12; i++) await panel.getByRole('button', { name: '+ Task' }).click();
+      const shown = (await cells()).length;
+      const mark = (await page.getByTestId('tasks-missing').textContent()) ?? '';
+      const size = Number(await table.getAttribute('data-size-mm'));
+      const inside = await table.evaluate((el) => {
+        const bottom = el.getBoundingClientRect().bottom;
+        return [...el.querySelectorAll('[data-task-id]')].every((r) => r.getBoundingClientRect().bottom <= bottom + 0.5);
+      });
+      await page.locator('[data-block-id="deeltaken"] .sheet-label').click();
+      const inProps = (await page.getByTestId('props-tasks-missing').textContent()) ?? '';
+      await shot('tasks-full');
+      if (process.env.E2E_SHOTS) {
+        await page.getByLabel('Zoom').selectOption('2');
+        await table.scrollIntoViewIfNeeded();
+        await shot('tasks-zoomed');
+        await page.getByLabel('Zoom').selectOption('fit');
+      }
+      check(
+        'tasks: a heading is renamed; a full block uses 7 pt text, leaves out whole rows and says how many',
+        heading.join() === 'Nr,Deeltaak,Eenheid,Tijd,Fase' &&
+          shown > 0 &&
+          inside &&
+          Math.abs(size * (72 / 25.4) - 7) < 0.01 &&
+          mark === `${15 - shown} tasks do not fit` &&
+          inProps.startsWith(`${15 - shown} tasks`),
+        JSON.stringify({ heading, shown, size, mark, inProps, inside }),
+      );
+
+      await page.waitForTimeout(1500);
+      await page.reload();
+      await page.waitForSelector('[data-block-id="operatieschets"]', { timeout: 8000 });
+      const back = (await cells())[0];
+      await row('Verken').click();
+      check(
+        'tasks: order, fields, links and headings are kept after an offline reload',
+        back?.join('|') === '1|Verken de route naar de brug|A-Cie|17-12-2026 0500 – 1200|Verplaatsing' &&
+          (await panel.locator('[data-plan-id]').count()) === 15 &&
+          (await details.getByLabel('Description').inputValue()) === 'Let op mijnen' &&
+          (await details.getByLabel('Sketch', { exact: true }).locator('option:checked').textContent()) === 'Sketch 1' &&
+          (await table.getByRole('columnheader').allTextContents())[2] === 'Eenheid',
+        JSON.stringify(back),
       );
       await page.context().setOffline(false);
     }
