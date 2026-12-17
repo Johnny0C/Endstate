@@ -223,8 +223,16 @@ Read this file first in every session.
     - With a point picked, Delete removes that point or does nothing; it never deletes the whole graphic.
     - In e2e, a press on the middle of a part of a selected line hits the "+" there, not the line.
     - Run `npm test` and `npm run e2e` from PowerShell.
-  - **Bend for lines and arrows DONE (decision 50).** `src/canvas/arc.ts`; optional `bend` (degrees, -270 to 270) on the `line` shape; drawn and picked as an arc; "Bend (degrees)" in Properties for the Line and Arrow tools and selected lines; a round handle in the middle that snaps to straight. A bent line only resizes in proportion. 533 unit tests and 230/230 e2e checks pass. **Next: 5.4 (Tactical graphics panel and details), then rotating drawings (decision 52).** The repository is now `github.com/Johnny0C/Endstate`.
+  - **Bend for lines and arrows DONE (decision 50).** `src/canvas/arc.ts`; optional `bend` (degrees, -270 to 270) on the `line` shape; drawn and picked as an arc; "Bend (degrees)" in Properties for the Line and Arrow tools and selected lines; a round handle in the middle that snaps to straight. A bent line only resizes in proportion. 533 unit tests and 230/230 e2e checks pass. The repository is now `github.com/Johnny0C/Endstate`.
   - **Owner's small fixes DONE (2026-12-16):** the line and area list after filtering (a filtered-away pick left the first entry looking selected); Drawing, Symbol library and Tactical graphics fold (`localStorage` `endstate.workspace.sections`); decision 53. 534 unit tests and 236/236 e2e checks pass.
+  - **5.4a DONE (2026-12-17; stage 5.4 was split).** The Tactical graphics panel: category tree with drawn tiles, search with abbreviations, card, and the form for all text fields, echelon, modifiers and text height; the same form in Symbol details for one or several placed lines and areas. Help of the drawing tools moved to a hover card (decision 55). 549 unit tests and 242/242 e2e checks pass. **Next: 5.4b (the "Smooth" switch with decision 51, favourites for lines and areas, the hover card over placed ones), then rotating drawings (decision 52).**
+  - Stage 5.4a notes:
+    - `LibraryBrowser`, `SymbolTile` and `SymbolForm` are shared with the symbol library: `kind="graphics"`, with the pictures and card texts as props. Test ids start with `graphic-` instead of `library-`.
+    - Lines and areas with one name show their heading ("Main Attack (Axis of Advance)"), through `graphicContext()` in `search.ts`. Official names are unchanged. A test proves that no two look the same.
+    - Tiles and the picked one use `graphicSamples.ts`, with texts of 7 mm so they can be read.
+    - Picking another one keeps the fields that still apply; "None" is not offered where the echelon is mandatory. Text height: 1 to 50 mm, 3 is not stored.
+    - In e2e, tiles are drawn once they are in view: scroll to `graphic-list` before waiting for them.
+    - Hover help: `useHoverHelp` in `src/shell/HoverHelp.tsx`, for any control in a panel. `tool-hint` now exists only for refusals, the next point of a line or area, and the symbol tool.
   - **Footer DONE (2026-12-16, owner's request):** version, "Made in NL", Dutch and Ukrainian flag (`src/shell/Footer.tsx`).
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.
@@ -326,12 +334,12 @@ Read this file first in every session.
 52. **Rotating drawings (owner, 2026-12-16):** general drawing objects can be rotated. A stage of its own after 5.4, before 5.5 (`docs/phase5/plan.md`). Symbols stay as in decision 31.
 53. **Names and the tactical assembly area (owner, 2026-12-16):** a selected line or area whose template has field T gets a "Name" field. An assembly area (25:150200) has a switch "Tactical assembly area (TAA)" that writes "TAA" instead of "AA". APP-6(E) Ver 1 has no TAA symbol: the code stays 150200, the template's text differs by the owner's choice (stored as `tactical`, off by default). Name it in the Phase 5 report and keep it in the rules document.
 54. **Brand v2 (owner, 2026-12-16; amends decision 38):** new logo, cool blue-gray colours, tagline and footer line, from `docs/Endstate brief for Claude Code v2.md`. Differences from the brief, keeping earlier decisions: dark only; About keeps its fuller texts; icon links stay relative. The editor's selection marks on the paper are blue (`#1f7a96`) instead of green. Section 8 has the rules. Older reports and screenshots show the v1 look.
+55. **Help of the drawing tools in a hover card (owner, 2026-12-17):** how a tool works is shown in a card while the pointer rests on its button (or on keyboard focus), not in the side panel. Refusals and "what the next click does" stay in the panel. It does not work by touch.
 
 ### Noted for later (owner)
 
 - 2026-12-16: the name of an assembly area (field T, decision 53) should stand BELOW the "AA" / "TAA" text. Shelved by the owner; not built yet.
 - 2026-12-16: composition of control measures (8.1.3, p. 392, Figure 8-1): a unit symbol with its amplifiers inside an attack arrow or feint, and text amplifiers inside an area. Text amplifiers are stage 5.4. A symbol can be put on an arrow by hand today, but does not move with it; "attach a symbol to a graphic" is NOT in any plan. Owner decided (2026-12-17): a nice to have, to be built in the cleanup phase, not now.
-- 2026-12-16 (to do): different lines and areas have the same name in the list, e.g. "Main Attack" is both the axis of advance (25:151403, the double-headed arrow) and the direction of attack; the owner took the arrow for missing. Make them tell apart (e.g. show the category, "Axis of Advance" or "Direction of Attack"), without changing the official names. Check all duplicate names, also Supporting Attack and Feint.
 
 ### Still open (ask the owner)
 

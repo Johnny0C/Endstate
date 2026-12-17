@@ -2,6 +2,7 @@
 // offers only what the standard allows for all of them. Pure functions.
 import type { Sidc } from '../model/schema';
 import type { CodeField, CodeList, FieldValue, Sector, TextField } from '../symbols/codelist';
+import { graphicOf } from '../symbols/graphics';
 import {
   allowedModifiers,
   allowedTextFields,
@@ -36,7 +37,12 @@ function inAll<T>(kinds: readonly Sidc[], allowed: (sidc: Sidc) => T[], id: (ite
 export const sharedValues = (list: CodeList, field: CodeField, kinds: readonly Sidc[]): FieldValue[] =>
   inAll(
     kinds,
-    (s) => allowedValues(list, field, s.symbolSet),
+    (s) => {
+      const values = allowedValues(list, field, s.symbolSet, s.entity);
+      // "None" is no choice where the standard calls the echelon mandatory.
+      const needed = field === 'amplifier' && s.symbolSet === '25' && graphicOf(s.entity)?.needsEchelon;
+      return needed ? values.filter((v) => v.code !== '00') : values;
+    },
     (v) => v.code,
   );
 

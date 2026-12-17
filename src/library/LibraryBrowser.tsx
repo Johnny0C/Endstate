@@ -1,5 +1,5 @@
-// The category tree and the search results of the symbol library (plan 4, stage 4.4), with the information
-// card. Tab goes to one item of the list; the arrows go through the rest, Left and Right close and open a
+// The category tree and the search results of the symbol library (plan 4, stage 4.4) and of the Tactical
+// graphics panel (plan 5, stage 5.4), with the information card. Tab goes to one item of the list; the arrows go through the rest, Left and Right close and open a
 // category.
 import {
   useCallback,
@@ -11,23 +11,23 @@ import {
   useState,
   type DragEvent,
   type KeyboardEvent,
+  type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../i18n/t';
 import { ChevronIcon } from '../layers/icons';
 import type { CodeList } from '../symbols/codelist';
-import type { SymbolEngine } from '../symbols/engine';
 import {
   categoryPath,
+  graphicContext,
   libraryTree,
   searchIndex,
   searchSymbols,
   type Abbreviation,
   type LibraryEntry,
   type LibraryGroup,
+  type LibraryKind,
 } from '../symbols/search';
-import { plainSidc } from '../symbols/sidc';
-import { SymbolInfo } from './SymbolInfo';
 import { SymbolTile } from './SymbolTile';
 
 /** What is typed and which categories are open: kept by the workspace, so it survives opening a sketch. */
@@ -43,18 +43,46 @@ const CARD_GAP_PX = 8;
 /** Marks the key of a category, which can be the same as that of the symbol it is named after. */
 const GROUP = 'group ';
 
+/** The words and test ids of the two panels. */
+const WORDS = {
+  symbols: {
+    search: 'library.search',
+    tree: 'library.tree',
+    resultsLabel: 'library.resultsLabel',
+    results: 'library.results',
+    oneResult: 'library.oneResult',
+    noResults: 'library.noResults',
+    others: 'library.alsoLines',
+    id: 'library',
+  },
+  graphics: {
+    search: 'graphics.search',
+    tree: 'graphics.tree',
+    resultsLabel: 'graphics.resultsLabel',
+    results: 'graphics.results',
+    oneResult: 'graphics.oneResult',
+    noResults: 'graphics.noResults',
+    others: 'graphics.alsoSymbols',
+    id: 'graphic',
+  },
+} as const;
+
 interface Props {
+  kind: LibraryKind;
   list: CodeList;
-  engine: SymbolEngine;
   abbreviations: readonly Abbreviation[];
-  identity: string;
+  /** The picture in a tile; the same function as long as it gives the same pictures. */
+  picture: (entry: LibraryEntry) => ReactNode;
+  /** What the card says. */
+  info: (entry: LibraryEntry) => ReactNode;
   pickedKey: string;
   view: LibraryView;
   onView: (view: LibraryView) => void;
   onPick: (entry: LibraryEntry) => void;
   onPlace: () => void;
-  onDragStart: (e: DragEvent, entry: LibraryEntry) => void;
-  onDragEnd: () => void;
+  /** Left out where tiles cannot be dragged onto a sketch. */
+  onDragStart?: (e: DragEvent, entry: LibraryEntry) => void;
+  onDragEnd?: () => void;
 }
 
 interface Card {
@@ -67,10 +95,11 @@ interface Card {
 
 export function LibraryBrowser(props: Props) {
   const {
+    kind,
     list,
-    engine,
     abbreviations,
-    identity,
+    picture,
+    info,
     pickedKey,
     view,
     onView,
@@ -79,11 +108,16 @@ export function LibraryBrowser(props: Props) {
     onDragStart,
     onDragEnd,
   } = props;
-  const tree = useMemo(() => libraryTree(list), [list]);
+  const words = WORDS[kind];
+  const tree = useMemo(() => {
+    const sets = libraryTree(list, kind);
+    // All lines and areas are in one symbol set, so its own row would only be in the way.
+    return kind === 'graphics' ? sets.flatMap((s) => s.groups) : sets;
+  }, [list, kind]);
   const index = useMemo(() => searchIndex(list, abbreviations), [list, abbreviations]);
   // Typing stays quick: the results follow when there is time.
   const query = useDeferredValue(view.query);
-  const result = useMemo(() => searchSymbols(index, query), [index, query]);
+  const result = useMemo(() => searchSymbols(index, query, kind), [index, query, kind]);
   const [shown, setShown] = useState({ query: '', max: RESULTS_STEP });
   const max = shown.query === query ? shown.max : RESULTS_STEP;
   const results = result?.entries.slice(0, max);
@@ -117,7 +151,7 @@ export function LibraryBrowser(props: Props) {
   const startDrag = useCallback(
     (e: DragEvent, entry: LibraryEntry) => {
       hideCard();
-      onDragStart(e, entry);
+      onDragStart?.(e, entry);
     },
     [hideCard, onDragStart],
   );
@@ -148,21 +182,26 @@ export function LibraryBrowser(props: Props) {
     e.preventDefault(); // No scrolling besides.
   };
 
+  const pathOf = (entry: LibraryEntry) =>
+    categoryPath(list, entry.set, entry.entity.code)
+      .slice(kind === 'graphics' ? 1 : 0)
+      .join(' › ');
   const tiles = (entries: readonly LibraryEntry[], withPath = false) => (
     <div className={withPath ? 'lib-results' : 'lib-grid'}>
       {entries.map((entry) => (
         <SymbolTile
           key={entry.key}
           entry={entry}
-          engine={engine}
-          identity={identity}
+          picture={picture}
+          testId={`${words.id}-tile`}
           picked={entry.key === pickedKey}
           tabIndex={tab(entry.key)}
-          path={withPath ? categoryPath(list, entry.set, entry.entity.code).join(' › ') : undefined}
+          path={withPath ? pathOf(entry) : undefined}
+          context={kind === 'graphics' ? graphicContext(list, entry.entity.code) : undefined}
           cardId={card?.entry.key === entry.key ? cardId : undefined}
           onPick={onPick}
           onPlace={onPlace}
-          onDragStart={startDrag}
+          onDragStart={onDragStart && startDrag}
           onDragEnd={onDragEnd}
           onInfo={showCard}
           onInfoEnd={hideCard}
@@ -190,7 +229,7 @@ export function LibraryBrowser(props: Props) {
         </button>
         {isOpen && (
           <div className="lib-group__body">
-            {g.key === '25' && <p className="panel-note">{t('library.linesLater')}</p>}
+            {g.key === '25' && kind === 'symbols' && <p className="panel-note">{t('library.linesLater')}</p>}
             {g.entries.length > 0 && tiles(g.entries)}
             {g.groups.map((sub) => group(sub, depth + 1))}
           </div>
@@ -200,23 +239,23 @@ export function LibraryBrowser(props: Props) {
   };
 
   const total = result?.entries.length ?? 0;
-  const count = total === 0 ? 'library.noResults' : total === 1 ? 'library.oneResult' : 'library.results';
+  const count = total === 0 ? words.noResults : total === 1 ? words.oneResult : words.results;
   return (
     <>
       <input
         type="search"
         className="input"
-        aria-label={t('library.search')}
+        aria-label={t(words.search)}
         placeholder={t('library.searchHint')}
         value={view.query}
         onChange={(e) => onView({ ...view, query: e.target.value })}
       />
-      <p className="panel-line" role="status" data-testid="library-count" hidden={!result}>
+      <p className="panel-line" role="status" data-testid={`${words.id}-count`} hidden={!result}>
         {result && t(count, { n: total })}
-        {result && result.linesAndAreas > 0 && ` ${t('library.alsoLines', { n: result.linesAndAreas })}`}
+        {result && result.others > 0 && ` ${t(words.others, { n: result.others })}`}
       </p>
       {result && result.abbreviations.length > 0 && (
-        <p className="panel-note" data-testid="library-abbreviations">
+        <p className="panel-note" data-testid={`${words.id}-abbreviations`}>
           {abbreviationLines(result.abbreviations).map((line) => (
             <span key={line} className="lib-abbreviation">
               {line}
@@ -229,9 +268,9 @@ export function LibraryBrowser(props: Props) {
         key={result ? query : 'tree'} // A new search starts at the top of its results.
         className="lib-list"
         role="group"
-        aria-label={t(result ? 'library.resultsLabel' : 'library.tree')}
+        aria-label={t(result ? words.resultsLabel : words.tree)}
         data-own-keys
-        data-testid="library-list"
+        data-testid={`${words.id}-list`}
         onKeyDown={onKeyDown}
         onFocus={(e) => setLastKey((e.target as HTMLElement).dataset.nav ?? lastKey)}
         onScroll={hideCard}
@@ -256,15 +295,7 @@ export function LibraryBrowser(props: Props) {
             data-testid="symbol-card"
             style={{ left: card.left, top: card.top, bottom: card.bottom }}
           >
-            <SymbolInfo
-              list={list}
-              set={card.entry.set}
-              entity={card.entry.entity}
-              drawing={engine.drawing({
-                sidc: plainSidc(card.entry.set, card.entry.entity.code),
-                modifiers: {},
-              })}
-            />
+            {info(card.entry)}
           </div>,
           document.body,
         )}

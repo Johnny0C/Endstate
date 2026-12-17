@@ -126,7 +126,10 @@ offline use. Its network function, `SVGLookup.getData()`, is not called anywhere
 - "Reverse direction" is offered for plain lines (rules `line` and `span`), where it moves the marks to the other side.
 - Resizing moves the points. Texts and marks keep their size (`labelMm`).
 - A graphic is picked by its lines and texts, not by the inside of an area.
-- Not yet there (stage 5.4): text fields, label size, "Smooth", the hover card, favourites, and dragging from a list.
+- Since stage 5.4a all text fields of the template, the echelon, the modifiers and the text height can be filled in, before and
+  after placing. Not yet there (5.4b): "Smooth", favourites and the hover card over placed ones. Tiles cannot be dragged:
+  a graphic is placed by its points.
+- Lines and areas with the same name show the heading of the standard behind it, e.g. "Main Attack (Axis of Advance)".
 
 ## Names, and the tactical assembly area (decision 53)
 

@@ -2,7 +2,7 @@
 // fields (SymbolForm) with a live preview, then place it with "Place on sketch" (click, several in a row)
 // or by dragging its tile onto a sketch. Picking another symbol keeps the fields that still apply; picking
 // a favourite (stage 4.6) replaces them all.
-import { useState, type DragEvent } from 'react';
+import { useCallback, useState, type DragEvent } from 'react';
 import type { NewSymbol } from '../canvas/objectOps';
 import { MAX_SYMBOL_MM, MIN_SYMBOL_MM } from '../canvas/selection';
 import { SYMBOL_DRAG_TYPE } from '../canvas/SymbolPlacer';
@@ -97,6 +97,15 @@ function Picker({
     onSymbol(next);
     setFormNo((n) => n + 1);
   };
+  const { standardIdentity } = sidc;
+  const picture = useCallback(
+    ({ set, entity: { code } }: LibraryEntry) => (
+      <SymbolPreview
+        drawing={engine.drawing({ sidc: { ...plainSidc(set, code), standardIdentity }, modifiers: {} })}
+      />
+    ),
+    [engine, standardIdentity],
+  );
   const pick = ({ key, set, entity: { code } }: LibraryEntry) => {
     if (key === pickedKey) return;
     setConfig(fitToEntity(list, symbol.config, set, code));
@@ -144,10 +153,18 @@ function Picker({
         onOpen={(favoritesOpen) => onView({ ...view, favoritesOpen })}
       />
       <LibraryBrowser
+        kind="symbols"
         list={list}
-        engine={engine}
         abbreviations={abbreviations}
-        identity={sidc.standardIdentity}
+        picture={picture}
+        info={(e) => (
+          <SymbolInfo
+            list={list}
+            set={e.set}
+            entity={e.entity}
+            drawing={engine.drawing({ sidc: plainSidc(e.set, e.entity.code), modifiers: {} })}
+          />
+        )}
         pickedKey={pickedKey}
         view={view}
         onView={onView}

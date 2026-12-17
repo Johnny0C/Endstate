@@ -2247,19 +2247,48 @@ async function suite(kind, port) {
           helpBox.x >= toolsPanel.x + toolsPanel.width,
         JSON.stringify({ notInPanel, helpText }),
       );
-      await line_graphics.locator('summary').click();
-      // A picked entry that the filter hides leaves nothing marked, so the first match can be clicked.
-      const entries = line_graphics.getByLabel('Lines and areas', { exact: true });
-      await entries.selectOption('150200');
-      await line_graphics.getByLabel('Filter lines and areas').fill('phase');
-      await entries.locator('option').first().click();
-      const pickedByClick = await page.getByTestId('graphic-picked').textContent();
-      await line_graphics.getByLabel('Filter lines and areas').fill('');
-      check(
-        'after filtering, a click on the first line or area picks it',
-        pickedByClick === 'Phase Line',
-        pickedByClick ?? '',
+      await line_graphics.locator('summary').first().click();
+      // Finding: the tree with drawn tiles, the search, and two graphics with the same name.
+      const gTiles = page.getByTestId('graphic-tile');
+      const gSearch = line_graphics.getByLabel('Search lines and areas');
+      const pickGraphic = async (code) => {
+        await gSearch.fill(code);
+        await line_graphics.locator(`[data-nav="25:${code}"]`).click();
+        await gSearch.fill('');
+      };
+      await page.getByTestId('graphic-list').scrollIntoViewIfNeeded(); // tiles are drawn once in view
+      await page.waitForSelector('[data-testid="graphic-list"] [data-graphic-state="drawn"]', { timeout: 15000 });
+      await shot('graphics-tree');
+      await gSearch.fill('main attack');
+      await page.waitForFunction(
+        () => document.querySelectorAll('[data-testid="graphic-tile"] [data-graphic-state="drawn"]').length === 2,
+        null,
+        { timeout: 8000 },
       );
+      const sameName = await gTiles.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+      await gTiles.nth(1).hover();
+      const gCard = page.getByTestId('symbol-card');
+      await gCard.waitFor({ timeout: 3000 });
+      const gCardText = await gCard.textContent();
+      await shot('graphics-search');
+      await gTiles.nth(1).click();
+      const pickedName = await page.getByTestId('graphic-picked').textContent();
+      await pickGraphic('140300');
+      check(
+        'offline, lines and areas are found with their pictures; two with one name are told apart; the card tells about one',
+        sameName.join('|') ===
+          'Main Attack (Direction of Attack) (140602)|Main Attack (Axis of Advance) (151403)' &&
+          pickedName === 'Main Attack (Axis of Advance)' &&
+          gCardText.includes('3 to 50') &&
+          (await page.getByTestId('graphic-picked').textContent()) === 'Phase Line',
+        JSON.stringify({ sameName, pickedName, gCardText }),
+      );
+      // Filled in before it is drawn.
+      await line_graphics.getByLabel('Name (T) of the line or area').fill('Blue');
+      await page.keyboard.press('Enter');
+      await line_graphics.getByLabel('Status of the line or area').selectOption('1');
+      await page.getByTestId('graphic-preview').scrollIntoViewIfNeeded();
+      await shot('graphics-form');
       await line_graphics.getByRole('button', { name: 'Draw on sketch' }).click();
       const line_firstHint = await line_hint();
       await line_click(10, 20);
@@ -2285,6 +2314,8 @@ async function suite(kind, port) {
           more.length === 0 &&
           line_made?.kind === 'tacticalGraphic' &&
           line_made.sidc.entity === '140300' &&
+          line_made.sidc.status === '1' &&
+          line_made.modifiers.T === 'Blue' &&
           (await points(lineId)).join(' ') === '10,30 25,30 40,30',
         JSON.stringify({ line_firstHint, line_secondHint, afterEsc, ghostLine, points: line_made?.points }),
       );
@@ -2323,7 +2354,9 @@ async function suite(kind, port) {
       );
 
       // An area, finished with a double-click; then a locked layer refuses both.
-      await line_graphics.getByLabel('Lines and areas', { exact: true }).selectOption('150200');
+      await pickGraphic('150200');
+      await line_graphics.getByLabel('Name (T) of the line or area').fill('');
+      await page.keyboard.press('Enter');
       await line_graphics.getByRole('button', { name: 'Draw on sketch' }).click();
       await line_click(10, 55);
       await line_click(30, 55);
@@ -2354,14 +2387,33 @@ async function suite(kind, port) {
       // Decision 53: a name for an assembly area, and "TAA" for "AA".
       await page.keyboard.press('v');
       await page.mouse.click(lp(20, 55).x, lp(20, 55).y); // on its top edge
-      const nameField = page.getByLabel('Name', { exact: true });
+      const nameField = page.getByLabel('Name (T) of the selected lines and areas');
       await nameField.fill('Raven');
       await nameField.press('Enter');
-      await page.getByLabel('Tactical assembly area (TAA)').check();
+      await page.getByTestId('graphic-details').getByLabel('Tactical assembly area (TAA)').check();
       const areaTexts = page.locator(`[data-testid="paper"] [data-object-id="${line_areaId}"] text`);
       const written = await areaTexts.allTextContents();
       const namedArea = await stored(lineSketch, line_areaId);
       await shot('area-named');
+      await page.getByLabel('Identity of the selected lines and areas').selectOption('6');
+      await page.getByLabel('Text height (mm) of the selected lines and areas').fill('5');
+      await page.keyboard.press('Enter');
+      const filledArea = await stored(lineSketch, line_areaId);
+      const redArea = await page
+        .locator(`[data-testid="paper"] [data-object-id="${line_areaId}"]`)
+        .evaluate((el) => /#ff0000/i.test(el.innerHTML));
+      await page.keyboard.press('Control+z');
+      await page.keyboard.press('Control+z');
+      const restoredArea = await stored(lineSketch, line_areaId);
+      check(
+        'the fields of a placed area: identity (red when hostile) and text height, one undo step each',
+        filledArea.sidc.standardIdentity === '6' &&
+          filledArea.labelMm === 5 &&
+          redArea &&
+          restoredArea.sidc.standardIdentity === '3' &&
+          restoredArea.labelMm === undefined,
+        JSON.stringify({ id: filledArea.sidc.standardIdentity, mm: filledArea.labelMm, redArea }),
+      );
       check(
         'an assembly area gets a name and is written as TAA; its code stays the same',
         written.join() === 'TAA RAVEN' &&

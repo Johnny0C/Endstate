@@ -157,11 +157,15 @@ export function deleteObjects(sketchId: string, ids: readonly string[]): Recipe 
 export interface NewGraphic {
   sidc: Sidc;
   modifiers: Readonly<Record<string, string>>;
+  /** Text height in mm; missing = 3. */
+  labelMm?: number | undefined;
+  /** An assembly area written as "TAA" (decision 53). */
+  tactical?: boolean | undefined;
 }
 
 /** The new object for a line or area with these points, on the given layer (or the base level). */
 export function graphicObject(
-  { sidc, modifiers }: NewGraphic,
+  { sidc, modifiers, labelMm, tactical }: NewGraphic,
   points: readonly Point[],
   layerId: string | undefined,
   id: string = uuidv7(),
@@ -174,6 +178,8 @@ export function graphicObject(
     kind: 'tacticalGraphic',
     sidc: { ...sidc },
     points: points.map(roundPoint),
+    ...(labelMm === undefined ? {} : { labelMm }),
+    ...(tactical ? { tactical } : {}),
     modifiers: { ...modifiers },
   };
 }

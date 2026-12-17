@@ -15,7 +15,7 @@ import { finishSketchTyping } from '../canvas/TextEditBox';
 import { toolForKey, type ToolId } from '../canvas/tools';
 import { DEFAULT_STYLE } from '../drawing/presets';
 import { DEFAULT_SYMBOL, INITIAL_LIBRARY_VIEW, SymbolPicker } from '../library/SymbolPicker';
-import { DEFAULT_GRAPHIC } from '../graphics/defaults';
+import { DEFAULT_GRAPHIC, INITIAL_GRAPHICS_VIEW } from '../graphics/defaults';
 import { GraphicPicker } from '../graphics/GraphicPicker';
 import { uuidv7 } from '../model/ids';
 import { describePaper, pageSizeMm } from '../model/paper';
@@ -23,6 +23,7 @@ import type { Project, Sketch } from '../model/schema';
 import { saveOnChange, type SaveStatus } from '../project/saveOnChange';
 import { createProjectStore, useProject, type ProjectStore } from '../project/store';
 import { pointCountFits, pointRole, pointRule } from '../symbols/graphics';
+import { graphicContext } from '../symbols/search';
 import { useSymbolEngine } from '../symbols/useSymbolEngine';
 import { CommitField } from '../shell/CommitField';
 import { hrefFor } from '../shell/router';
@@ -60,6 +61,7 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
   const toolBeforeDrag = useRef<ToolId | null>(null);
   // The line or area picked to be drawn, and how many of its points are placed.
   const [graphic, setGraphic] = useState(DEFAULT_GRAPHIC);
+  const [graphicsView, setGraphicsView] = useState(INITIAL_GRAPHICS_VIEW);
   const [graphicPoints, setGraphicPoints] = useState(0);
   // The active layer of each sketch (stage 3.5), by sketch id. Kept when its layer is deleted, so an
   // undo makes it active again; until then new objects go to the base level.
@@ -206,6 +208,8 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
     <GraphicPicker
       graphic={graphic}
       onGraphic={setGraphic}
+      view={graphicsView}
+      onView={setGraphicsView}
       placing={tool === 'graphic'}
       onPlacing={(on) => pickTool(on ? 'graphic' : 'select')}
     />
@@ -458,7 +462,10 @@ function useGraphicHint(entity: string | undefined, placed: number): string | un
   const symbols = useSymbolEngine(entity !== undefined);
   const rule = entity === undefined ? undefined : pointRule(entity);
   if (entity === undefined || !rule) return undefined;
-  const name = symbols.status === 'ready' ? (symbols.list.entity('25', entity)?.name ?? '') : '';
+  const list = symbols.status === 'ready' ? symbols.list : undefined;
+  const official = list?.entity('25', entity)?.name ?? '';
+  const context = list && graphicContext(list, entity);
+  const name = context === undefined ? official : t('graphics.nameIn', { name: official, context });
   const role = pointRole(rule, placed, Math.max(rule.min, placed + 1));
   const next = role ? t('graphics.next', { name, n: placed + 1, role: t(`graphic.point.${role}`) }) : name;
   return pointCountFits(rule, placed) ? `${next} ${t('graphics.canFinish')}` : next;

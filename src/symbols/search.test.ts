@@ -2,8 +2,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadCodeList, type CodeList } from './codelist';
 import abbreviations from '../../data/aap15/search.json';
-import { categoryPath, libraryTree, searchIndex, searchSymbols, type LibraryGroup } from './search';
-import { isPlaceable } from './validate';
+import { categoryPath, graphicContext, libraryTree, searchIndex, searchSymbols, type LibraryGroup } from './search';
+import { isGraphic, isPlaceable } from './validate';
 
 let list: CodeList;
 beforeAll(async () => {
@@ -46,6 +46,26 @@ describe('library tree', () => {
     expect(control?.groups.some((g) => g.name === 'Command and Control Lines')).toBe(false);
   });
 
+  it('for lines and areas: every one of them once, in the categories of set 25', () => {
+    const tree = libraryTree(list, 'graphics');
+    const graphics = list.data.symbolSets.flatMap((s) =>
+      s.entities.filter(isGraphic).map((e) => `${s.code}:${e.code}`),
+    );
+    expect(tree.map((g) => g.key)).toEqual(['25']);
+    expect(tree[0]?.entries).toEqual([]); // The panel leaves this level out.
+    expect(tree.flatMap(keysOf).sort()).toEqual(graphics.sort());
+  });
+
+  it('tells lines and areas with the same name apart by their heading', () => {
+    expect(graphicContext(list, '151403')).toBe('Axis of Advance');
+    expect(graphicContext(list, '140602')).toBe('Direction of Attack');
+    expect(graphicContext(list, '270501')).toBe('Obstacle Effects');
+    expect(graphicContext(list, '140300')).toBeUndefined();
+    const graphics = list.data.symbolSets.flatMap((s) => s.entities.filter(isGraphic));
+    const shown = graphics.map((e) => `${e.name}|${graphicContext(list, e.code) ?? ''}`.toLowerCase());
+    expect(shown.filter((name, i) => shown.indexOf(name) !== i)).toEqual([]);
+  });
+
   it('gives the category path of a symbol', () => {
     expect(categoryPath(list, '10', '121100')).toEqual(['LAND UNIT', 'Movement and Manoeuvre']);
     expect(categoryPath(list, '10', '000000')).toEqual(['LAND UNIT']);
@@ -60,7 +80,7 @@ describe('symbol search', () => {
   it('an empty query gives no result list; nonsense gives an empty one', () => {
     expect(search('')).toBeUndefined();
     expect(search('  - ')).toBeUndefined();
-    expect(search('qqqq')).toEqual({ entries: [], linesAndAreas: 0, abbreviations: [] });
+    expect(search('qqqq')).toEqual({ entries: [], others: 0, abbreviations: [] });
   });
 
   it('the exact name comes first, then names that start with it', () => {
@@ -98,8 +118,11 @@ describe('symbol search', () => {
 
   it('reports matching lines and areas, but never lists them or headings', () => {
     const boundary = search('light line');
-    expect(boundary?.linesAndAreas).toBeGreaterThan(0);
+    expect(boundary?.others).toBeGreaterThan(0);
     expect(keys('light line')).not.toContain('25:110200');
+    const lines = searchSymbols(searchIndex(list), 'main attack', 'graphics');
+    expect(lines?.entries.slice(0, 2).map((e) => e.key)).toEqual(['25:140602', '25:151403']);
+    expect(lines?.entries.every((e) => isGraphic(e.entity))).toBe(true);
     const all = searchSymbols(searchIndex(list), 'control')?.entries ?? [];
     expect(all.length).toBeGreaterThan(0);
     expect(all.every((e) => isPlaceable(e.entity))).toBe(true);
@@ -129,7 +152,7 @@ describe('abbreviations (AAP-15)', () => {
   it('names only the meanings that found something, and none for an ordinary word', () => {
     for (const m of meanings('CP')) {
       const finds = abbreviations.find((a) => a.abbr === 'CP' && a.meaning === m)?.finds ?? '?';
-      expect(search(finds)!.entries.length + search(finds)!.linesAndAreas).toBeGreaterThan(0);
+      expect(search(finds)!.entries.length + search(finds)!.others).toBeGreaterThan(0);
     }
     expect(meanings('infantry')).toEqual([]);
   });

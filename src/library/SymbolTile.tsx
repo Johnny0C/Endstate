@@ -1,27 +1,28 @@
-// One symbol in the library's tree or search results. Its picture is drawn once it comes into view, so
+// One symbol, line or area in a library's tree or search results. Its picture is drawn once it comes into view, so
 // opening a category of a hundred symbols stays fast.
-import { memo, useEffect, useRef, useState, type DragEvent, type RefObject } from 'react';
+import { memo, useEffect, useRef, useState, type DragEvent, type ReactNode, type RefObject } from 'react';
 import { t } from '../i18n/t';
-import type { SymbolEngine } from '../symbols/engine';
 import type { LibraryEntry } from '../symbols/search';
-import { plainSidc } from '../symbols/sidc';
-import { SymbolPreview } from './SymbolPreview';
 
 interface Props {
   entry: LibraryEntry;
-  engine: SymbolEngine;
-  identity: string;
+  /** Its picture. The same function every time, or every tile is made again. */
+  picture: (entry: LibraryEntry) => ReactNode;
+  testId: string;
   picked: boolean;
   /** One item of the list can be reached with Tab; the arrows reach the others. */
   tabIndex: 0 | -1;
   /** Search results also show the code and the category. */
   path?: string | undefined;
+  /** The heading it is under, where its name alone does not tell which one it is. */
+  context?: string | undefined;
   /** The id of the information card while it is about this symbol. */
   cardId?: string | undefined;
   onPick: (entry: LibraryEntry) => void;
   onPlace: () => void;
-  onDragStart: (e: DragEvent, entry: LibraryEntry) => void;
-  onDragEnd: () => void;
+  /** Left out for what cannot be dragged onto a sketch. */
+  onDragStart?: ((e: DragEvent, entry: LibraryEntry) => void) | undefined;
+  onDragEnd?: (() => void) | undefined;
   /** The pointer or the keyboard is on it: the information card. */
   onInfo: (entry: LibraryEntry, tile: HTMLElement, by: 'pointer' | 'keyboard') => void;
   onInfoEnd: () => void;
@@ -44,11 +45,12 @@ function useSeen(ref: RefObject<HTMLElement | null>): boolean {
 
 export const SymbolTile = memo(function SymbolTile({
   entry,
-  engine,
-  identity,
+  picture,
+  testId,
   picked,
   tabIndex,
   path,
+  context,
   cardId,
   onPick,
   onPlace,
@@ -59,8 +61,8 @@ export const SymbolTile = memo(function SymbolTile({
 }: Props) {
   const ref = useRef<HTMLButtonElement>(null);
   const seen = useSeen(ref);
-  const { set, entity } = entry;
-  const config = { sidc: { ...plainSidc(set, entity.code), standardIdentity: identity }, modifiers: {} };
+  const { entity } = entry;
+  const name = context === undefined ? entity.name : t('graphics.nameIn', { name: entity.name, context });
   return (
     <button
       ref={ref}
@@ -68,14 +70,14 @@ export const SymbolTile = memo(function SymbolTile({
       className={`lib-tile ${path === undefined ? '' : 'lib-tile--row'} ${picked ? 'lib-tile--picked' : ''}`}
       tabIndex={tabIndex}
       aria-pressed={picked}
-      aria-label={t('library.option', { name: entity.name, code: entity.code })}
+      aria-label={t('library.option', { name, code: entity.code })}
       aria-describedby={cardId}
-      data-testid="library-tile"
+      data-testid={testId}
       data-nav={entry.key}
-      draggable
+      draggable={onDragStart !== undefined}
       onClick={() => onPick(entry)}
       onDoubleClick={onPlace}
-      onDragStart={(e) => onDragStart(e, entry)}
+      onDragStart={(e) => onDragStart?.(e, entry)}
       onDragEnd={onDragEnd}
       onPointerEnter={(e) => {
         if (e.pointerType !== 'touch') onInfo(entry, e.currentTarget, 'pointer');
@@ -86,9 +88,10 @@ export const SymbolTile = memo(function SymbolTile({
       }}
       onBlur={onInfoEnd}
     >
-      <span className="lib-tile__picture">{seen && <SymbolPreview drawing={engine.drawing(config)} />}</span>
+      <span className="lib-tile__picture">{seen && picture(entry)}</span>
       <span className="lib-tile__text">
         <span className="lib-tile__name">{entity.name}</span>
+        {path === undefined && context !== undefined && <span className="lib-tile__path">{context}</span>}
         {path !== undefined && (
           <span className="lib-tile__path">{t('library.where', { code: entity.code, path })}</span>
         )}

@@ -1,7 +1,12 @@
-// Finding symbols (plan 4, stage 4.4): the category tree and the search, both from the official code
-// list. Only symbols that can be placed are in them; headings of the standard become categories.
+// Finding symbols (plan 4, stage 4.4), and lines and areas (plan 5, stage 5.4): the category tree and the
+// search, both from the official code list. Only what can be placed is in them; headings of the standard
+// become categories. The symbol library and the Tactical graphics panel each ask for their own kind.
 import type { CodeList, Entity, SymbolSetCode } from './codelist';
 import { isGraphic, isPlaceable } from './validate';
+
+/** Single symbols, or the lines and areas of symbol set 25. */
+export type LibraryKind = 'symbols' | 'graphics';
+const isOfKind = (kind: LibraryKind) => (kind === 'symbols' ? isPlaceable : isGraphic);
 
 export interface LibraryEntry {
   /** "10:121100" */
@@ -27,7 +32,7 @@ export interface LibraryGroup {
 export const entryKey = (set: string, code: string) => `${set}:${code}`;
 
 /** One category per symbol set, in the order of the standard. Categories without symbols are left out. */
-export function libraryTree(list: CodeList): LibraryGroup[] {
+export function libraryTree(list: CodeList, kind: LibraryKind = 'symbols'): LibraryGroup[] {
   return list.data.symbolSets
     .map((set) => {
       const children = new Map<string | undefined, Entity[]>();
@@ -39,7 +44,7 @@ export function libraryTree(list: CodeList): LibraryGroup[] {
       const build = (key: string, name: string, parent: string | undefined): LibraryGroup => {
         const below = children.get(parent) ?? [];
         const entries = below
-          .filter(isPlaceable)
+          .filter(isOfKind(kind))
           .map((entity) => ({ key: entryKey(set.code, entity.code), set: set.code, entity }));
         const groups = below
           .map((e) => build(entryKey(set.code, e.code), e.name, e.code))
@@ -64,6 +69,25 @@ export function categoryPath(list: CodeList, set: string, code: string): string[
   }
   const setName = list.data.symbolSets.find((s) => s.code === set)?.name;
   return setName === undefined ? path : [setName, ...path];
+}
+
+/** The names that more than one line or area has, such as "Main Attack" and "Circular". */
+const sharedNames = new WeakMap<CodeList, ReadonlySet<string>>();
+function namesSharedIn(list: CodeList): ReadonlySet<string> {
+  let shared = sharedNames.get(list);
+  if (!shared) {
+    const all = list.data.symbolSets.flatMap((s) => s.entities.filter(isGraphic)).map((e) => plain(e.name));
+    shared = new Set(all.filter((name, i) => all.indexOf(name) !== i));
+    sharedNames.set(list, shared);
+  }
+  return shared;
+}
+
+/** The heading a line or area is under, when its name alone does not tell which one it is. */
+export function graphicContext(list: CodeList, code: string): string | undefined {
+  const e = list.entity('25', code);
+  if (!e?.parent || !isGraphic(e) || !namesSharedIn(list).has(plain(e.name))) return undefined;
+  return list.entity('25', e.parent)?.name;
 }
 
 // ---- Search ----
@@ -91,8 +115,8 @@ export interface SearchIndex {
 
 export interface SearchResult {
   entries: LibraryEntry[];
-  /** Lines and areas that match too. They cannot be placed until Phase 5. */
-  linesAndAreas: number;
+  /** How many of the other kind match too: lines and areas, or single symbols. */
+  others: number;
   /** What the abbreviations in the query stand for, as far as that found something. */
   abbreviations: Abbreviation[];
 }
@@ -157,7 +181,11 @@ function wordRank(e: Indexed, word: string, abbreviated: boolean): number | unde
  * the category. The best first; among equals the shortest name, then the order of the standard. Undefined
  * for an empty query.
  */
-export function searchSymbols(index: SearchIndex, text: string): SearchResult | undefined {
+export function searchSymbols(
+  index: SearchIndex,
+  text: string,
+  kind: LibraryKind = 'symbols',
+): SearchResult | undefined {
   const query = plain(text);
   if (!query) return undefined;
   const words = query.split(' ');
@@ -184,14 +212,14 @@ export function searchSymbols(index: SearchIndex, text: string): SearchResult | 
   };
 
   const found: { e: Indexed; r: number }[] = [];
-  let linesAndAreas = 0;
+  let others = 0;
   for (const e of index.entries) {
     const r = rank(e);
     if (r === undefined) continue;
-    if (e.placeable) found.push({ e, r });
-    else linesAndAreas++;
+    if (e.placeable === (kind === 'symbols')) found.push({ e, r });
+    else others++;
   }
   // The sort is stable, so equals keep the order of the standard.
   found.sort((a, b) => a.r - b.r || a.e.name.length - b.e.name.length);
-  return { entries: found.map(({ e }) => e), linesAndAreas, abbreviations: [...used] };
+  return { entries: found.map(({ e }) => e), others, abbreviations: [...used] };
 }

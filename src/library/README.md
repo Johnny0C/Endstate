@@ -8,6 +8,7 @@ Finding, placing and inspecting symbols (Phase 4).
   the workspace.
 - `LibraryBrowser.tsx`: the category tree, the search results, the keyboard and the information card. The
   tree and the search themselves are in `src/symbols/search.ts`.
+  Also used by the Tactical graphics panel (`src/graphics`), with `kind="graphics"`.
 - `SymbolTile.tsx`: one symbol in the tree or the results, drawn once it comes into view.
 - `SymbolInfo.tsx`: official name, code, category, remark, modifiers, fields, page, and whether the drawing
   was checked. Used in the card (hover or keyboard focus) and in "About this symbol".

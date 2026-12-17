@@ -32,6 +32,10 @@ interface Props {
   undrawn: readonly UndrawnField[];
   /** The fields are those of selected symbols; otherwise of the new symbol in the library. */
   placed: boolean;
+  /** The accessible name of a field, where that of a symbol would be wrong (lines and areas). */
+  labelOf?: (name: string) => string;
+  /** The visible name of a text field, where it is not the standard's. */
+  textName?: (f: TextField) => string;
   onChange: (change: ConfigChange) => void;
   /** A text while it is typed, for the preview; undefined when the field is left. */
   onType?: ((change: ConfigChange | undefined) => void) | undefined;
@@ -47,7 +51,8 @@ const SECTORS: readonly Sector[] = ['sector1', 'sector2'];
 export function SymbolForm(props: Props) {
   const { list, configs, undrawn, placed, onChange, onType, moreOpen, onMoreOpen } = props;
   const kinds = kindsOf(configs);
-  const label = (name: string) => (placed ? t('builder.ofSelected', { name }) : name);
+  const { labelOf, textName = textFieldName } = props;
+  const label = labelOf ?? ((name: string) => (placed ? t('builder.ofSelected', { name }) : name));
   const note = (field: UndrawnField) => (undrawn.includes(field) ? t('builder.notDrawn') : undefined);
 
   /** A field of the code; `unused` is the value shown as "None". */
@@ -129,6 +134,7 @@ export function SymbolForm(props: Props) {
     <TextInput
       key={f.id}
       field={f}
+      name={t('builder.field', { name: textName(f), id: f.id })}
       label={label}
       value={textOf(f.id)}
       note={note(`text:${f.id}`)}
@@ -276,6 +282,7 @@ function Choice({
  */
 function TextInput({
   field: f,
+  name,
   label,
   value,
   note,
@@ -283,6 +290,7 @@ function TextInput({
   onType,
 }: {
   field: TextField;
+  name: string;
   label: (name: string) => string;
   value: string;
   note: string | undefined;
@@ -290,7 +298,6 @@ function TextInput({
   onType: (text: string | undefined) => void;
 }) {
   const [refused, setRefused] = useState<{ text: string; stored: string; problem: string } | null>(null);
-  const name = t('builder.field', { name: textFieldName(f), id: f.id });
   if (f.values) {
     return (
       <Choice
