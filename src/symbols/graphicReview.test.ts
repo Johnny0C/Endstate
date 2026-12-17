@@ -98,7 +98,8 @@ describe('the findings', () => {
 
   it('a corrected drawing is used only once it is approved (decision 35)', () => {
     for (const code of corrected) {
-      const approved = verdicts[`25:${code}`]?.verdict === 'same';
+      const given = verdicts[`25:${code}`];
+      const approved = given?.verdict === 'same' && given.drawing !== (found.redrawn as Record<string, string>)[code];
       expect(app.drawing(reviewGraphic(code)).state, code).toBe(approved ? 'drawn' : 'placeholder');
       expect(engine.drawing(reviewGraphic(code)).state, code).toBe('drawn');
     }
@@ -118,13 +119,34 @@ describe('the findings', () => {
 });
 
 describe('what was corrected after the templates', () => {
-  it('Fix has one jag in the middle, of a fixed size, and an open arrowhead', () => {
-    for (const length of [100, 300]) {
+  it('Fix has one jag in the middle, almost half as long as the arrow, and an open arrowhead', () => {
+    for (const [length, height] of [[100, 17], [200, 34], [600, 40]] as const) { // prettier-ignore
       const paths = pathsOf(bare('270503', [pt(length, 0), pt(0, 0)]));
       expect(paths.some((p) => p.filled)).toBe(false);
       expect(paths[0]!.lines[0]).toHaveLength(7);
-      expect(Math.max(...paths[0]!.lines[0]!.map((p) => Math.abs(p.y)))).toBeCloseTo(10, 1);
+      expect(Math.max(...paths[0]!.lines[0]!.map((p) => Math.abs(p.y)))).toBeCloseTo(height, 1);
     }
+  });
+
+  it('battlements stand outside the area, whichever way round it was drawn', () => {
+    const corners = [pt(0, 0), pt(200, 0), pt(200, 100), pt(0, 100)];
+    for (const points of [corners, [...corners].reverse()]) {
+      const o = points[0]!;
+      const line = pathsOf(bare('151000', points))[0]!.lines[0]!.map((p) => pt(p.x + o.x, p.y + o.y));
+      expect(line.some((p) => p.x > 0.01 && p.x < 199.9 && p.y > 0.01 && p.y < 99.9)).toBe(false);
+      for (const [far, side] of [[-9, Math.min(...line.map((p) => p.y))], [209, Math.max(...line.map((p) => p.x))]]) // prettier-ignore
+        expect(side).toBeCloseTo(far!, 1);
+    }
+  });
+
+  it('the tooth of an abatis keeps its size', () => {
+    for (const length of [100, 300])
+      expect(pathsOf(bare('280100', [pt(0, 0), pt(length, 0)]))[0]!.lines[0]).toEqual([
+        pt(0, 0),
+        pt(9, -20),
+        pt(18, 0),
+        pt(length, 0),
+      ]);
   });
 
   it('a mine cluster has its half circle on the right of points 1 to 2', () => {

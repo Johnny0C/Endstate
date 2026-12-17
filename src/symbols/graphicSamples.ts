@@ -245,9 +245,20 @@ const BOUNDARY = [
   [78, 62],
 ];
 
+/** Two narrow lanes that cross, as in the template. */
+const CROSSED_LANES = [
+  [74, 3],
+  [26, 67],
+  [45.5, 31.6],
+];
+const BY_CODE: Readonly<Record<string, readonly (readonly number[])[]>> = {
+  '110100': BOUNDARY,
+  '271204': CROSSED_LANES,
+};
+
 /** Example points of a graphic; empty for a code that is no line or area. */
 export const samplePoints = (entity: string): Pt[] =>
-  (entity === '110100' ? BOUNDARY : (SAMPLES[graphicOf(entity)?.rule ?? ''] ?? [])).map(([x, y]) => ({
+  (BY_CODE[entity] ?? SAMPLES[graphicOf(entity)?.rule ?? ''] ?? []).map(([x, y]) => ({
     x: x as number,
     y: y as number,
   }));

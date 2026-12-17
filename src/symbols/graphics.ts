@@ -121,6 +121,7 @@ const STARTS_SMOOTH: ReadonlySet<string> = new Set([
   '151403',
   '151404',
   '151406',
+  '152300',
   '342900',
 ]);
 export const startsSmooth = (entity: string): boolean => STARTS_SMOOTH.has(entity);

@@ -948,9 +948,17 @@
    "verdict": "same",
    "drawing": "be278137b582"
   },
+  "25:141200": {
+   "verdict": "same",
+   "drawing": "fb7394bd7da4"
+  },
   "25:141700": {
    "verdict": "same",
    "drawing": "e2c59e386236"
+  },
+  "25:142000": {
+   "verdict": "same",
+   "drawing": "0e04a137e609"
   },
   "25:150200": {
    "verdict": "same",
@@ -1024,6 +1032,10 @@
    "verdict": "same",
    "drawing": "8dfd964dd12a"
   },
+  "25:152300": {
+   "verdict": "same",
+   "drawing": "6f48a88bc9cc"
+  },
   "25:260100": {
    "verdict": "same",
    "drawing": "e4f1639e66a1"
@@ -1045,7 +1057,7 @@
    "drawing": "bf4a35ba17ba"
   },
   "25:270503": {
-   "verdict": "different",
+   "verdict": "same",
    "drawing": "d001d4a5ac09"
   },
   "25:270504": {
@@ -1073,7 +1085,7 @@
    "drawing": "387ba87d69d6"
   },
   "25:271204": {
-   "verdict": "different",
+   "verdict": "same",
    "drawing": "23b4f2d20677"
   },
   "25:271300": {
@@ -1081,11 +1093,11 @@
    "drawing": "7e9a73b5291d"
   },
   "25:271600": {
-   "verdict": "different",
+   "verdict": "same",
    "drawing": "14ea1cc408bb"
   },
   "25:280100": {
-   "verdict": "different",
+   "verdict": "same",
    "drawing": "56883c4dfecf"
   },
   "25:290100": {
@@ -1107,6 +1119,10 @@
   "25:290400": {
    "verdict": "same",
    "drawing": "d7a6a2a5e8b3"
+  },
+  "25:291000": {
+   "verdict": "same",
+   "drawing": "cf74850e438d"
   },
   "25:330300": {
    "verdict": "same",

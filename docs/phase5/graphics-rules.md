@@ -106,7 +106,7 @@ All 196 lines and areas of the groups 11, 12, 14, 15, 26, 27, 28, 29, 31, 33 and
   341500, 342600, 342700, 342900, 343200, 343400. A placeholder until approved (decision 35).
 - **Changed in small parts,** used at once: arrowheads, barbs, the place of a letter, the colour of a text. In axes of advance
   the name now stands at the rear and the period in front of it, where there is room. Texts along an upright line read upward.
-- **Left as it is:** the hatching of 151100 is less steep; battlements (151000) and teeth (290100) stand closer together; mines on a
+- **Left as it is:** the hatching of 151100 is less steep; teeth (290100) stand closer together; mines on a
   mineline (290101) stand together as in the template, not spread as in the example; the rotor of 151402 leans with the arrow.
 - Line widths and the length of dashes are the same for every graphic here; the standard's pictures vary.
 
@@ -119,6 +119,11 @@ All 196 lines and areas of the groups 11, 12, 14, 15, 26, 27, 28, 29, 31, 33 and
   fan (242200) the ranges stand beside the arrow and the azimuths (AN to AN7) can be filled in; a bold N (200300); a lighter fill (200700).
 - **Left as it is:** the values in the list above an air corridor follow their names directly, not in a column; the white edge of
   200600 cannot be seen on white paper.
+
+**Drawn again after the owner's verdicts (2026-12-17),** a placeholder until approved: 151000 (fewer and larger battlements), 270503,
+271204 (mirrored narrow lanes), 271600 (seven bends, whatever the width) and 280100 (a larger tooth of a fixed size). The draw rule of Fix (270503) says
+that it varies only in length; we let its jag and arrowhead grow with the arrow, up to 12 mm on either side with texts of 3 mm,
+because a small jag in a long arrow does not look like the template.
 
 **Names on boundaries (decision 56).** On 25:110100 the standard writes the names level, left and right of an upright line, with the
 echelon between them (p. 399). It gives no angle for the change: **ours is 60 degrees with the level**. On flatter lines the names stay
@@ -138,7 +143,7 @@ along the line. What is above a flat line is left of an upright one, whichever w
 
 - The switch is there where the shape between the points is free: lines, areas, attack arrows, directions of attack, the
   flight path and Multiple Strike. Not for an overhead wire (282003: straight from pylon to pylon), air corridors
-  and fixed shapes. New axes of advance and Advance to Contact start smooth; everything else starts straight.
+  and fixed shapes. New axes of advance, Avenue of Approach and Advance to Contact start smooth; everything else starts straight.
 - **The curve is ours, not the standard's:** the standard prints curves but gives no rule for them. It goes through every
   point of the user. The front of an arrow stays straight over the length of its head.
 - A line or arrow is drawn stretched out and then laid along the curve, so teeth, wire, arrowheads, texts and the crossing

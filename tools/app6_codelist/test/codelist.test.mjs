@@ -69,12 +69,15 @@ test('line and area codes are never sent to milsymbol, point codes never to mil-
 });
 
 test('a library name difference is drawn only when reviewed as wording', () => {
+  const { corrected } = JSON.parse(read('data/app6e-v1/graphic-review.json'));
   for (const [key, r] of Object.entries(review)) {
     const [ss, code] = key.split(':');
     const e = entities.find((x) => x.ss === ss && x.code === code);
     assert.ok(e, `review entry for unknown code ${key}`);
     assert.equal(e.name, r.ver1Name, `review is stale for ${key}`);
-    if (r.verdict !== 'wording') assert.equal(e.render.engine, 'placeholder', key);
+    // Unless it is a line or area that we draw ourselves, and the owner approved that drawing (stage 5.6).
+    const ours = ss === '25' && code in corrected && e.render.checked;
+    if (r.verdict !== 'wording' && !ours) assert.equal(e.render.engine, 'placeholder', key);
   }
   const reviewed = new Set(Object.keys(review));
   for (const e of entities.filter((x) => x.render.reason === 'name-differs' || x.render.reason === 'not-in-mil-sym-ts')) {

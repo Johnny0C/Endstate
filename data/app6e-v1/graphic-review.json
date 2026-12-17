@@ -25,11 +25,12 @@
  "corrected": {
   "141200": "The library gives this code to another line. Our own drawing: a line that is always dashed, with PLD at both ends.",
   "142000": "The library does not know this code. Our own drawing: a line with NAI and its name at both ends.",
+  "151000": "The battlements were too many and too small. Now fewer and larger.",
   "152300": "The library gives this code to a Supporting Attack, which has the same arrow. Ours has AA and the name in bold, and the information above the rear.",
-  "270503": "The library draws a zigzag along the whole arrow and a filled arrowhead. Now one jag in the middle and an open arrowhead.",
-  "271204": "The second pair of lines was as wide apart as the lane is long. Now two equal lanes that cross in the middle.",
-  "271600": "The zigzag stopped at the two dashed lines. Now it sticks out on both sides.",
-  "280100": "The tooth at the first point was pulled out of shape on a sloping line. Now it has its own fixed shape.",
+  "270503": "The library draws a zigzag along the whole arrow and a filled arrowhead. Ours had a jag that was too small. Now it takes up almost half of the arrow, with an open arrowhead.",
+  "271204": "The lanes were too wide and crossed at the wrong angle. Now two equal lanes that are mirrored, as in the template. Point 3 sets their width.",
+  "271600": "The zigzag was too fine. Now seven bends, whatever the width of the ford, and it sticks out on both sides.",
+  "280100": "The tooth was too small. Now larger, and still of a fixed size.",
   "290400": "The half circle was on the wrong side of the line between points 1 and 2.",
   "291000": "The library gives this code to another symbol. Our own drawing: the front from point 1 to point 2, with two legs to the rear. The standard gives no depth for them.",
   "330302": "The two arrows had changed places. Now the nearest one goes back, as in the template, with filled arrowheads.",
@@ -47,7 +48,6 @@
   "110300": "The names are repeated on every straight piece of the line; the standard shows one piece.",
   "140602": "Changed: a larger double arrowhead.",
   "140605": "Changed: a larger dashed arrowhead.",
-  "151000": "More and smaller battlements than in the standard.",
   "151100": "The lines of the hatching are less steep than in the standard.",
   "151205": "Changed: the ticks are as long and as far apart as the letter is high (draw rule, p. 426).",
   "151401": "Changed: the name at the rear and the period in front of it, where there is room.",
@@ -122,7 +122,12 @@
   "344700": "Changed: an exact quarter circle; the library's was uneven."
  },
  "redrawn": {
-  "110100": "3d5f59766558"
+  "110100": "3d5f59766558",
+  "151000": "c54aa93b9a00",
+  "270503": "d001d4a5ac09",
+  "271204": "23b4f2d20677",
+  "271600": "14ea1cc408bb",
+  "280100": "56883c4dfecf"
  },
  "common": [
   "110100",

@@ -84,6 +84,28 @@ function flash(from: Pt, tip: Pt, outward: Pt): Shape[] {
   ];
 }
 
+/** The outline of a fortified area: battlements that stand out from its sides. */
+function battlements(area: Line): Pt[] {
+  const next = (i: number) => area[(i + 1) % area.length] as Pt;
+  const turn = area.reduce((sum, q, i) => sum + q.x * next(i).y - next(i).x * q.y, 0);
+  // Clockwise on screen, the outside is on the left.
+  const out = turn > 0 ? -1 : 1;
+  return area.flatMap((q, i) => {
+    const length = distance(q, next(i));
+    const n = Math.max(1, Math.round(length / 24));
+    const step = length / n;
+    const height = out * Math.min(9, step * 0.4);
+    const at = frameAt(q, direction(q, next(i)));
+    return [
+      q,
+      ...Array.from({ length: n }, (_, j) => {
+        const [from, to] = [(j + 0.25) * step, (j + 0.75) * step];
+        return [at(from, 0), at(from, height), at(to, height), at(to, 0)];
+      }).flat(),
+    ];
+  });
+}
+
 const circle = (centre: Pt, radius: number): Shape => ({
   lines: [ellipse(centre, pt(1, 0), radius, radius)],
   closed: true,
@@ -289,9 +311,9 @@ function own(entity: string, rule: string, p: Line, labelWidth: number): Shape[]
       }
       if (entity === '280100') {
         // One tooth of a fixed size, at the first point.
-        const size = Math.min(1, distance(a, b) / 12);
+        const size = Math.min(1, distance(a, b) / 30);
         const at = frameAt(a, direction(a, b));
-        return [{ lines: [[a, at(5.5 * size, -12 * size), at(11 * size, 0), ...p.slice(1)]] }];
+        return [{ lines: [[a, at(9 * size, -20 * size), at(18 * size, 0), ...p.slice(1)]] }];
       }
       const traffic = TRAFFIC_ARROWS[entity];
       if (traffic) return [line, ...trafficArrows(p, traffic)];
@@ -299,6 +321,7 @@ function own(entity: string, rule: string, p: Line, labelWidth: number): Shape[]
     }
     case 'area':
     case 'areaUpTo6': {
+      if (entity === '151000') return [{ lines: [battlements(p)], closed: true }];
       if (DECORATED_AREAS.has(entity)) return undefined;
       const area: Shape = { lines: [p], closed: true };
       if (entity !== '120400') return [area];
@@ -437,7 +460,8 @@ function own(entity: string, rule: string, p: Line, labelWidth: number): Shape[]
       const dir = direction(a, b);
       const long = distance(a, b) / 2;
       const half = sideways(a, dir, c);
-      return [0, 70].map((turn) => {
+      // Mirrored, as in the template: both lanes are equally steep when the first one leans as it does there.
+      return [0, -74].map((turn) => {
         const at = frameAt(o, polar(pt(0, 0), 1, angleOf(dir) + turn * DEGREE));
         return { lines: [half, -half].map((y) => [at(-long, y), at(long, y)]) };
       });
@@ -447,11 +471,14 @@ function own(entity: string, rule: string, p: Line, labelWidth: number): Shape[]
       const dir = direction(a, b);
       const width = dot(minus(c, a), right(dir));
       const o = middle(a, b);
-      const out = (Math.sign(width) || 1) * 9;
+      // It sticks out by a quarter of the width of the ford, and has seven bends whatever that is.
+      const side = Math.sign(width) || 1;
+      const out = side * Math.max(6, Math.abs(width) * 0.28);
+      const total = Math.abs(width + 2 * out);
       const n = right(dir);
       return [
         { lines: [[a, b], [plus(a, n, width), plus(b, n, width)]], dashed: true },
-        { lines: [zigzag(plus(o, n, -out), plus(o, n, width + out), 4.5)], dashed: false },
+        { lines: [zigzag(plus(o, n, -out), plus(o, n, width + out), total * 0.085, total / 7)], dashed: false },
       ];
     }
     case 'gap': {
@@ -568,11 +595,11 @@ function own(entity: string, rule: string, p: Line, labelWidth: number): Shape[]
         ];
       }
       if (entity === '270503') {
-        // Only the length varies, so the jag in the middle keeps its size.
-        const k = Math.min(1, distance(a, b) / 50);
+        // The jag takes up almost half of the arrow, up to a height of 4 letters on either side.
+        const h = Math.min(40, distance(a, b) * 0.17);
         const at = frameAt(middle(a, b), dir);
-        const jag = [at(-14 * k, 0), at(-9 * k, 10 * k), at(0, -10 * k), at(9 * k, 10 * k), at(14 * k, 0)];
-        return [{ lines: [[b, ...jag, a]] }, openHead(a, dir, 14 * k)];
+        const jag = [at(-1.4 * h, 0), at(-0.9 * h, h), at(0, -h), at(0.9 * h, h), at(1.4 * h, 0)];
+        return [{ lines: [[b, ...jag, a]] }, openHead(a, dir, 1.5 * h)];
       }
       const n = boxLength(labelWidth);
       if (entity === '341200') {
