@@ -35,6 +35,10 @@ export interface Entity {
   render: RenderInfo;
 }
 
+/** A drawing exists, but a person has not approved it, or judged it different from the standard's picture. */
+export const drawingWaits = (e: Entity): boolean =>
+  e.render.reason === 'own-drawing-waiting' || e.render.reason === 'drawing-differs';
+
 export interface SectorModifier {
   /** 2 digits; 3 for a common modifier (its first digit is SIDC digit 21 or 22). */
   code: string;

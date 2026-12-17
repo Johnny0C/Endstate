@@ -12,6 +12,7 @@ import {
 import { cutOut, hatch, labelPoint, pt, rounded, type Pt } from './graphicGeometry';
 import { filledIn } from './graphicLabels';
 import { loadGraphicLibrary } from './graphicLibrary';
+import { withWaitingDrawings } from './graphicReview';
 import { samplePoints } from './graphicSamples';
 import { canBeSmooth, graphicFieldIds, graphicOf, graphicsData, pointRole, pointRule, type PointRole } from './graphics';
 import { mmPerUnit } from './graphicUnits';
@@ -30,7 +31,8 @@ beforeAll(async () => {
   // The library measures its own texts, which we do not use, on a canvas that Node does not have.
   const context = { measureText: (text: string) => ({ width: text.length * 8 }) };
   vi.stubGlobal('document', { createElement: () => ({ getContext: () => context }) });
-  engine = createGraphicEngine(await loadCodeList(), await loadGraphicLibrary());
+  // With the drawings that wait for the owner's approval.
+  engine = createGraphicEngine(withWaitingDrawings(await loadCodeList()), await loadGraphicLibrary());
 }, 60_000);
 afterAll(() => {
   vi.unstubAllGlobals();
@@ -186,7 +188,9 @@ describe('colours (8.1.4)', () => {
     expect([...colorsOf(draw('140300', { T: 'A' }))]).toEqual(['#000000']);
     expect([...colorsOf(draw('140300', { T: 'A' }, { standardIdentity: '6' }))]).toEqual(['#FF0000']);
     for (const standardIdentity of ['3', '6'])
-      expect([...colorsOf(draw('290100', { T: 'A' }, { standardIdentity }))]).toEqual(['#00FF00']);
+      expect([...colorsOf(draw('270100', { T: 'A' }, { standardIdentity }))]).toEqual(['#00FF00']);
+    // The examples print the texts of some obstacles in black.
+    expect([...colorsOf(draw('290100', { T: 'A' }))].sort()).toEqual(['#000000', '#00FF00']);
     expect(colorsOf(draw('271800')).has('#FFE600')).toBe(true);
   });
 

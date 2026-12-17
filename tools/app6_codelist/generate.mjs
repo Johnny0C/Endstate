@@ -3,6 +3,7 @@
 // Input:  tools/app6_oracle/out/oracle.json  (our own reading of Annex A; never the PDF itself)
 //         data/app6e-v1/name-review.json     (hand review of codes whose library name differs)
 //         data/app6e-v1/drawing-review.json  (verdicts on the drawings, from tools/app6_compare)
+//         data/app6e-v1/graphic-review.json  (lines and areas that were corrected, used once they are approved)
 //         data/app6e-v1/own-drawings.json    (our own drawings, used once they are approved)
 // Output: data/app6e-v1/codelist.json        (committed; the app's allow-list with official names)
 //         docs/phase1/coverage.md, docs/phase1/placeholders.md
@@ -18,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import ms from 'milsymbol';
 import * as R from '@armyc2.c5isr.renderer/mil-sym-ts';
 import { GEOMETRY, HAS_TEMPLATE, NO_OWN_SYMBOL, onlyWithFor, sidcFields, textFields } from './fields.mjs';
-import { checkOwn, checkReview, withVerdict } from './drawing.mjs';
+import { checkOwn, checkReview, withGraphicVerdict, withVerdict } from './drawing.mjs';
 
 const GENERATOR_VERSION = '2.0.0';
 const LIBS = { milsymbol: '3.0.6', 'mil-sym-ts': '2.11.1' };
@@ -44,6 +45,7 @@ if (!expectedSha || oracle.source.sha256.toUpperCase() !== expectedSha) {
 }
 const reviewPath = p('data/app6e-v1/name-review.json');
 const drawingReview = JSON.parse(fs.readFileSync(p('data/app6e-v1/drawing-review.json'), 'utf8'));
+const graphicReview = JSON.parse(fs.readFileSync(p('data/app6e-v1/graphic-review.json'), 'utf8'));
 const ownDrawings = JSON.parse(fs.readFileSync(p('data/app6e-v1/own-drawings.json'), 'utf8'));
 const review = fs.existsSync(reviewPath) ? JSON.parse(fs.readFileSync(reviewPath, 'utf8')).codes : {};
 
@@ -146,10 +148,12 @@ function entityRow(ss, r) {
   if (geometry) out.geometry = geometry;
   const turn = ss === '25' && oracle.rotatable.find((x) => x.code === r.code);
   if (turn) out.rotation = { stepDegrees: turn.stepDegrees, page: turn.page };
-  out.render = withVerdict(reason ? { engine, reason } : { engine }, drawingReview.codes[key], {
+  const judged = withVerdict(reason ? { engine, reason } : { engine }, drawingReview.codes[key], {
     drawing: ownDrawings.drawings[key],
     review: drawingReview.own?.[key],
   });
+  const corrected = ss === '25' && !!graphicReview.corrected[r.code];
+  out.render = withGraphicVerdict(judged, drawingReview.graphics?.[key]?.verdict, corrected);
   if (reason && (reason === 'name-differs' || reason === 'not-in-mil-sym-ts')) out.render.libraryName = mstName ?? null;
   return out;
 }

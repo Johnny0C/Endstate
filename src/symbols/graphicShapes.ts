@@ -1,8 +1,8 @@
 // The lines of a graphic, without its texts (plan 5, stage 5.2). Two sources:
 // - ours: everything the draw rule fixes completely (plain lines and areas, circles, rectangles, range
 //   fans, corridors) and the graphics for which the library needs other points than the standard
-//   gives, or leaves something out (list in docs/phase5/graphics-rules.md);
-// - mil-sym-ts: the lines with teeth, waves, wire and battlements, and most mission tasks.
+//   gives, leaves something out, or draws it unlike the template (list in docs/phase5/graphics-rules.md);
+// - mil-sym-ts: the lines with teeth, waves, wire and battlements, and a part of the mission tasks.
 // All coordinates are in drawing units: a label is 10 units high, so marks grow with the label size.
 import {
   angleOf,
@@ -65,6 +65,25 @@ const filledHead = (tip: Pt, dir: Pt, size = 9): Shape => ({
 /** Points given as "along the arrow from its tip, and to its right". */
 const frameAt = (o: Pt, dir: Pt) => (x: number, y: number) => plus(plus(o, dir, x), right(dir), y);
 
+/** A zigzag from `from` to `to`, with its points `size` to either side. */
+function zigzag(from: Pt, to: Pt, size: number, step = 5): Pt[] {
+  const n = Math.max(4, Math.round(distance(from, to) / step));
+  const at = frameAt(from, direction(from, to));
+  const d = distance(from, to) / n;
+  return [from, ...Array.from({ length: n }, (_, i) => at((i + 0.5) * d, i % 2 ? size : -size)), to];
+}
+/** An arrow with one jag halfway, as a flash of lightning. The jag starts on the side of `outward`. */
+function flash(from: Pt, tip: Pt, outward: Pt): Shape[] {
+  const dir = direction(from, tip);
+  const side = Math.sign(dot(outward, right(dir))) || 1;
+  const size = Math.min(14, distance(from, tip) * 0.35);
+  const at = frameAt(middle(from, tip), dir);
+  return [
+    { lines: [[from, at(size * 0.28, side * size * 0.45), at(-size * 0.28, -side * size * 0.45), tip]] },
+    filledHead(tip, dir, 11),
+  ];
+}
+
 const circle = (centre: Pt, radius: number): Shape => ({
   lines: [ellipse(centre, pt(1, 0), radius, radius)],
   closed: true,
@@ -126,8 +145,8 @@ const PRINTED: Readonly<Record<string, Partial<Shape>>> = {
 /** Lines with marks along them: the library's. Every other line is drawn straight through its points. */
 const DECORATED_LINES: ReadonlySet<string> = new Set(
   (
-    '140100 280100 282003 290100 290201 290202 290203 290301 290302 290303 290304 290305 290306 290307 290308 ' +
-    '290309 290900 330301 330302 330303 330401 330402 330403 330501 330502'
+    '140100 282003 290100 290201 290202 290203 290301 290302 290303 290304 290305 290306 290307 290308 ' +
+    '290309 290900'
   ).split(' '),
 );
 const DECORATED_AREAS: ReadonlySet<string> = new Set(
@@ -136,6 +155,114 @@ const DECORATED_AREAS: ReadonlySet<string> = new Set(
 
 /** An area with marks along its sides: the library's. */
 export const isDecoratedArea = (entity: string) => DECORATED_AREAS.has(entity);
+
+/** How the traffic goes on a supply route: the arrows beside it, nearest first. */
+const TRAFFIC_ARROWS: Readonly<Record<string, 'one' | 'two' | 'alternating'>> = {
+  '330301': 'one',
+  '330302': 'two',
+  '330303': 'alternating',
+  '330401': 'one',
+  '330402': 'two',
+  '330403': 'alternating',
+  '330501': 'one',
+  '330502': 'alternating',
+};
+/** A traffic arrow lies this far from its route, on the left; a second one twice as far. */
+export const TRAFFIC = 5.5;
+function trafficArrows(route: Line, kind: 'one' | 'two' | 'alternating'): Shape[] {
+  return route.slice(1).flatMap((to, i) => {
+    const from = route[i] as Pt;
+    const length = distance(from, to);
+    const size = Math.min(7, length * 0.3);
+    const dir = direction(from, to);
+    const back = plus(pt(0, 0), dir, -1);
+    const at = frameAt(from, dir);
+    const arrow = (y: number, ends: 'forward' | 'backward' | 'both'): Shape[] => {
+      const [p, q] = [at(length * 0.12, -y), at(length * 0.88, -y)];
+      return [
+        {
+          lines: [
+            [
+              ends === 'forward' ? p : plus(p, dir, size * 0.8),
+              ends === 'backward' ? q : plus(q, dir, -size * 0.8),
+            ],
+          ],
+        },
+        ...(ends === 'backward' ? [] : [filledHead(q, dir, size)]),
+        ...(ends === 'forward' ? [] : [filledHead(p, back, size)]),
+      ];
+    };
+    if (kind === 'one') return arrow(TRAFFIC, 'forward');
+    if (kind === 'alternating') return arrow(TRAFFIC, 'both');
+    return [...arrow(TRAFFIC, 'backward'), ...arrow(TRAFFIC * 2, 'forward')];
+  });
+}
+
+const DEGREE = Math.PI / 180;
+/** Where the letter stands on a circle task, in degrees clockwise from its start (the second point). */
+export const circleLetterAt = (entity: string) => (entity === '343200' || entity === '343400' ? 228 : 180);
+/** The places of the triangles, likewise; the letter of 341500, 342600 and 342700 stands in one of them. */
+const NOTCHES = [38, 90, 140, 180, 220, 258, 296];
+const SPIKES = [18, 54, 90, 126, 162, 198, 258, 292];
+
+/** The tasks that are a circle with an opening of 30 degrees after the last part, clockwise from its start. */
+function circleTask(entity: string, centre: Pt, start: Pt): Shape[] {
+  const r = distance(centre, start);
+  const from = angleOf(minus(start, centre));
+  const on = (degrees: number, radius = r) => polar(centre, radius, from + degrees * DEGREE);
+  const end = on(330);
+  // The way an arrowhead points: along the circle, at the middle of its own length.
+  const size = Math.min(13, r * 0.6);
+  const lean = (size / 2 / Math.max(r, 1)) * (180 / Math.PI);
+  const onward = (degrees: number, way: 1 | -1) =>
+    plus(pt(0, 0), right(minus(on(degrees - way * lean), centre)), way / Math.max(r, 1e-9));
+  const ring: Shape = { lines: [arc(centre, r, from, 330 * DEGREE)] };
+  const triangles = (places: readonly number[], height: number, base: number): Shape[] => {
+    const half = (base / 2 / Math.max(r, 1)) * (180 / Math.PI);
+    return places.map((a) => ({ lines: [[on(a - half), on(a, r + height), on(a + half)]] }));
+  };
+  switch (entity) {
+    case '151205': {
+      // The ticks are as long as the letter is high, and as far apart.
+      const n = Math.max(8, Math.round((2 * Math.PI * r * (310 / 360)) / UNITS_PER_LABEL));
+      const ticks = Array.from({ length: n + 1 }, (_, i) => (310 * i) / n);
+      return [
+        ring,
+        { lines: ticks.map((a) => [on(a), on(a, r + UNITS_PER_LABEL)]) },
+        openHead(end, onward(330, 1), size),
+      ];
+    }
+    case '341500':
+    case '342600':
+    case '342700': {
+      const height = Math.min(16, r * 0.3);
+      // Two letters take more room than one, so their triangle is larger.
+      const deep = entity === '341500' ? height : Math.min(20, r * 0.5);
+      return [
+        ring,
+        ...triangles(NOTCHES.filter((a) => a !== 180), -height, height * 1.1),
+        ...triangles([180], -deep, deep * 1.1),
+        openHead(end, onward(330, 1), size),
+      ];
+    }
+    case '341700': {
+      // A cross on the end of the circle.
+      const at = frameAt(end, onward(330, 1));
+      const k = size * 0.5;
+      return [ring, { lines: [[at(-k, -k), at(k, k)]] }, { lines: [[at(-k, k), at(k, -k)]] }];
+    }
+    case '343200':
+      return [ring, filledHead(start, onward(0, -1), size), filledHead(end, onward(330, 1), size)];
+    case '343400': {
+      const height = Math.min(18, r * 0.36);
+      return [ring, ...triangles(SPIKES, height, height * 1.35), filledHead(end, onward(330, 1), size)];
+    }
+    case '343900':
+      return [ring, openHead(start, onward(0, -1), size), openHead(end, onward(330, 1), size)];
+    default:
+      return [ring, openHead(end, onward(330, 1), size)];
+  }
+}
 
 /** Half the passage between the body lines of an arrow with text inside. */
 const BODY = 8;
@@ -160,6 +287,14 @@ function own(entity: string, rule: string, p: Line, labelWidth: number): Shape[]
         });
         return [line, { lines: forks }];
       }
+      if (entity === '280100') {
+        // One tooth of a fixed size, at the first point.
+        const size = Math.min(1, distance(a, b) / 12);
+        const at = frameAt(a, direction(a, b));
+        return [{ lines: [[a, at(5.5 * size, -12 * size), at(11 * size, 0), ...p.slice(1)]] }];
+      }
+      const traffic = TRAFFIC_ARROWS[entity];
+      if (traffic) return [line, ...trafficArrows(p, traffic)];
       return [line];
     }
     case 'area':
@@ -236,16 +371,109 @@ function own(entity: string, rule: string, p: Line, labelWidth: number): Shape[]
       });
       return [{ lines: [arc(o, r, from, -Math.PI)] }, ...teeth.map((tooth) => ({ lines: [tooth] }))];
     }
+    case 'circleTask':
+      return circleTask(entity, a, b);
     case 'arrowLine': {
-      if (entity !== '140605') return undefined;
       const dir = direction(p[1] as Pt, a);
-      const inner = plus(a, dir, -6);
+      if (entity === '140602') {
+        const tip = frameAt(a, dir);
+        return [
+          { lines: [[tip(-6, 0), ...p.slice(1)]] },
+          { lines: [[a, tip(-12, 11), tip(-12, 5.5), tip(-6, 0), tip(-12, -5.5), tip(-12, -11)]], closed: true },
+        ];
+      }
+      if (entity !== '140605') return undefined;
+      const inner = plus(a, dir, -7);
       return [
         { lines: [[inner, ...p.slice(1)]] },
-        openHead(inner, dir),
-        { ...openHead(a, dir, 14), dashed: true },
+        openHead(inner, dir, 11),
+        { ...openHead(a, dir, 19), dashed: true },
       ];
     }
+    case 'twoArrowsFromPoint':
+      if (entity !== '152200') return undefined;
+      return [...flash(a, b, minus(b, c)), ...flash(a, c, minus(c, b))];
+    case 'opening': {
+      if (!entity.startsWith('2706')) return undefined;
+      // The rear is as wide as the opening, and at right angles to the two arrows.
+      const u = direction(a, b);
+      const v = plus(minus(c, a), u, -dot(minus(c, a), u));
+      const [rearA, rearB] = [plus(a, v), plus(b, v)];
+      const dir = direction(v, pt(0, 0));
+      const heads = [filledHead(a, dir, 12), filledHead(b, dir, 12)];
+      if (entity === '270601') return [{ lines: [[a, rearA, rearB, b]] }, ...heads];
+      if (entity === '270602')
+        return [{ lines: [[a, ...zigzag(rearA, rearB, 5), b]] }, ...heads];
+      const gap = Math.min(5, distance(a, b) / 4);
+      const at = frameAt(middle(rearA, rearB), u);
+      return [
+        { lines: [[a, rearA, at(-gap, 0)], [at(gap, 0), rearB, b]] },
+        { lines: [[at(-gap, -5), at(-gap, 5)], [at(gap, -5), at(gap, 5)]] },
+        ...heads,
+      ];
+    }
+    case 'lane': {
+      if (entity !== '271204') return undefined;
+      // Two lanes of the same length and width that cross in the middle.
+      const o = middle(a, b);
+      const dir = direction(a, b);
+      const long = distance(a, b) / 2;
+      const half = sideways(a, dir, c);
+      return [0, 70].map((turn) => {
+        const at = frameAt(o, polar(pt(0, 0), 1, angleOf(dir) + turn * DEGREE));
+        return { lines: [half, -half].map((y) => [at(-long, y), at(long, y)]) };
+      });
+    }
+    case 'ford': {
+      if (entity !== '271600') return undefined;
+      const dir = direction(a, b);
+      const width = dot(minus(c, a), right(dir));
+      const o = middle(a, b);
+      const out = (Math.sign(width) || 1) * 9;
+      const n = right(dir);
+      return [
+        { lines: [[a, b], [plus(a, n, width), plus(b, n, width)]], dashed: true },
+        { lines: [zigzag(plus(o, n, -out), plus(o, n, width + out), 4.5)], dashed: false },
+      ];
+    }
+    case 'gap': {
+      // A bridge or crossing: each side ends in two lines that lean away from the other side.
+      const side = (q: Pt, r: Pt, away: Pt) => {
+        const u = direction(q, r);
+        const outward = plus(away, u, -dot(away, u));
+        const lean = direction(pt(0, 0), outward);
+        const size = Math.min(8, Math.max(2, distance(q, r) * 0.4));
+        return [plus(plus(q, u, -size), lean, size), q, r, plus(plus(r, u, size), lean, size)];
+      };
+      const across = minus(middle(a, b), middle(c, d));
+      return [{ lines: [side(a, b, across), side(c, d, minus(pt(0, 0), across))] }];
+    }
+    case 'turn': {
+      // A quarter of a circle from the second point to the first, on the side of the third.
+      const u = direction(b, a);
+      const side = Math.sign(dot(minus(c, b), right(u))) || 1;
+      const half = distance(a, b) / 2;
+      const o = plus(middle(a, b), right(u), -side * half);
+      const path = [...arc(o, half * Math.SQRT2, angleOf(minus(b, o)), (-side * Math.PI) / 2).slice(0, -1), a];
+      const size = Math.min(14, half);
+      const neck = path.findLast((q) => distance(q, a) >= size) ?? b;
+      return [{ lines: [path] }, filledHead(a, direction(neck, a), size)];
+    }
+    case 'pursuit': {
+      const o = middle(b, c);
+      const u = direction(b, c);
+      // The half circle goes on in the direction of the line, and comes back to the bar.
+      const ahead = dot(minus(b, a), right(u)) >= 0 ? 1 : -1;
+      const path = arc(o, distance(b, c) / 2, angleOf(minus(b, o)), ahead * -Math.PI);
+      const back = plus(pt(0, 0), right(u), -ahead);
+      const bar = Math.min(14, distance(b, c) * 0.4);
+      return [
+        { lines: [[a, ...path.slice(0, -1), c]] },
+        openHead(c, back, 11),
+        { lines: [[plus(c, u, -bar), plus(c, u, bar)]] },
+      ];
+    }
+
     case 'circleAndArrow': {
       const r = distance(a, b);
       const round = circleThrough(a, c, d);
@@ -321,6 +549,13 @@ function own(entity: string, rule: string, p: Line, labelWidth: number): Shape[]
           { lines: [[tip(-14, 0), tip(0, 13), tip(0, -13)]], closed: true },
         ];
       }
+      if (entity === '270503') {
+        // Only the length varies, so the jag in the middle keeps its size.
+        const k = Math.min(1, distance(a, b) / 50);
+        const at = frameAt(middle(a, b), dir);
+        const jag = [at(-14 * k, 0), at(-9 * k, 10 * k), at(0, -10 * k), at(9 * k, 10 * k), at(14 * k, 0)];
+        return [{ lines: [[b, ...jag, a]] }, openHead(a, dir, 14 * k)];
+      }
       const n = boxLength(labelWidth);
       if (entity === '341200') {
         return [
@@ -382,12 +617,9 @@ export const starCentres = (line: Line, labelWidth: number) =>
 
 /** The rules whose curves come from the library as a few straight pieces. */
 const CURVED: ReadonlySet<string> = new Set([
-  'circleTask',
   'hook',
-  'turn',
   'relief',
   'demonstration',
-  'pursuit',
   'sidestep',
   'arrowFromLine',
 ]);
@@ -410,19 +642,44 @@ function fromLibrary(
     const [a, b, c] = p as [Pt, Pt, Pt];
     return library(entity, [b, a, c], planned);
   }
+  // The half circle of a mine cluster is on the right, walking from the first point to the second.
+  if (entity === '290400') return round(library(entity, [...p].reverse(), planned));
   // Feint: an axis of advance behind a dashed arrowhead, whose tip is the first point.
-  if (entity === '151406') {
+  if (rule === 'axis' && ['151406', '340700', '342900'].includes(entity)) {
     const [a, b] = p as [Pt, Pt];
     const back = p.at(-1) as Pt;
     const dir = direction(b, a);
-    const inner = plus(a, dir, -7);
     const at = frameAt(a, dir);
     const half = sideways(a, dir, back);
     const depth = Math.max(1, dot(minus(a, back), dir));
-    return [
-      ...library('151404', [inner, ...p.slice(1, -1), plus(back, dir, -7)], planned),
-      { lines: [[at(-depth, half), a, at(-depth, -half)]], dashed: true },
-    ];
+    if (entity === '151406') {
+      const gap = Math.max(7, depth * 0.2);
+      return [
+        ...library('151404', [plus(a, dir, -gap), ...p.slice(1, -1), plus(back, dir, -gap)], planned),
+        { lines: [[at(-depth * 1.25, half * 1.25), a, at(-depth * 1.25, -half * 1.25)]], dashed: true },
+      ];
+    }
+    if (entity === '340700') {
+      // A counter-attack behind a bracket, with a small arrow from the bracket to the first point.
+      const bar = -depth * 0.32;
+      const end = -depth * 0.77;
+      return [
+        ...library('340600', [at(-depth * 0.59, 0), ...p.slice(1)], planned),
+        {
+          lines: [[at(end, half * 1.5), at(bar, half), at(bar, -half), at(end, -half * 1.5)], [at(bar, 0), a]],
+          dashed: true,
+        },
+        filledHead(a, dir, Math.min(9, depth * 0.25)),
+      ];
+    }
+    // Advance to Contact: two flashes that go forward from the sides of the arrowhead.
+    const length = Math.max(30, half * 2.6);
+    const flashes = [1, -1].flatMap((side) => {
+      const from = at(-depth * 0.4, side * (half * 0.55 + 5));
+      const u = plus(plus(pt(0, 0), dir, 0.8), right(dir), side * 0.6);
+      return flash(from, plus(from, u, length), plus(pt(0, 0), right(dir), side));
+    });
+    return [...library('151404', p, planned), ...flashes];
   }
   return round(library(entity, p, planned));
 }

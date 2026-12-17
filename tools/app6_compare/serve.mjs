@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, out } from './build.mjs';
 import { fieldItems } from './fields.mjs';
+import { lineItems } from './lines.mjs';
 import { saveVerdict, VERDICTS, verdictsFor } from './review.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -27,7 +28,7 @@ if (process.argv.includes('--build') || !fs.existsSync(path.join(out, 'data.json
   console.log('Comparing the drawings (about two minutes)...');
   await build();
 }
-const items = [...JSON.parse(fs.readFileSync(path.join(out, 'data.json'), 'utf8')), ...(await fieldItems())];
+const items = [...JSON.parse(fs.readFileSync(path.join(out, 'data.json'), 'utf8')), ...(await fieldItems()), ...(await lineItems())];
 // The type of each symbol: its symbol set, and the heading of the standard it falls under.
 const codeList = JSON.parse(fs.readFileSync(path.join(root, 'data/app6e-v1/codelist.json'), 'utf8'));
 const sets = new Map(codeList.symbolSets.map((s) => [s.code, s]));

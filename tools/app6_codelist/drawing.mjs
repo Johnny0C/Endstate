@@ -20,12 +20,27 @@ export function withVerdict(render, verdict, own) {
   return verdict === 'same' ? { ...render, checked: true } : render;
 }
 
+/**
+ * The same for a line or area (decision 47). `corrected`: the library drew it unlike the standard, and ours
+ * waits for approval. That a verdict is about the drawing as it is now is checked by a test in the app
+ * (src/symbols/graphicReview.test.ts), because only the app can make the drawing.
+ */
+export function withGraphicVerdict(render, verdict, corrected) {
+  if (render.engine !== 'mil-sym-ts') return render;
+  if (verdict === 'different') return { engine: 'placeholder', reason: 'drawing-differs' };
+  if (verdict === 'same') return { ...render, checked: true };
+  return corrected ? { engine: 'placeholder', reason: 'own-drawing-waiting' } : render;
+}
+
 /** Refuses a verdict file that does not fit: another library version, unknown codes or verdicts. */
 export function checkReview(review, library, knownKeys) {
   if (review.library !== library) {
     throw new Error(`drawing-review.json is about ${review.library}, but the app uses ${library}: compare again`);
   }
-  const given = [...Object.entries(review.codes), ...Object.entries(review.own ?? {}).map(([k, v]) => [k, v.verdict])];
+  const given = [
+    ...Object.entries(review.codes),
+    ...Object.entries({ ...review.own, ...review.graphics }).map(([k, v]) => [k, v.verdict]),
+  ];
   for (const [key, verdict] of given) {
     if (!knownKeys.has(key)) throw new Error(`drawing-review.json has an unknown code ${key}`);
     if (!['same', 'different', 'unsure'].includes(verdict)) throw new Error(`Unknown verdict for ${key}: ${verdict}`);

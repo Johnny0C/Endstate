@@ -24,7 +24,7 @@ import {
   type TurnedBox,
 } from './graphicGeometry';
 import { graphicOf, type GraphicLabel } from './graphics';
-import { bandsOf, endsOf, outlineOf, ruleName, starCentres, type Shape } from './graphicShapes';
+import { bandsOf, circleLetterAt, endsOf, outlineOf, ruleName, starCentres, TRAFFIC, type Shape } from './graphicShapes';
 import { UNITS_PER_LABEL } from './graphicUnits';
 import type { SvgPart } from './svgParts';
 import { textWidth } from './textWidth';
@@ -42,7 +42,7 @@ export interface Figure {
   w: number;
   h: number;
 }
-type Row = { text: string; bold?: boolean } | { figure: Figure };
+type Row = { text: string; bold?: boolean; color?: string } | { figure: Figure };
 const rowWidth = (r: Row) => ('figure' in r ? r.figure.w : textWidth(r.text, SIZE, r.bold ?? false));
 const rowHeight = (r: Row) => ('figure' in r ? r.figure.h + AIR : LEADING);
 
@@ -93,6 +93,11 @@ export function filledIn(template: string, modifiers: Readonly<Record<string, st
   return template.endsWith('}') ? text.replace(/ -$/, '') : text;
 }
 
+/** Printed bold in the templates. */
+const BOLD: ReadonlySet<string> = new Set(['FREE', 'LAA', 'DHA', 'CATK']);
+/** Green obstacles whose examples have the user's texts in black. */
+const BLACK_TEXTS: ReadonlySet<string> = new Set(['270300', '270400', '290100']);
+
 /** A period takes two lines, as in the standard's examples, when both ends are filled in. */
 const PERIOD = '{W} - {W1}';
 
@@ -116,17 +121,25 @@ function rowsOf(label: GraphicLabel, s: LabelSource): Row[] {
         !s.modifiers[/\{(\w+)\}/.exec(templates[i + 1] ?? '')?.[1] ?? '']
       )
         text = text.replace(/ ?-$/, '');
-      if (text) rows.push({ text });
+      if (text)
+        rows.push({
+          text,
+          ...(BOLD.has(template) ? { bold: true } : {}),
+          ...(BLACK_TEXTS.has(s.entity) && template.includes('{') ? { color: '#000000' } : {}),
+        });
     }
   });
   return rows;
 }
 
-/** The angle that keeps a text along `dir` readable from the bottom of the page. */
+/**
+ * The angle that keeps a text along `dir` readable from the bottom of the page; along a vertical line it
+ * reads upward, as in the example of a bridge (25:271100).
+ */
 export function upright(dir: Pt): number {
   const a = angleOf(dir);
-  if (a > Math.PI / 2 + 1e-6) return a - Math.PI;
-  return a <= -Math.PI / 2 + 1e-6 ? a + Math.PI : a;
+  if (a > Math.PI / 2 - 1e-6) return a - Math.PI;
+  return a < -Math.PI / 2 - 1e-6 ? a + Math.PI : a;
 }
 
 const tidy = (n: number) => String(Math.round(n * 1000) / 1000);
@@ -159,7 +172,7 @@ function block(
         y: tidy(mid + SIZE * HALF_CAPITAL),
         textAnchor: align,
         fontSize: String(SIZE),
-        fill: s.color,
+        fill: r.color ?? s.color,
         ...(r.bold ? { fontWeight: 'bold' } : {}),
       },
       text: r.text,
@@ -214,11 +227,21 @@ const longest = (line: Line): [Pt, Pt] => {
 
 const longestOf = (lines: readonly Line[]) =>
   [...lines].sort((l, m) => lengthOf(m) - lengthOf(l))[0] as Line;
+/** The line without its first part, of this length; at least a tenth of it is left. */
+function shortened(line: Line, by: number): Line {
+  const fraction = Math.min(0.9, by / (lengthOf(line) || 1));
+  const { p } = along(line, fraction);
+  let walked = 0;
+  const rest = line.filter((q, i) => {
+    if (i) walked += distance(line[i - 1] as Pt, q);
+    return i > 0 && walked > fraction * lengthOf(line) + 1e-6;
+  });
+  return [p, ...rest];
+}
+
+const toPoint = (line: Line, p: Pt) => Math.min(distance(line[0] as Pt, p), distance(line.at(-1) as Pt, p));
 
 const BESIDE: ReadonlySet<string> = new Set(['above', 'below', 'right', 'outsideLeft']);
-
-/** The alternating-traffic arrow of a supply route lies this far from the route. */
-const TRAFFIC = 5.5;
 
 export function placeLabels(s: LabelSource): PlacedLabel[] {
   const { entity, points: p, shapes } = s;
@@ -509,7 +532,12 @@ export function placeLabels(s: LabelSource): PlacedLabel[] {
           const rear = lineEnds()[1];
           if (rear) enemy(plus(rear.p, rear.out, -SIZE * 2), upright(rear.out));
         } else if (rule === 'opening') put(rows, c, 0, true);
-        else if (rule === 'sidestep') put(rows, along(p, 0.2).p, 0, true);
+        else if (rule === 'sidestep') {
+          // On the straight part that starts at the first point.
+          const path = [...drawn].sort((l, m) => toPoint(l, a) - toPoint(m, a) || lengthOf(m) - lengthOf(l))[0];
+          const fromStart = path && distance(path[0] as Pt, a) > distance(path.at(-1) as Pt, a) ? 0.8 : 0.2;
+          if (path) put(rows, along(path, fromStart).p, 0, true);
+        }
         else put(rows, plus(b, direction(b, a), width / 2 + 2 * AIR), 0, true);
         break;
       case 'rearSides': {
@@ -528,13 +556,39 @@ export function placeLabels(s: LabelSource): PlacedLabel[] {
       case 'inside': {
         // Not between the crossed lines of an aviation axis, when there is another piece.
         const crossed = (entity === '151401' || entity === '151402') && p.length > 3;
-        if (curved) {
-          const { p: at, dir } = along(longestOf(curved.slice(crossed ? 1 : 0)), 0.5);
-          put(rows, at, upright(dir), false);
-          break;
+        // Behind the arrowhead, from the front to the rear.
+        const depth = Math.max(0, dot(minus(p.at(-1) as Pt, a), direction(a, b)));
+        const body = (curved ?? p.slice(1, -1).map((q, i): Line => [p[i] as Pt, q])).map((leg, i) =>
+          i ? leg : shortened(leg, depth),
+        );
+        const free = crossed ? body.slice(1) : body;
+        const write = (some: readonly Row[], leg: Line, fraction: number) => {
+          const { p: at, dir } = along(leg, fraction);
+          put(some, at, upright(dir), false);
+        };
+        // The name at the rear and the period in front of it, where the arrow is long enough.
+        const named = label.text[0] === '{T}' && !!s.modifiers.T?.trim();
+        const [name, period] = named ? [rows.slice(0, 1), rows.slice(1)] : [[], rows];
+        if (name.length && period.length) {
+          const [w0, w1] = [name, period].map((some) => Math.max(...some.map(rowWidth)) + SIZE) as [number, number];
+          const front = free.findIndex((leg) => lengthOf(leg) >= w1);
+          const rear = free.findLastIndex((leg) => lengthOf(leg) >= w0);
+          const [f, g] = [free[front], free[rear]];
+          if (f && g && front < rear) {
+            write(period, f, 0.5);
+            write(name, g, 0.5);
+            break;
+          }
+          const only = longestOf(free);
+          const total = lengthOf(only);
+          if (total >= w0 + w1) {
+            const spare = (total - w0 - w1) / 3;
+            write(period, only, (spare + w1 / 2) / total);
+            write(name, only, 1 - (spare + w0 / 2) / total);
+            break;
+          }
         }
-        const [q, r] = longest(p.slice(crossed ? 1 : 0, -1));
-        put(rows, middle(q, r), upright(direction(q, r)), false);
+        write(rows, longestOf(free), 0.5);
         break;
       }
       case 'rearInside':
@@ -597,7 +651,8 @@ export function placeLabels(s: LabelSource): PlacedLabel[] {
   return out;
 
   function arcMiddle(): Pt {
-    if (rule === 'circleTask') return plus(a, minus(a, b));
+    if (rule === 'circleTask')
+      return polar(a, distance(a, b), angleOf(minus(b, a)) + (circleLetterAt(entity) * Math.PI) / 180);
     if (rule === 'circleAndArrow') return c;
     if (rule === 'contain') {
       const o = middle(a, b);

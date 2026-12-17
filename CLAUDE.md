@@ -243,13 +243,21 @@ Read this file first in every session.
     - Look at the smooth ones with `node tools/app6_compare/graphics.mjs --smooth [codes]`; with codes the pictures are larger.
     - Ctrl+Z did nothing while a checkbox had the focus; fixed for all checkboxes.
     - Air corridors cannot get or lose points after placing. The owner leaves that as it is for now (2026-12-17).
-  - **Rotating drawings DONE (2026-12-17, decision 52).** `src/canvas/turn.ts` (pure), a round handle on a stem in `SelectionEditor.tsx`, "Angle" / "Turn by" in Properties. 579 unit tests and 252/252 e2e checks pass. **Next: 5.5.**
+  - **Rotating drawings DONE (2026-12-17, decision 52).** `src/canvas/turn.ts` (pure), a round handle on a stem in `SelectionEditor.tsx`, "Angle" / "Turn by" in Properties. 579 unit tests and 252/252 e2e checks pass.
   - Notes on rotating:
     - Whole degrees, with Shift steps of 15. It turns around the middle of the selection; the drag layer turns (`setLift`), with one commit on release.
     - One rectangle, ellipse or text shows its angle and has a turned selection box. Lines, freehand, polygons and several objects store no angle: "Turn by" starts at 0 each time, and their box is upright again afterwards.
     - Not offered when a symbol, or a line or area of the standard, is in the selection, nor for a single circle.
     - Several objects with a turned rectangle, ellipse or text among them resize in proportion only.
     - The handle moves to another side of the selection when it would fall off the page.
+  - **5.5 DONE (2026-12-17).** All 196 lines and areas of the groups 11, 12, 14, 15, 26 to 29, 31, 33 and 34 were compared with the standard. 14 were corrected (other shape, side or order) and **are placeholders until the owner approves them**: `npm run compare`, list "Corrected lines and areas", then `npm run codelist`. 31 others were changed in small parts and are in use. 593 unit tests, 25 code list tests and 252/252 e2e checks pass. **Next: the owner's verdicts (14 corrected, then 80 others), and 5.6.**
+  - Stage 5.5 notes:
+    - Findings, one sentence per code: `data/app6e-v1/graphic-review.json`. Stage 5.6 adds its groups to `compared` there, and its codes to `corrected`, `notes` and `common`.
+    - Verdicts are in `drawing-review.json` under `graphics`, with a hash of the example drawing. A changed drawing makes `graphicReview.test.ts` fail: judge it again, do not edit the hash.
+    - Circle tasks, Turn, Pursue, bridges, the 2706xx bypasses and the traffic arrows are ours now (`graphicShapes.ts`).
+    - Tests and the compare tool draw waiting graphics through `withWaitingDrawings()`; the app does not.
+    - **Ask the owner:** names on upright boundaries are level in the standard, left and right of the line; ours turn with the line.
+    - In Git Bash `python3` hangs too.
   - **Footer DONE (2026-12-16, owner's request):** version, "Made in NL", Dutch and Ukrainian flag (`src/shell/Footer.tsx`).
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.

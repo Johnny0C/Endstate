@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { checkOwn, checkReview, withVerdict } from '../drawing.mjs';
+import { checkOwn, checkReview, withGraphicVerdict, withVerdict } from '../drawing.mjs';
 import { drawingId, verdictsFor } from '../../app6_compare/review.mjs';
 
 const read = (rel) => fs.readFileSync(new URL('../../../' + rel, import.meta.url), 'utf8');
@@ -152,10 +152,32 @@ test('size corrections are only for land symbols that the library draws', () => 
   }
 });
 
+test('lines and areas: a corrected drawing waits for approval, a different one is never drawn', () => {
+  const drawn = { engine: 'mil-sym-ts' };
+  assert.deepEqual(withGraphicVerdict(drawn, undefined, false), drawn);
+  assert.deepEqual(withGraphicVerdict(drawn, undefined, true), { engine: 'placeholder', reason: 'own-drawing-waiting' });
+  assert.deepEqual(withGraphicVerdict(drawn, 'unsure', true), { engine: 'placeholder', reason: 'own-drawing-waiting' });
+  assert.deepEqual(withGraphicVerdict(drawn, 'same', true), { engine: 'mil-sym-ts', checked: true });
+  for (const corrected of [true, false])
+    assert.deepEqual(withGraphicVerdict(drawn, 'different', corrected), { engine: 'placeholder', reason: 'drawing-differs' });
+  for (const engine of ['milsymbol', 'placeholder']) assert.deepEqual(withGraphicVerdict({ engine }, 'same', true), { engine });
+  const review = { codes: {}, graphics: { a: { verdict: 'same', drawing: 'x1' } } };
+  assert.deepEqual(verdictsFor(review, [{ key: 'a', graphic: 'x1' }]), { a: 'same' });
+  assert.deepEqual(verdictsFor(review, [{ key: 'a', graphic: 'x2' }]), {});
+});
+
 test('the committed code list follows the committed verdicts', () => {
   const { drawings } = JSON.parse(read('data/app6e-v1/own-drawings.json'));
-  const { codes, own = {} } = JSON.parse(read('data/app6e-v1/drawing-review.json'));
+  const { codes, own = {}, graphics = {} } = JSON.parse(read('data/app6e-v1/drawing-review.json'));
+  const { corrected } = JSON.parse(read('data/app6e-v1/graphic-review.json'));
   for (const e of entities) {
+    if (e.geometry && e.geometry.kind !== 'point') {
+      // Lines and areas without any drawing stay as they are.
+      if (['no-line-renderer', 'not-in-mil-sym-ts', 'name-differs'].includes(e.render.reason)) continue;
+      const given = graphics[`${e.ss}:${e.code}`]?.verdict;
+      assert.deepEqual(e.render, withGraphicVerdict({ engine: 'mil-sym-ts' }, given, !!corrected[e.code]), e.code);
+      continue;
+    }
     const verdict = codes[`${e.ss}:${e.code}`];
     const replaced = ['drawing-differs', 'own-drawing-waiting'].includes(e.render.reason) || e.render.engine === 'own';
     // A refining drawing (decision 37) replaces the library's once it is approved, whatever was said about that.

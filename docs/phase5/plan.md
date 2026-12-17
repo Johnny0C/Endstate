@@ -63,7 +63,8 @@ Split on 2026-12-17. **5.4a (done):** the panel, search, card, form, details of 
 - Symbols stay as in decision 31. Lines and areas of the standard are not part of it: their points set the direction.
 - **Tests:** unit (turning, boxes, resize of a turned shape); e2e (turn, select, resize, undo, reload, on the sheet).
 
-### 5.5 Comparison, common land graphics
+### 5.5 Comparison, common land graphics (DONE 2026-12-17)
+Groups 11, 12, 14, 15, 26 to 29, 31, 33 and 34 (196 codes). Groups 17 to 24, 30 and 37 are left for 5.6, with the codes without a drawing.
 - The review page gets a "Lines and areas" list: the standard's template and example beside ours, drawn with the same points. I look at every pair and write down what differs.
 - Wrong ones are corrected or drawn by us, and wait for your approval (as in decision 35).
 - **Your task:** the flagged ones and the common ones. Later stages do not wait for it.

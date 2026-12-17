@@ -33,9 +33,15 @@ standard's template or example, so extra lines in ours raise it, but missing par
 may not. Flagged: from 25 (land) or 10 (control measures). The sample is 40 of the rest, always the same
 ones; if several of those are wrong, the limits are too high.
 
-**Lines and areas** (Phase 5): `node tools/app6_compare/graphics.mjs` puts our drawing of each one beside the
+**Lines and areas** (Phase 5, decision 47) are on the review page too. "Corrected lines and areas" are ours after the template, because
+the library's differed: each is a placeholder in the app until it is marked "same" and `npm run codelist` has run. "Other lines
+and areas to judge" are those with a remark and the common ones. What was found is in `data/app6e-v1/graphic-review.json`; the
+verdicts go to `graphics` in `drawing-review.json`. A verdict holds for the drawing as it was: when the drawing changes, the page asks
+again and `src/symbols/graphicReview.test.ts` fails.
+
+For pictures of many at once: `node tools/app6_compare/graphics.mjs` puts our drawing of each one beside the
 standard's template and example, with the same kind of points, in `out/graphics/`. Options: `--enemy`, `--planned`,
-`--empty` (no texts), and codes. It gives no score: the shapes stretch, so a person looks (decision 47).
+`--empty` (no texts), `--smooth`, `--large`, `--label=6` (text height in mm), and codes or their first digits. It gives no score: the shapes stretch, so a person looks (decision 47).
 
 Not compared: sector modifiers, frames, echelons and other amplifiers, text fields, and symbols that are
 already placeholders.

@@ -31,6 +31,8 @@ TABLES = {
     "40": (367, 386),
     "25": (399, 662),
 }
+# Pictures in a row that cannot be matched by itself: Boundary has its own above each other (p. 399).
+EXTRA = {"25:110100": (399, [(173, 308, 513, 498), (168, 508, 518, 700)])}
 SCALE = 3  # 216 dpi
 
 HERE = Path(__file__).parent
@@ -96,6 +98,15 @@ def rows_of(page, codes: set[str], find_lines) -> list[tuple[str, list[tuple[flo
     return out
 
 
+def cut_extra(renderer, index: dict[str, dict]) -> None:
+    for key, (printed, boxes) in EXTRA.items():
+        bitmap = renderer[printed + PAGE_OFFSET - 1].render(scale=SCALE).to_pil().convert("RGB")
+        files = [f"{key.replace(':', '-')}-{n}.png" for n in range(1, len(boxes) + 1)]
+        for name, box in zip(files, boxes):
+            bitmap.crop([v * SCALE for v in box]).save(OUT / "icons" / name)
+        index[key] = {"page": printed, "files": files}
+
+
 def main(pdf_path: str) -> None:
     root = HERE.parent.parent
     code_list = json.loads((root / "data/app6e-v1/codelist.json").read_text(encoding="utf8"))
@@ -129,6 +140,7 @@ def main(pdf_path: str) -> None:
             }
             missing = sorted(c for c in usable if f"{s}:{c}" not in index)
             print(f"set {s}: {len(usable) - len(missing)}/{len(usable)} point symbols; without a picture: {' '.join(missing)}")
+    cut_extra(renderer, index)
     (OUT / "icons.json").write_text(json.dumps(index, indent=1), encoding="utf8")
 
 

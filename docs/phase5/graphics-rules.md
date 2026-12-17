@@ -7,7 +7,7 @@ The data is `data/app6e-v1/graphics.json`: for each code the page, the rule for 
 template with their places. It was read by hand from the draw rules and from the templates as pictures. The rules are in
 `src/symbols/graphics.ts` and `validateGraphic()` in `src/symbols/validate.ts`. For about 30 codes the draw rule has no text
 beside them, because its cell started on an earlier page; they have the rule of the codes before them in the same table, which
-fits their templates. **Reading by eye can go wrong.** The comparison in stages 5.5 and 5.6 is the check.
+fits their templates. **Reading by eye can go wrong.** The comparison in stages 5.5 (done) and 5.6 is the check.
 
 ## Enforced
 
@@ -56,8 +56,8 @@ fits their templates. **Reading by eye can go wrong.** The comparison in stages 
 
 ## The drawing (stage 5.2)
 
-298 of the 302 are drawn. Placeholders: 141200, 142000, 152300 and 291000 (stage 5.6). None of the drawings is
-judged by the owner yet (stages 5.5 and 5.6).
+298 of the 302 have a drawing. Without one: 141200, 142000, 152300 and 291000 (stage 5.6). Of the 298, 14 were corrected in
+stage 5.5 and are placeholders in the app until the owner approves them (see "Compared with the standard").
 
 **From the standard**
 
@@ -85,21 +85,34 @@ judged by the owner yet (stages 5.5 and 5.6).
 
 - Ours: plain lines and areas, circles, ellipses, rectangles, range fans, radar search, corridors, all hatching and all
   texts; and 110500, 120400, 140605, 142100, 151204, 290500, 330100, 330200, 341200, 341300, 342300, 343000, 343100,
-  343500, 343600, 344500 and 344600, for which the library wants other points or leaves a part out.
+  343500, 343600, 344500 and 344600, for which the library wants other points or leaves a part out. Since stage 5.5 also
+  140602, 152200, 270503, 270504, 270601 to 270603, 271100, 271204, 271300, 271600, 280100, the traffic arrows of supply routes
+  (330301 to 330303, 330401 to 330403, 330501, 330502), 344000, 344700 and all circle tasks.
 - Changed for the library: 342400 and 342500 are drawn as Retire (342000), whose bend follows the third point; 270502
-  gets its first two points the other way round; 151406 is a Supporting Attack behind a dashed arrowhead.
+  and 290400 get their first two points the other way round; 151406 is a Supporting Attack behind a dashed arrowhead;
+  340700 is a Counter-Attack behind our bracket; 342900 is a Supporting Attack with our two zigzag arrows.
 - The library's: lines with teeth, waves or wire, axes of advance and most mission tasks. Coarse curves are rounded.
 - Modifiers in sector 1 come from the library's pictures. It has none for "Dismounted" (51): placeholder. The code
   list still calls 01 to 12 placeholders, which is true for single symbols only.
 
-**Seen to differ from the template, for the comparison in 5.5 and 5.6**
+**Compared with the standard (stage 5.5)**
 
-- 341500, 342600, 342700: the notch around the letter. 343200 and 343400: filled arrowheads and the place of the letter.
-- 342900: the two zigzag arrows point outward instead of forward. 340700: the shape of the dashed bracket.
-- 280100: the first tooth on a sloping line. 270601 to 270603 and 140500: arrowheads.
-- 271600: the zigzag should stick out on both sides. 271204: the crossing is as wide as the lane is long.
+All 196 lines and areas of the groups 11, 12, 14, 15, 26, 27, 28, 29, 31, 33 and 34 were laid beside their template and example
+(192 drawn, 4 without a drawing). The findings are in `data/app6e-v1/graphic-review.json`, one sentence for each code:
+
+- **Corrected (14):** the library drew another shape, side or order: 270503, 271204, 271600, 280100, 290400, 330302, 330402, 340700,
+  341500, 342600, 342700, 342900, 343200, 343400. A placeholder until approved (decision 35).
+- **Changed in small parts,** used at once: arrowheads, barbs, the place of a letter, the colour of a text. In axes of advance
+  the name now stands at the rear and the period in front of it, where there is room. Texts along an upright line read upward.
+- **Left as it is:** on upright boundaries the standard writes the names level, left and right of the line, ours turn with the
+  line (110100); the hatching of 151100 is less steep; battlements (151000) and teeth (290100) stand closer together; mines on a
+  mineline (290101) stand together as in the template, not spread as in the example; the rotor of 151402 leans with the arrow.
+- Line widths and the length of dashes are the same for every graphic here; the standard's pictures vary.
+
+**Still to compare (stage 5.6)**
+
 - 242200: the angles (AN) are not written; they are not in our data either.
-- 110100, 190100, 190200 and 218400 have no picture to compare with; see the pages of the standard.
+- 190100, 190200 and 218400 have no picture to compare with; see the pages of the standard.
 
 **Attack arrows that bend** (owner's question, 2026-12-16; solved in 5.4b, see "Smooth" below)
 
