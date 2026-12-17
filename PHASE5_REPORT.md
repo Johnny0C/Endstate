@@ -1,8 +1,8 @@
 # Phase 5 report: lines and areas (tactical graphics)
 
-Endstate · version 0.5.0 · 2026-12-17 · Status: **built, waiting for the owner's approval**
+Endstate · version 0.5.0 · 2026-12-17 · Status: **approved by the owner, 2026-12-17**
 
-Written for: the owner, who decides whether Phase 6 (timeline, phases and tasks) can start.
+Written for: the owner, who decided on 2026-12-17 that Phase 6 (timeline, phases and tasks) can be planned.
 
 ## 1. Summary
 
@@ -121,7 +121,7 @@ Not tested: browsers other than Edge, touch or pen input, and a real install by 
 
 ## 7. Needed from you
 
-1. **Your approval of this report.** Phase 6 then starts with a plan for you to approve. In that plan I will not touch encryption or classification markings; those come up in Phases 7 and 8 (decision 40).
+1. ~~Your approval of this report.~~ Given on 2026-12-17. Phase 6 then starts with a plan for you to approve. In that plan I will not touch encryption or classification markings; those come up in Phases 7 and 8 (decision 40).
 2. **Block (25:270501):** you told me it is correct, but it is still marked "different" on the review page. Run `npm run compare`, open http://127.0.0.1:8770 and mark it "same".
 3. **Boundary (25:110100):** judge the new version on that page, because it is one of the most used.
 4. **Optional:** the 21 other common ones of stage 5.6, in the same list. One, 25:270300, you marked "unsure".

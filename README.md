@@ -110,8 +110,8 @@ TypeScript, React and Vite; the planning sheet in HTML at mm scale, and sketches
 | 2 | App shell, new-project dialog, main panels | Done |
 | 3 | Drawing surface, tools, undo/redo, layers | Done |
 | 4 | Symbol library, builder and validation | Done |
-| 5 | Tactical graphics | Built, waiting for approval |
-| 6 | Timeline, phases and tasks | |
+| 5 | Tactical graphics | Done |
+| 6 | Timeline, phases and tasks | Planned (`docs/phase6/plan.md`) |
 | 7 | Projects, autosave, import/export, installation | |
 | 8 | Export and printing | |
 | 9 | Testing and refinement | |

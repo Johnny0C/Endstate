@@ -198,7 +198,7 @@ Read this file first in every session.
     - "Unspecified" (000000) is the first placeable entity of several sets and takes no modifiers; do not use it as the sample symbol in tests.
     - Geometry (point/line/area) comes from the libraries, not from Annex A.
     - Run the extractor with `tools/app6_oracle/.venv/Scripts/python` and `PYTHONIOENCODING=utf8`.
-- **Phase 5 is BUILT (2026-12-17) and waits for the owner's approval of `PHASE5_REPORT.md`: tactical graphics (lines and areas).** The owner approved the plan on 2026-12-16: `docs/phase5/plan.md`. Seven stages (5.1 to 5.7), one per session, each tested and committed. Decisions 45 to 48 come from the owner's answers.
+- **Phase 5 (tactical graphics: lines and areas) is DONE and approved by the owner (2026-12-17).** `PHASE5_REPORT.md` has the results and gaps. The owner approved the plan on 2026-12-16: `docs/phase5/plan.md`. Seven stages (5.1 to 5.7), one per session, each tested and committed. Decisions 45 to 48 come from the owner's answers.
   - **5.1 DONE (2026-12-16).** `data/app6e-v1/graphics.json` (all 302 lines and areas: points, texts with their places, page), `src/symbols/graphics.ts`, `validateGraphic()` in `validate.ts`, `graphicLibrary.ts` (mil-sym-ts-web 2.11.3, loaded on demand, precached). Rules, contradictions in the standard and choices: `docs/phase5/graphics-rules.md`. Nothing is visible in the app yet. 500 unit tests, 24 code list tests and 214/214 e2e checks pass.
   - Stage 5.1 notes:
     - All 302 were read at once, so 5.6 has no fields or draw rules left to read. The plan's count of 301 left out 142000.
@@ -266,7 +266,7 @@ Read this file first in every session.
     - In `withGraphicVerdict`, codes in `corrected` are drawn by us also where the library has nothing.
     - The three codes without a picture (190100, 190200, 218400) are drawn on the page in the PDF; `extract_icons.py` now cuts them out too.
     - e2e uses 151100 with modifier 51 ("Dismounted") as the line or area without a drawing.
-  - **5.7 DONE (2026-12-17).** Performance, About counts lines and areas (`drawingCounts(list, isGraphic)`), version 0.5.0, `PHASE5_REPORT.md`. 603 unit tests, 25 code list tests and 254/254 e2e checks pass; the zip was walked through offline on 8765. **Next: the owner approves the report; then the plan for Phase 6.**
+  - **5.7 DONE (2026-12-17).** Performance, About counts lines and areas (`drawingCounts(list, isGraphic)`), version 0.5.0, `PHASE5_REPORT.md`. 603 unit tests, 25 code list tests and 254/254 e2e checks pass; the zip was walked through offline on 8765.
   - Stage 5.7 notes:
     - `PERF_KIND=symbols|graphics|mix npm run perf -- 500`. It stops when something is not drawn or breaks a rule. `PERF_SYMBOLS=1` still works.
     - About 60 fps with 500 graphics and with a mix of 2,000, except for many at once (mix: drag all 38, resize a tenth 35, resize all 11; 500 graphics: resize all 20). 2,000 graphics alone: zoom 27. Resizing redraws every graphic in each frame; what is left is spread over many functions.
@@ -274,6 +274,7 @@ Read this file first in every session.
     - A frame of 62 seconds in one run was Windows going into standby (System log, Kernel-Power 506 and 507). Check that log before hunting for a freeze.
     - In Windows PowerShell 5.1, `Get-Content` without `-Encoding utf8` damages "×" and "±" when the file is written back. Edit files with the Edit tool or node.
   - **Footer DONE (2026-12-16, owner's request):** version, "Made in NL", Dutch and Ukrainian flag (`src/shell/Footer.tsx`).
+- **Phase 6 (phases, tasks, timeline) is PLANNED, not started: `docs/phase6/plan.md` waits for the owner's approval.** Five stages (6.1 to 6.5), one per session, each tested and committed. Decisions 57 to 59 come from the owner's answers.
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.
   - (b) DONE. Vector PDF export: exact page sizes for ISO 216 and custom sizes, fonts embedded.
@@ -376,6 +377,9 @@ Read this file first in every session.
 54. **Brand v2 (owner, 2026-12-16; amends decision 38):** new logo, cool blue-gray colours, tagline and footer line, from `docs/Endstate brief for Claude Code v2.md`. Differences from the brief, keeping earlier decisions: dark only; About keeps its fuller texts; icon links stay relative. The editor's selection marks on the paper are blue (`#1f7a96`) instead of green. Section 8 has the rules. Older reports and screenshots show the v1 look.
 55. **Help of the drawing tools in a hover card (owner, 2026-12-17):** how a tool works is shown in a card while the pointer rests on its button (or on keyboard focus), not in the side panel. Refusals and "what the next click does" stay in the panel. It does not work by touch.
 56. **Names on upright boundaries (owner, 2026-12-17):** level, left and right of the line with the echelon between them, as the standard prints them (25:110100, p. 399). Built in 5.6. On flatter lines the names stay along the line; the standard gives no angle for the change, so Claude chose 60 degrees.
+57. **Time format in planning (owner, 2026-12-17):** `17-12-2026 1700` on the sheet and in the timeline editor, as decision 6 says, not a date-time group. Along the timeline the date stands once per day, with the hours below it.
+58. **Tasks on the sheet (owner, 2026-12-17):** the Opgedragen deeltaken block prints a table: number, task, who, time, phase.
+59. **Tijdlijn on the sheet (owner, 2026-12-17):** phases, milestones and events only. The timeline editor on the screen also shows tasks and sketches.
 
 ### Noted for later (owner)
 
