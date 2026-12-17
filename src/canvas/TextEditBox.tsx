@@ -28,7 +28,7 @@ export function TextEditBox({
   onCancel,
 }: {
   /** The text as it looks now, with what has been typed so far. */
-  o: Pick<TextObject, 'x' | 'y' | 'text' | 'font' | 'color' | 'box'>;
+  o: Pick<TextObject, 'x' | 'y' | 'text' | 'font' | 'color' | 'box'> & { rotation?: number };
   label: string;
   /** CSS px per mm. */
   scale: number;
@@ -65,6 +65,8 @@ export function TextEditBox({
       style={{
         left: o.x * scale,
         top: o.y * scale,
+        transform: o.rotation ? `rotate(${o.rotation}deg)` : undefined,
+        transformOrigin: '0 0',
         width: o.box ? layout.w * scale : Math.max(layout.w, o.font.sizePt * PT_TO_MM) * scale + CARET_PX,
         height: layout.h * scale,
         padding: layout.padding * scale,

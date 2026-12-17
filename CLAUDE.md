@@ -233,7 +233,7 @@ Read this file first in every session.
     - Picking another one keeps the fields that still apply; "None" is not offered where the echelon is mandatory. Text height: 1 to 50 mm, 3 is not stored.
     - In e2e, tiles are drawn once they are in view: scroll to `graphic-list` before waiting for them.
     - Hover help: `useHoverHelp` in `src/shell/HoverHelp.tsx`, for any control in a panel. `tool-hint` now exists only for refusals, the next point of a line or area, and the symbol tool.
-  - **5.4b DONE (2026-12-17).** "Smooth" (decisions 48 and 51), favourites for lines and areas, the hover card over placed ones. `src/symbols/graphicCurve.ts`. 561 unit tests and 246/246 e2e checks pass. **Next: rotating drawings (decision 52), then 5.5.**
+  - **5.4b DONE (2026-12-17).** "Smooth" (decisions 48 and 51), favourites for lines and areas, the hover card over placed ones. `src/symbols/graphicCurve.ts`. 561 unit tests and 246/246 e2e checks pass. Rotating drawings follows below.
   - Stage 5.4b notes:
     - Smooth does not hand more points to the library: a line or arrow is drawn stretched out and laid along the curve (`stretched`, `laidOn`); an area with teeth is drawn with straight sides and laid around it (`laidAround`). Rules and limits: `docs/phase5/graphics-rules.md`, "Smooth".
     - `smooth?` is stored only when on. Axes that were placed before this stage have no `smooth`, so they stay straight.
@@ -243,6 +243,13 @@ Read this file first in every session.
     - Look at the smooth ones with `node tools/app6_compare/graphics.mjs --smooth [codes]`; with codes the pictures are larger.
     - Ctrl+Z did nothing while a checkbox had the focus; fixed for all checkboxes.
     - Air corridors cannot get or lose points after placing. The owner leaves that as it is for now (2026-12-17).
+  - **Rotating drawings DONE (2026-12-17, decision 52).** `src/canvas/turn.ts` (pure), a round handle on a stem in `SelectionEditor.tsx`, "Angle" / "Turn by" in Properties. 579 unit tests and 252/252 e2e checks pass. **Next: 5.5.**
+  - Notes on rotating:
+    - Whole degrees, with Shift steps of 15. It turns around the middle of the selection; the drag layer turns (`setLift`), with one commit on release.
+    - One rectangle, ellipse or text shows its angle and has a turned selection box. Lines, freehand, polygons and several objects store no angle: "Turn by" starts at 0 each time, and their box is upright again afterwards.
+    - Not offered when a symbol, or a line or area of the standard, is in the selection, nor for a single circle.
+    - Several objects with a turned rectangle, ellipse or text among them resize in proportion only.
+    - The handle moves to another side of the selection when it would fall off the page.
   - **Footer DONE (2026-12-16, owner's request):** version, "Made in NL", Dutch and Ukrainian flag (`src/shell/Footer.tsx`).
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.

@@ -6,6 +6,9 @@
 //   transform, no re-render) and commits once on release. Arrow keys move 1 mm, Shift 10 mm.
 // - Handles resize around the opposite corner or edge (Shift keeps proportions); the drag shows live
 //   previews and becomes one undo step.
+// - The round handle on a stem turns drawings around their middle (decision 52), in whole degrees, with Shift
+//   in steps of 15. The drag layer turns, as with moving; one commit on release. Only when nothing but
+//   drawings is selected. One turned object has a turned box, and is resized along its own sides.
 // - Ctrl+D duplicates (+5 mm), Delete or Backspace deletes.
 // - Symbols (stage 4.3) are picked anywhere in the box around them, labels included, and only resized
 //   evenly.
@@ -35,16 +38,33 @@ import { layoutText } from './render';
 import { symbolBoxFor } from './symbolBox';
 import { keepSnug } from './textBox';
 import {
+  angleTo,
+  baseAngle,
+  canTurn,
+  centreOf,
+  frameCorners,
+  normalAngle,
+  snapTurn,
+  storedAngle,
+  turnAttr,
+  turnHandle,
+  turnObject,
+  type Frame,
+} from './turn';
+import {
   CORNER_HANDLES,
   duplicateOf,
   FLAT_MM,
+  frameOf,
   handlePoint,
   HANDLES,
+  isDrawing,
   isGraphicObject,
   keepsProportions,
   marqueeHits,
   objectBounds,
   resizeBox,
+  resizeInFrame,
   scaleObject,
   selectableObjects,
   translateObject,
@@ -69,7 +89,21 @@ type Gesture =
       onClick: 'none' | 'remove' | 'only';
       d: Point;
     }
-  | { kind: 'resize'; handle: Handle; from: Box; originals: Selectable[]; keepRatio: boolean }
+  | {
+      kind: 'turn';
+      startPx: Point;
+      ids: string[];
+      moved: boolean;
+      centre: Point;
+      /** The angle of the pointer at the start, seen from the centre. */
+      start: number;
+      /** What steps of 15° are counted from, and steps of 1°. */
+      base: number;
+      stored: number;
+      deg: number;
+      p: Point;
+    }
+  | { kind: 'resize'; handle: Handle; from: Frame; originals: Selectable[]; keepRatio: boolean }
   /** A control point of a line or area, moved or just added. */
   | { kind: 'point'; index: number; original: GraphicObject; startPx: Point; moved: boolean; added: boolean }
   | { kind: 'bend'; original: Line; startPx: Point; moved: boolean }
@@ -81,6 +115,9 @@ const CLICK_PX = 3;
 const HIT_PX = 8;
 /** Handle size in screen pixels. */
 const HANDLE_PX = 9;
+/** The handle for turning is this far from the selection, in screen pixels. */
+const TURN_GAP_PX = 24;
+const TURN_STEP = 15;
 /** The bend handle snaps to a straight line within this many screen pixels of it. */
 const SNAP_PX = 6;
 /** Arrow keys move the selection by this much; with Shift by the larger step. */
@@ -121,7 +158,9 @@ export function SelectionEditor(props: Props) {
   const gestureRef = useRef<Gesture | null>(null);
   /** The object under the last press, for double-click (pointer capture hides it from that event). */
   const pressedRef = useRef<string | undefined>(undefined);
+  const turnTextRef = useRef<SVGTextElement>(null);
   const [marquee, setMarquee] = useState<Box | null>(null);
+  const [turning, setTurning] = useState(false);
   /** The hit shapes stay as they were during a resize: the pointer is captured, nobody presses them. */
   const [hitsDuringResize, setHitsDuringResize] = useState<readonly Selectable[] | null>(null);
 
@@ -140,6 +179,11 @@ export function SelectionEditor(props: Props) {
   const box = unionBox(boxes);
   const proportional = keepsProportions(selObjects);
   const only = selObjects.length === 1 ? selObjects[0] : undefined;
+  // Several have an upright box; one has a box along its own sides.
+  const frames = selObjects.map((o, i) => frameOf(o, boxes[i] as Box, measureText));
+  const frame: Frame | undefined = only ? frames[0] : box && { box, angle: 0 };
+  const drawings = selObjects.filter(isDrawing);
+  const turnable = drawings.length === selObjects.length && canTurn(drawings);
   const graphic = only && isGraphicObject(only) ? only : undefined;
   const line = only?.kind === 'drawing' && only.shape === 'line' ? only : undefined;
   // Forgotten when another object is selected or the point is gone.
@@ -157,18 +201,35 @@ export function SelectionEditor(props: Props) {
    * on the canvas element, every element of the scene inherited them, and the browser worked out the
    * style of them all again in every frame (a symbol has about 8 elements).
    */
-  const setLift = (d: Point | null) => {
+  const setLift = (lift: Point | { deg: number; centre: Point } | null) => {
     const move = (el: HTMLElement | SVGElement | null | undefined, k: number) => {
-      if (el) el.style.transform = d ? `translate(${d.x * k}px, ${d.y * k}px)` : '';
+      if (!el) return;
+      if (lift && 'deg' in lift) {
+        el.style.transformOrigin = `${lift.centre.x * k}px ${lift.centre.y * k}px`;
+        el.style.transform = `rotate(${lift.deg}deg)`;
+      } else {
+        el.style.transformOrigin = '';
+        el.style.transform = lift ? `translate(${lift.x * k}px, ${lift.y * k}px)` : '';
+      }
     };
     move(svgRef.current?.parentElement?.querySelector<SVGElement>('.sketch-drag-layer > svg'), scale);
     // Inside this overlay's SVG, px in a CSS transform are user units, here mm.
     move(boxRef.current, 1);
   };
+  /** Shows the turn so far, with the angle beside the pointer. */
+  const showTurn = (g: Extract<Gesture, { kind: 'turn' }>) => {
+    setLift(g);
+    const text = turnTextRef.current;
+    if (!text) return;
+    text.setAttribute('x', String(g.p.x + 14 / scale));
+    text.setAttribute('y', String(g.p.y - 10 / scale));
+    text.textContent = `${normalAngle(g.stored + g.deg)}°`;
+  };
   // The drag layer is only there after the first movement has rendered it.
   useLayoutEffect(() => {
     const g = gestureRef.current;
     if (lifted && g?.kind === 'move') setLift(g.d);
+    if (lifted && g?.kind === 'turn') showTurn(g);
   });
 
   const commitReplace = (objects: Selectable[]) => store.commit(replaceObjects(sketch.id, objects));
@@ -178,9 +239,11 @@ export function SelectionEditor(props: Props) {
     const g = gestureRef.current;
     if (!g) return false;
     gestureRef.current = null;
-    if (g.kind === 'move' && g.moved) {
+    if (g.kind === 'move' || g.kind === 'turn') {
+      if (!g.moved) return true;
       setLift(null);
       onLift(undefined);
+      setTurning(false);
     } else if (g.kind === 'resize' || g.kind === 'point' || g.kind === 'bend') {
       store.cancelGesture();
       setHitsDuringResize(null);
@@ -274,14 +337,32 @@ export function SelectionEditor(props: Props) {
       setHitsDuringResize(selectable);
       return;
     }
+    if (frame && turnable && el.getAttribute('data-turn') !== null) {
+      pressedRef.current = undefined;
+      const centre = centreOf(frame.box);
+      const one = drawings.length === 1 ? drawings[0] : undefined;
+      gestureRef.current = {
+        kind: 'turn',
+        startPx: px,
+        ids: selIds,
+        moved: false,
+        centre,
+        start: angleTo(centre, p),
+        base: baseAngle(one),
+        stored: (one && storedAngle(one)) ?? 0,
+        deg: 0,
+        p,
+      };
+      return;
+    }
     const handle = el.getAttribute('data-handle') as Handle | null;
-    if (handle && box) {
+    if (handle && frame) {
       // The handles of a small text cover it: a double-click on them still means that text.
       pressedRef.current = selIds.length === 1 ? selIds[0] : undefined;
       gestureRef.current = {
         kind: 'resize',
         handle,
-        from: box,
+        from: frame,
         originals: selObjects,
         keepRatio: proportional || e.shiftKey,
       };
@@ -321,6 +402,17 @@ export function SelectionEditor(props: Props) {
       }
       g.d = { x: p.x - g.start.x, y: p.y - g.start.y };
       setLift(g.d);
+    } else if (g.kind === 'turn') {
+      if (!g.moved) {
+        if (!far(g.startPx)) return;
+        g.moved = true;
+        setTurning(true);
+        onLift(new Set(g.ids));
+      }
+      const raw = angleTo(g.centre, p) - g.start;
+      g.deg = e.shiftKey ? snapTurn(raw, g.base, TURN_STEP) : snapTurn(raw, g.stored, 1);
+      g.p = p;
+      showTurn(g);
     } else if (g.kind === 'point') {
       if (!g.moved && !far(g.startPx)) return;
       g.moved = true;
@@ -334,8 +426,15 @@ export function SelectionEditor(props: Props) {
       if (!bend) delete next.bend;
       store.preview(replaceObjects(sketch.id, [next]));
     } else if (g.kind === 'resize') {
-      const to = resizeBox(g.from, g.handle, p, g.keepRatio || e.shiftKey);
-      const scaled = g.originals.map((o) => keepSnug(o, scaleObject(o, g.from, to), measureText));
+      const keep = g.keepRatio || e.shiftKey;
+      const [one, ...others] = g.originals;
+      if (one && !others.length) {
+        store.preview(replaceObjects(sketch.id, [resizeInFrame(one, g.from, g.handle, p, keep, measureText)]));
+        return;
+      }
+      const { box: from } = g.from;
+      const to = resizeBox(from, g.handle, p, keep);
+      const scaled = g.originals.map((o) => keepSnug(o, scaleObject(o, from, to), measureText));
       store.preview(replaceObjects(sketch.id, scaled));
     } else {
       if (!g.active && !far(g.startPx)) return;
@@ -359,6 +458,16 @@ export function SelectionEditor(props: Props) {
       } else if (g.onClick === 'only') {
         onSelected([g.clicked]);
       }
+    } else if (g.kind === 'turn') {
+      if (!g.moved) return;
+      const ids = new Set(g.ids);
+      if (g.deg !== 0) {
+        const turned = selectable.filter((o) => ids.has(o.id)).filter(isDrawing);
+        commitReplace(turned.map((o) => turnObject(o, g.deg, g.centre)));
+      }
+      setLift(null);
+      onLift(undefined);
+      setTurning(false);
     } else if (g.kind === 'resize' || g.kind === 'point' || g.kind === 'bend') {
       // A point that was added stays, also when it was not dragged.
       store.endGesture();
@@ -384,11 +493,13 @@ export function SelectionEditor(props: Props) {
   const px = 1 / scale; // one screen pixel in mm
   const hitW = HIT_PX * px;
   const hs = HANDLE_PX * px;
-  const shownHandles = !box
+  const turner = frame && turnable ? turnHandle(frame, TURN_GAP_PX * px, sketch) : undefined;
+  const frameTurn = frame && turnAttr(frame.angle, centreOf(frame.box).x, centreOf(frame.box).y);
+  const shownHandles = !frame
     ? []
     : (proportional ? CORNER_HANDLES : HANDLES).filter((h) => {
-        const flatW = box.w < FLAT_MM;
-        const flatH = box.h < FLAT_MM;
+        const flatW = frame.box.w < FLAT_MM;
+        const flatH = frame.box.h < FLAT_MM;
         if (flatW && flatH) return false;
         if (flatW) return h === 'n' || h === 's';
         if (flatH) return h === 'e' || h === 'w';
@@ -417,33 +528,63 @@ export function SelectionEditor(props: Props) {
         symbolBox={symbolBox}
         graphics={graphicEngine}
       />
-      {box && !editingText && (
+      {frame && !editingText && (
         <g ref={boxRef} className={lifted ? 'sketch-lifted' : undefined} data-testid="selection-box">
           {boxes.length > 1 && (
             // One path for all the boxes: thousands of elements would slow a drag down.
             <path
               className="sketch-sel__item"
-              d={boxes.map((b) => `M${b.x} ${b.y}h${b.w}v${b.h}h${-b.w}z`).join('')}
+              d={frames.map((f) => `M${frameCorners(f).map((c) => `${c.x} ${c.y}`).join('L')}z`).join('')}
               vectorEffect="non-scaling-stroke"
             />
           )}
-          <rect className="sketch-sel__box" x={box.x} y={box.y} width={box.w} height={box.h} vectorEffect="non-scaling-stroke" />
-          {!lifted &&
-            shownHandles.map((h) => {
-              const c = handlePoint(box, h);
-              return (
-                <rect
-                  key={h}
-                  className={`sketch-sel__handle sketch-sel__handle--${h}`}
-                  data-handle={h}
-                  x={c.x - hs / 2}
-                  y={c.y - hs / 2}
-                  width={hs}
-                  height={hs}
-                  vectorEffect="non-scaling-stroke"
-                />
-              );
-            })}
+          {!lifted && turner && (
+            <line
+              className="sketch-sel__stem"
+              x1={turner.from.x}
+              y1={turner.from.y}
+              x2={turner.at.x}
+              y2={turner.at.y}
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
+          <g transform={frameTurn}>
+            <rect
+              className="sketch-sel__box"
+              x={frame.box.x}
+              y={frame.box.y}
+              width={frame.box.w}
+              height={frame.box.h}
+              vectorEffect="non-scaling-stroke"
+            />
+            {!lifted &&
+              shownHandles.map((h) => {
+                const c = handlePoint(frame.box, h);
+                return (
+                  <rect
+                    key={h}
+                    className={`sketch-sel__handle sketch-sel__handle--${turnedHandle(h, frame.angle)}`}
+                    data-handle={h}
+                    x={c.x - hs / 2}
+                    y={c.y - hs / 2}
+                    width={hs}
+                    height={hs}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                );
+              })}
+          </g>
+          {!lifted && turner && (
+            <circle
+              className="sketch-sel__turn"
+              data-turn=""
+              data-testid="turn-handle"
+              cx={turner.at.x}
+              cy={turner.at.y}
+              r={hs / 1.6}
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
           {!lifted && line && (
             <circle
               className="sketch-sel__point"
@@ -481,6 +622,9 @@ export function SelectionEditor(props: Props) {
           )}
         </g>
       )}
+      {turning && (
+        <text ref={turnTextRef} className="sketch-sel__angle" data-testid="turn-angle" fontSize={13 * px} strokeWidth={3 * px} />
+      )}
       {marquee && (
         <rect
           className="sketch-sel__marquee"
@@ -495,6 +639,11 @@ export function SelectionEditor(props: Props) {
     </svg>
   );
 }
+
+/** The handle that points the same way on screen when its box is turned: for the mouse cursor. */
+const ROUND: readonly Handle[] = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
+const turnedHandle = (h: Handle, angle: number) =>
+  ROUND[(ROUND.indexOf(h) + Math.round(angle / 45) + 8) % 8] as Handle;
 
 const isText = (o: Selectable) => o.kind === 'drawing' && o.shape === 'text';
 
@@ -573,12 +722,40 @@ function HitShape({
     case 'polygon':
       return <polygon points={pts(o.points)} {...common} />;
     case 'rect':
-      return <rect x={o.x} y={o.y} width={o.w} height={o.h} {...common} />;
+      return (
+        <rect
+          x={o.x}
+          y={o.y}
+          width={o.w}
+          height={o.h}
+          transform={turnAttr(o.rotation, o.x + o.w / 2, o.y + o.h / 2)}
+          {...common}
+        />
+      );
     case 'ellipse':
-      return <ellipse cx={o.cx} cy={o.cy} rx={o.rx} ry={o.ry} {...common} />;
+      return (
+        <ellipse
+          cx={o.cx}
+          cy={o.cy}
+          rx={o.rx}
+          ry={o.ry}
+          transform={turnAttr(o.rotation, o.cx, o.cy)}
+          {...common}
+        />
+      );
     case 'text': {
       const layout = layoutText(o.text, o.font, o.box?.w, measureText);
-      return <rect x={o.x} y={o.y} width={layout.w} height={layout.h} {...common} pointerEvents="all" />;
+      return (
+        <rect
+          x={o.x}
+          y={o.y}
+          width={layout.w}
+          height={layout.h}
+          transform={turnAttr(o.rotation, o.x, o.y)}
+          {...common}
+          pointerEvents="all"
+        />
+      );
     }
   }
 }

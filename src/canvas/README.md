@@ -42,7 +42,12 @@ Sketches: how they are drawn, and (from stage 3.2) how they are drawn on.
     (a straight horizontal or vertical line) keeps its size. Line widths and arrowheads keep their
     size. Text scales its font by √(sx·sy) and its box width by sx; a text-only selection always
     keeps proportions (corner handles only).
-  - Drawings have no rotation handles and are stored with rotation 0, so their boxes ignore it.
+  - Turned drawings: `objectBounds` gives the upright box around the turned shape (marquee, several
+    together); `frameOf` gives the box along its own sides, with its angle (selection box, handles).
+    `resizeInFrame` resizes one object along its own sides. Several with a turned rectangle, ellipse or
+    text among them keep their proportions.
+- `turn.ts` (decision 52, pure): turning drawings. Rectangles, ellipses and texts store their angle; lines,
+  freehand and polygons turn their points. A text's stored x, y is its turning point, so it moves along.
 - `SelectionEditor.tsx`: the Select tool's overlay. Hit testing by the browser on an invisible copy
   of each selectable object, in draw order (topmost wins; thin lines get 8 px of slack; unfilled
   shapes are picked by their outline). Moving uses the drag layer: `SketchSvg` moves the

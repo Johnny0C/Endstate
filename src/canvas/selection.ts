@@ -2,7 +2,8 @@
 // boxes, the marquee, and moving, resizing and duplicating objects. Pure functions in mm, unit-tested;
 // SelectionEditor.tsx does the pointer and key handling.
 //
-// Drawings have no rotation handles and are stored with rotation 0, so their boxes ignore it. Symbols
+// Drawings can be turned (turn.ts, decision 52): the box of a turned one is upright around it, and its
+// `Frame` is the turned box that shows its handles. Symbols
 // (stage 4.3) join through `SymbolBox` and lines and areas (stage 5.3) through `GraphicBox`: only their
 // engines know how large a drawing is. Moving and resizing a line or area changes its points.
 import type { Sketch, SketchObject } from '../model/schema';
@@ -11,6 +12,8 @@ import { arcBox, arcOf } from './arc';
 import { round2, type Box, type Point } from './geometry';
 import { layerState } from './objectOps';
 import { drawOrder, layoutText, type TextMeasure } from './render';
+import { keepSnug } from './textBox';
+import { centreOf, frameCorners, storedAngle, turnObject, turnPoint, type Frame } from './turn';
 
 type Drawing = Extract<SketchObject, { kind: 'drawing' }>;
 export type SymbolObject = Extract<SketchObject, { kind: 'symbol' }>;
@@ -63,7 +66,7 @@ export const boxOfPoints = (points: readonly Point[]): Box => {
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 };
 
-/** An object's geometric box (without line width): what the handles and the marquee use. */
+/** An object's geometric box (without line width), upright: what the marquee uses, and several together. */
 export function objectBounds(
   o: Selectable,
   measure: TextMeasure,
@@ -72,6 +75,35 @@ export function objectBounds(
 ): Box {
   if (o.kind === 'symbol') return symbolBox(o);
   if (o.kind === 'tacticalGraphic') return graphicBox(o);
+  return drawingBounds(o, measure);
+}
+
+function drawingBounds(o: Drawing, measure: TextMeasure): Box {
+  if (!storedAngle(o)) return plainBounds(o, measure);
+  if (o.shape === 'ellipse') {
+    const [cos, sin] = [Math.cos((o.rotation * Math.PI) / 180), Math.sin((o.rotation * Math.PI) / 180)];
+    const [w, h] = [Math.hypot(o.rx * cos, o.ry * sin), Math.hypot(o.rx * sin, o.ry * cos)];
+    return { x: o.cx - w, y: o.cy - h, w: 2 * w, h: 2 * h };
+  }
+  return boxOfPoints(frameCorners(drawingFrame(o, measure)));
+}
+
+/** The box of a drawing along its own sides, with the angle it is turned by. */
+function drawingFrame(o: Drawing, measure: TextMeasure): Frame {
+  const box = plainBounds(o, measure);
+  const angle = storedAngle(o) ?? 0;
+  if (!angle || o.shape !== 'text') return { box, angle };
+  // A text turns around its top left corner, a frame around its centre.
+  const c = turnPoint(centreOf(box), { x: o.x, y: o.y }, angle);
+  return { box: { ...box, x: c.x - box.w / 2, y: c.y - box.h / 2 }, angle };
+}
+
+/** The frame of one object: turned with it. `bounds` is its upright box. */
+export const frameOf = (o: Selectable, bounds: Box, measure: TextMeasure): Frame =>
+  o.kind === 'drawing' && storedAngle(o) ? drawingFrame(o, measure) : { box: bounds, angle: 0 };
+
+/** The box of a drawing as if it was not turned. */
+function plainBounds(o: Drawing, measure: TextMeasure): Box {
   switch (o.shape) {
     case 'line': {
       const arc = arcOf(o.points[0], o.points[1], o.bend);
@@ -192,6 +224,28 @@ export function resizeBox(from: Box, h: Handle, p: Point, keepRatio: boolean, mi
   };
 }
 
+/** One object resized by a handle of its own frame: along its own sides, also when it is turned. */
+export function resizeInFrame(
+  o: Selectable,
+  from: Frame,
+  h: Handle,
+  p: Point,
+  keepRatio: boolean,
+  measure: TextMeasure,
+): Selectable {
+  const c = centreOf(from.box);
+  const to = resizeBox(from.box, h, turnPoint(p, c, -from.angle), keepRatio);
+  const flat = o.kind === 'drawing' ? turnObject(o, -from.angle, c) : o;
+  const scaled = keepSnug(flat, scaleObject(flat, from.box, to), measure);
+  return scaled.kind === 'drawing' ? turnObject(scaled, from.angle, c) : scaled;
+}
+
+/** The drawings turned together around the middle of the box around them. */
+export function turnTogether(objects: readonly Drawing[], deg: number, measure: TextMeasure): Drawing[] {
+  const box = unionBox(objects.map((o) => drawingBounds(o, measure)));
+  return box ? objects.map((o) => turnObject(o, deg, centreOf(box))) : [];
+}
+
 const atLeast = (n: number, min = 0.01) => Math.max(round2(n), min);
 
 /**
@@ -218,6 +272,7 @@ export function scaleObject<O extends Selectable>(o: O, from: Box, to: Box): O {
     case 'freehand':
     case 'polygon':
       return { ...o, points: o.points.map(map) };
+    // x and y are those of the rectangle before it is turned: right only while the proportions are kept.
     case 'rect': {
       const p = map({ x: o.x, y: o.y });
       return { ...o, x: p.x, y: p.y, w: atLeast(o.w * sx), h: atLeast(o.h * sy) };
@@ -243,13 +298,16 @@ export function scaleObject<O extends Selectable>(o: O, from: Box, to: Box): O {
 
 /**
  * Text, symbols and bent lines cannot be stretched: a selection of only those always keeps its
- * proportions. (A stretched arc would no longer be part of a circle.)
+ * proportions. (A stretched arc would no longer be part of a circle.) So do several objects with a turned
+ * one among them: a turned rectangle that is stretched is no rectangle any more.
  */
 export const keepsProportions = (objects: readonly Selectable[]) =>
-  objects.length > 0 &&
-  objects.every(
-    (o) => o.kind === 'symbol' || (o.kind === 'drawing' && (o.shape === 'text' || (o.shape === 'line' && !!o.bend))),
-  );
+  (objects.length > 1 && objects.some((o) => o.kind === 'drawing' && !!storedAngle(o))) ||
+  (objects.length > 0 &&
+    objects.every(
+      (o) =>
+        o.kind === 'symbol' || (o.kind === 'drawing' && (o.shape === 'text' || (o.shape === 'line' && !!o.bend))),
+    ));
 
 // ---- Duplicating ----
 

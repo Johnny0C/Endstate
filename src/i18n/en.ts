@@ -328,7 +328,7 @@ export const en = {
   'graphics.reverseHint': 'Turns the order of the points around: marks on one side of the line move to the other.',
   'tool.button': '{name} ({key})',
   'tool.hint.select':
-    'Click an object to select it; Shift-click adds; drag on empty paper to select an area; Ctrl+A selects all. Drag to move, or use the arrow keys (Shift: 10 mm). Handles resize (Shift keeps proportions); the round handle on a line or arrow bends it. Double-click a text to edit it. Ctrl+D duplicates, Delete deletes.',
+    'Click an object to select it; Shift-click adds; drag on empty paper to select an area; Ctrl+A selects all. Drag to move, or use the arrow keys (Shift: 10 mm). Handles resize (Shift keeps proportions); the round handle on a line or arrow bends it. The handle on a stem turns drawings (Shift: steps of 15°). Double-click a text to edit it. Ctrl+D duplicates, Delete deletes.',
   'tool.hint.sheet': 'Double-click a sketch to edit its objects here, or pick a tool and draw in a sketch.',
   'tool.editing': 'Editing "{name}" on the sheet.',
   'tool.editingDone': 'Done',
@@ -378,6 +378,8 @@ export const en = {
   'style.dash.dashed': 'Dashed',
   'style.dash.dotted': 'Dotted',
   'style.bend': 'Bend (degrees)',
+  'style.angle': 'Angle (degrees)',
+  'style.turnBy': 'Turn by (degrees)',
   'style.arrowStart': 'Start',
   'style.arrowEnd': 'End',
   'style.arrow.none': 'None',
@@ -622,7 +624,7 @@ export const en = {
     "Modifiers come only from the symbol's own table or the common table. Those that the standard limits to certain symbols are offered only there.",
   'about.can.texts':
     'Text fields are offered only where the standard has them, with its length and format. Control points have the fields of their own template, as far as it was found.',
-  'about.can.rotation': 'Only the four control points that the standard lets rotate can be rotated.',
+  'about.can.rotation': 'Of the symbols, only the four control points that the standard lets rotate can be rotated.',
   'about.can.colours': "Symbols always have the standard's colours.",
   'about.can.kept': 'A stored symbol that breaks a rule is marked with an orange "!" and is never changed silently.',
   'about.cannot.heading': 'What the app does not check',

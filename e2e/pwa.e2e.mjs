@@ -1128,6 +1128,78 @@ async function suite(kind, port) {
           (await num(rect.id, 'width')) === rect.w,
         `${resized.join()}; from ${rect.w} × ${rect.h}`,
       );
+      // Decision 52: turning. The rectangle is selected, at movedX, movedY.
+      {
+        const mid = atMm(movedX + rect.w / 2, movedY + rect.h / 2);
+        const turned = async () => {
+          const s = await page
+            .locator(`.sketch-page__scene [data-object-id="${rect.id}"]`)
+            .getAttribute('transform');
+          return s ? Number(s.match(/rotate\(([-\d.]+)/)[1]) : 0;
+        };
+        const spot = async (loc) => {
+          const b = await loc.boundingBox();
+          return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+        };
+        const turnGrip = page.getByTestId('turn-handle');
+        const top = await spot(turnGrip);
+        const r = Math.hypot(top.x - mid.x, top.y - mid.y);
+        // From above the rectangle to 33 degrees past it: 30 with Shift.
+        const to = { x: mid.x + r * Math.sin((33 * Math.PI) / 180), y: mid.y - r * Math.cos((33 * Math.PI) / 180) };
+        await page.keyboard.down('Shift');
+        await page.mouse.move(top.x, top.y);
+        await page.mouse.down();
+        await page.mouse.move(to.x, to.y, { steps: 6 });
+        const label = await page.getByTestId('turn-angle').textContent();
+        if (process.env.E2E_SHOTS) {
+          fs.mkdirSync(path.join(repo, 'out'), { recursive: true });
+          await page.screenshot({ path: path.join(repo, `out/${kind}-turning.png`) });
+        }
+        await page.mouse.up();
+        await page.keyboard.up('Shift');
+        const snapped = await turned();
+        const field = await page.getByLabel('Angle (degrees)').inputValue();
+        if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(repo, `out/${kind}-turned.png`) });
+        const a = (snapped * Math.PI) / 180;
+        const grip = await spot(turnGrip);
+        // The east handle, pulled 40 px along the turned side, makes only the width larger.
+        const east = await spot(page.locator('[data-handle="e"]'));
+        await dragPx(east, 40 * Math.cos(a), 40 * Math.sin(a));
+        const wide = [await num(rect.id, 'width'), await num(rect.id, 'height'), await turned()];
+        await page.keyboard.press('Control+z');
+        // It is picked on its turned outline, and no longer where its corner was.
+        await page.keyboard.press('Escape');
+        const onSide = (x, y) => ({
+          x: mid.x + (x * Math.cos(a) - y * Math.sin(a)) * k,
+          y: mid.y + (x * Math.sin(a) + y * Math.cos(a)) * k,
+        });
+        const corner = atMm(movedX + 0.1, movedY + 0.1);
+        await page.mouse.click(corner.x, corner.y);
+        const atOld = (await sel()).includes(rect.id);
+        await page.keyboard.press('Escape');
+        const side = onSide(-rect.w / 2, -rect.h / 4);
+        await page.mouse.click(side.x, side.y);
+        const atNew = (await sel()).join() === rect.id;
+        // Esc stops a turn; undo takes the first one back.
+        await page.mouse.move(grip.x, grip.y);
+        await page.mouse.down();
+        await page.mouse.move(grip.x + 60, grip.y + 60, { steps: 4 });
+        await page.keyboard.press('Escape');
+        await page.mouse.up();
+        const afterEsc = await turned();
+        await page.keyboard.press('Control+z');
+        const undone = await turned();
+        check(
+          'the handle on a stem turns a drawing (Shift: steps of 15 degrees), which is then picked on its turned outline; one undo step, Esc cancels',
+          label === '30°' && snapped === 30 && field === '30' && atNew && !atOld && afterEsc === 30 && undone === 0,
+          JSON.stringify({ label, snapped, field, atNew, atOld, afterEsc, undone }),
+        );
+        check(
+          'a turned rectangle is resized along its own sides',
+          near(wide[0], rect.w + 40 / k, 0.4) && near(wide[1], rect.h, 0.02) && wide[2] === 30,
+          `${wide.join()}; from ${rect.w} × ${rect.h}`,
+        );
+      }
       const ell = atMm(ellipse.cx - ellipse.rx, ellipse.cy);
       await page.keyboard.down('Shift');
       await page.mouse.click(ell.x, ell.y);
@@ -2546,6 +2618,48 @@ async function suite(kind, port) {
           keptFavorite === 1 &&
           (await onSheetFrame.locator('[data-shape="graphic"]').count()) === 4,
         JSON.stringify({ stillOpen, keptFavorite, n: await onSheetFrame.locator('[data-shape="graphic"]').count() }),
+      );
+      // Decision 52 on the sheet: a text is turned in its frame, edited while turned, and kept.
+      const onFrame = (x, y) => ({ x: line_frameRect.x + x * line_sheetMm, y: line_frameRect.y + y * line_sheetMm });
+      await page.locator('[data-tool="text"]').click();
+      await page.mouse.click(onFrame(40, 40).x, onFrame(40, 40).y);
+      await page.keyboard.type('Objective');
+      await page.keyboard.press('Control+Enter');
+      const turnText = onSheetFrame.locator('[data-layer-id] [data-shape="text"]').last();
+      await turnText.waitFor({ timeout: 3000 });
+      const turnTextId = await turnText.getAttribute('data-object-id');
+      const textBox = await turnText.boundingBox();
+      await page.keyboard.press('v');
+      await page.mouse.click(textBox.x + textBox.width / 2, textBox.y + textBox.height / 2);
+      const tg = await page.getByTestId('turn-handle').boundingBox();
+      const tc = { x: textBox.x + textBox.width / 2, y: textBox.y + textBox.height / 2 };
+      const reach = tc.y - (tg.y + tg.height / 2);
+      await page.keyboard.down('Shift');
+      await press({ x: tc.x, y: tc.y - reach }, { x: tc.x + reach, y: tc.y });
+      await page.keyboard.up('Shift');
+      const turnedText = await stored(lineSketch, turnTextId);
+      await page.mouse.dblclick(tc.x, tc.y);
+      const typing = await page.locator('.sketch-page__text-input').boundingBox();
+      await shot('text-turned-editing');
+      await page.keyboard.press('Control+a');
+      await page.keyboard.type('Objective A');
+      await page.keyboard.press('Control+Enter');
+      await page.waitForTimeout(1500);
+      await page.reload();
+      await onSheetFrame.waitFor({ timeout: 8000 });
+      const keptText = await stored(lineSketch, turnTextId);
+      const turnedAttr = await onSheetFrame
+        .locator(`[data-layer-id] [data-object-id="${turnTextId}"]`)
+        .first()
+        .getAttribute('transform');
+      check(
+        'on the sheet, a text is turned in its frame, typed in while turned, and kept after a reload',
+        turnedText.rotation === 90 &&
+          typing.height > typing.width &&
+          keptText.rotation === 90 &&
+          keptText.text === 'Objective A' &&
+          turnedAttr?.startsWith('rotate(90'),
+        JSON.stringify({ turned: turnedText.rotation, typing, kept: keptText.rotation, text: keptText.text, turnedAttr }),
       );
       await page.keyboard.press('Escape');
       await page.keyboard.press('Escape');

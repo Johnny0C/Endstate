@@ -128,6 +128,41 @@ describe('styling the selection', () => {
   });
 });
 
+describe('turning (decision 52)', () => {
+  it('sets the angle of one rectangle, as one undo step; it cannot be out of range', () => {
+    show([rect.id]);
+    type('Angle (degrees)', '30');
+    expect(stored(rect)).toEqual({ ...rect, rotation: 30 });
+    type('Angle (degrees)', '-45');
+    expect(stored(rect)).toEqual({ ...rect, rotation: -45 });
+    type('Angle (degrees)', '400');
+    expect(screen.getByRole('alert').textContent).toBe('Enter a number from -360 to 360.');
+    act(() => void store.undo());
+    act(() => void store.undo());
+    expect(stored(rect)).toEqual(rect);
+  });
+
+  it('turns a line, or several drawings, by an angle, as one undo step', () => {
+    show([line.id]);
+    type('Turn by (degrees)', '90');
+    expect(stored(line)).toMatchObject({ points: [{ x: 35, y: 5 }, { x: 15, y: 35 }] });
+    expect((screen.getByLabelText('Turn by (degrees)') as HTMLInputElement).value).toBe('0');
+    act(() => void store.undo());
+    cleanup();
+    show([line.id, rect.id]);
+    type('Turn by (degrees)', '90');
+    expect(stored(line)).toMatchObject({ points: [{ x: 35, y: 5 }, { x: 15, y: 35 }] });
+    expect(stored(rect)).toMatchObject({ rotation: 90 });
+    act(() => void store.undo());
+    expect([stored(line), stored(rect)]).toEqual([line, rect]);
+  });
+
+  it('is not offered while a drawing tool is picked', () => {
+    show([rect.id], 'rect');
+    expect(screen.queryByLabelText('Angle (degrees)')).toBeNull();
+  });
+});
+
 describe('the style for new objects', () => {
   it('is changed while a tool is picked, without an undo step', () => {
     show([line.id], 'rect');

@@ -5,14 +5,15 @@
 import type { ReactNode } from 'react';
 import { measureText, useFontsVersion } from '../canvas/measure';
 import { replaceObjects } from '../canvas/objectOps';
-import { isDrawing, selectableObjects } from '../canvas/selection';
+import { isDrawing, selectableObjects, turnTogether } from '../canvas/selection';
 import { patchDrawStyle, restyled, sampleOf, summarize, type StylePatch } from '../canvas/styling';
 import type { ToolId } from '../canvas/tools';
+import { canTurn, storedAngle } from '../canvas/turn';
 import { t } from '../i18n/t';
 import type { Sketch, SketchObject } from '../model/schema';
 import type { ProjectStore } from '../project/store';
 import type { DrawStyle } from './presets';
-import { StyleFields } from './StyleFields';
+import { NumberInput, StyleFields } from './StyleFields';
 
 type Drawing = Extract<SketchObject, { kind: 'drawing' }>;
 
@@ -85,6 +86,12 @@ export function ObjectStyle({
     else store.commit(recipe);
   };
   const only = objects.length === 1 ? objects[0] : undefined;
+  // One that stores its angle shows it; anything else is turned from how it is now.
+  const angle = only && storedAngle(only);
+  const turnBy = (deg: number) => {
+    const now = store.getState().sketches.find((s) => s.id === sketch.id);
+    if (now && deg) store.commit(replaceObjects(sketch.id, turnTogether(pick(now), deg, measureText)));
+  };
   return (
     <div className="props">
       <p className="panel-line" data-testid="style-target">
@@ -99,6 +106,16 @@ export function ObjectStyle({
         onEnd={() => store.endGesture()}
         showBoxWidth
       />
+      {all.length === objects.length && canTurn(objects) && (
+        <NumberInput
+          key={`turn ${objects.map((o) => o.id).join()}`}
+          name={t(angle === undefined ? 'style.turnBy' : 'style.angle')}
+          value={angle ?? 0}
+          min={-360}
+          max={360}
+          onCommit={(v) => turnBy(v - (angle ?? 0))}
+        />
+      )}
     </div>
   );
 }

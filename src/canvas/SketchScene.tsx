@@ -9,6 +9,7 @@ import { GraphicShape } from './GraphicShape';
 import { measureText, useFontsVersion } from './measure';
 import { arrowHead, arrowLength, drawOrder, layoutText, shaftPoints, splitColor, strokeAttrs } from './render';
 import { SymbolShape } from './SymbolShape';
+import { turnAttr } from './turn';
 
 type Drawing = Extract<SketchObject, { kind: 'drawing' }>;
 type Point = { x: number; y: number };
@@ -19,10 +20,6 @@ function fillAttrs(fill: { color: string } | undefined) {
   if (!fill) return { fill: 'none' };
   const { color, opacity } = splitColor(fill.color);
   return { fill: color, fillOpacity: opacity === 1 ? undefined : opacity };
-}
-
-function rotate(r: number, cx: number, cy: number) {
-  return r ? `rotate(${r} ${cx} ${cy})` : undefined;
 }
 
 /** A line or polyline with optional arrowheads (master prompt §6.1 "Arrows"). */
@@ -92,7 +89,7 @@ function Text({ o }: { o: Extract<Drawing, { shape: 'text' }> }) {
   const layout = layoutText(o.text, o.font, o.box?.w, measureText);
   const { color, opacity } = splitColor(o.color);
   return (
-    <g data-object-id={o.id} data-shape="text" transform={rotate(o.rotation, o.x, o.y)}>
+    <g data-object-id={o.id} data-shape="text" transform={turnAttr(o.rotation, o.x, o.y)}>
       {o.box && (o.box.fill || o.box.stroke) && (
         <rect
           x={o.x}
@@ -161,7 +158,7 @@ export function DrawingShape({ o }: { o: Drawing }) {
           width={o.w}
           height={o.h}
           rx={o.cornerMm}
-          transform={rotate(o.rotation, o.x + o.w / 2, o.y + o.h / 2)}
+          transform={turnAttr(o.rotation, o.x + o.w / 2, o.y + o.h / 2)}
           {...fillAttrs(o.fill)}
           {...(o.stroke ? strokeAttrs(o.stroke) : { stroke: 'none' })}
         />
@@ -175,7 +172,7 @@ export function DrawingShape({ o }: { o: Drawing }) {
           cy={o.cy}
           rx={o.rx}
           ry={o.ry}
-          transform={rotate(o.rotation, o.cx, o.cy)}
+          transform={turnAttr(o.rotation, o.cx, o.cy)}
           {...fillAttrs(o.fill)}
           {...(o.stroke ? strokeAttrs(o.stroke) : { stroke: 'none' })}
         />

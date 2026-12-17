@@ -56,7 +56,7 @@ Split on 2026-12-17. **5.4a (done):** the panel, search, card, form, details of 
 - The panel, the form (identity, status, echelon, text fields, label size, smooth), Symbol details for placed graphics, the hover card and favourites. The search no longer says "comes in Phase 5".
 - **Tests:** component (only the fields of the template); e2e (find, fill in, place, edit, favourite, reload, all offline).
 
-### Extra stage after 5.4: rotating drawings (owner, 2026-12-16; decision 52)
+### Extra stage after 5.4: rotating drawings (owner, 2026-12-16; decision 52) (DONE 2026-12-17)
 - A rotate handle and an angle field in Properties for general drawing objects, one or several at once, one undo step.
 - Selection boxes, handles, hit testing, marquee and resizing follow the turned shape. Rectangles, ellipses and text
   already store `rotation`; lines, freehand and polygons turn their points. No migration.

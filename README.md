@@ -16,7 +16,7 @@
 - **Projects:** an operational planning sheet or a blank canvas, on A0 to A6 or a custom size in mm. Projects are saved automatically in the browser.
 - **Planning sheet:** blocks with editable text, renamable labels and movable dividers.
 - **Sketches:** any number per project, in frames you can move and resize, or across the whole page. Draw on them directly on the sheet or opened full-size, and duplicate them.
-- **Drawing:** freehand, lines, arrows, polylines, rectangles, circles, ellipses, polygons, filled areas and text, with colours, line styles and transparency. Lines and arrows can be bent into an arc. Select, move, resize, duplicate and delete one or many objects.
+- **Drawing:** freehand, lines, arrows, polylines, rectangles, circles, ellipses, polygons, filled areas and text, with colours, line styles and transparency. Lines and arrows can be bent into an arc. Select, move, rotate, resize, duplicate and delete one or many objects.
 - **APP-6(E) symbols:** place land units, equipment, installations, individuals, activities and single control points by clicking or dragging. Move, resize and duplicate them; rotate only the few that the standard lets rotate.
 - **Symbol builder:** set identity, status, echelon or mobility, headquarters, modifiers and text fields, with a live preview. Only what the standard allows for that symbol is offered. Placed symbols are edited in the same way, also several at once. Rest the pointer on a symbol to read its details.
 - **Symbol library:** browse the standard's own categories, or search by name, code or military abbreviation ("APC", "CIMIC", "MSR"). A card shows each symbol's official name, code, category and possible modifiers, and whether its drawing has been checked.

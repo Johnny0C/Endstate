@@ -742,6 +742,26 @@
   fill-opacity: 0.4;
   stroke-dasharray: 4 3;
 }
+.sketch-sel__stem {
+  stroke: var(--mark-selection);
+  stroke-width: 1px;
+  pointer-events: none;
+}
+.sketch-sel__turn {
+  fill: var(--paper-bg);
+  stroke: var(--mark-selection);
+  stroke-width: 1.5px;
+  cursor: grab;
+}
+/* The angle beside the pointer, readable on any background. */
+.sketch-sel__angle {
+  fill: var(--mark-selection);
+  stroke: var(--paper-bg);
+  paint-order: stroke;
+  font-family: var(--font-ui, sans-serif);
+  font-weight: 600;
+  pointer-events: none;
+}
 .sketch-sel__handle {
   fill: var(--paper-bg);
   stroke: var(--mark-selection);

@@ -5,11 +5,12 @@
 import type { SketchObject } from '../model/schema';
 import { round2 } from './geometry';
 import { layoutText, TEXT_PADDING_MM, type TextMeasure } from './render';
+import { turnPoint } from './turn';
 
 type Drawing = Extract<SketchObject, { kind: 'drawing' }>;
 export type TextObject = Extract<Drawing, { shape: 'text' }>;
 export type TextBox = NonNullable<TextObject['box']>;
-type TextPart = Pick<TextObject, 'x' | 'y' | 'text' | 'font' | 'box'>;
+type TextPart = Pick<TextObject, 'x' | 'y' | 'text' | 'font' | 'box'> & { rotation?: number };
 
 /** The box width `text` needs to stay unwrapped: rounded up, so rounding never causes a wrap. */
 export function snugWidth(text: string, font: TextObject['font'], measure: TextMeasure): number {
@@ -41,8 +42,9 @@ export function withBox<O extends TextPart>(
   }
   const shift = (o.box ? TEXT_PADDING_MM : 0) - (next.box ? TEXT_PADDING_MM : 0);
   if (shift) {
-    next.x = round2(o.x + shift);
-    next.y = round2(o.y + shift);
+    const d = turnPoint({ x: shift, y: shift }, { x: 0, y: 0 }, o.rotation ?? 0);
+    next.x = round2(o.x + d.x);
+    next.y = round2(o.y + d.y);
   }
   return next;
 }
