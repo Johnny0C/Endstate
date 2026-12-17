@@ -242,7 +242,7 @@ Read this file first in every session.
     - A drawing has `touch` (its lines and text boxes), so the card finds a line without the DOM.
     - Look at the smooth ones with `node tools/app6_compare/graphics.mjs --smooth [codes]`; with codes the pictures are larger.
     - Ctrl+Z did nothing while a checkbox had the focus; fixed for all checkboxes.
-    - Air corridors cannot get or lose points after placing, though the rules document says they can. Ask the owner, or decide in 5.6.
+    - Air corridors cannot get or lose points after placing. The owner leaves that as it is for now (2026-12-17).
   - **Footer DONE (2026-12-16, owner's request):** version, "Made in NL", Dutch and Ukrainian flag (`src/shell/Footer.tsx`).
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.

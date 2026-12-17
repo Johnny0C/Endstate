@@ -134,8 +134,8 @@ offline use. Its network function, `SVGLookup.getData()`, is not called anywhere
 
 - A graphic is placed point by point, in the order of its draw rule. With a fixed number of points the last click
   places it; otherwise Enter or a double-click. Backspace takes back a point, Esc drops the graphic in progress.
-- Points can be added and deleted only where the shape between them is free: lines, areas, attack arrows, corridors.
-  The number never goes below the draw rule's minimum. The point that sets an arrow's or corridor's width stays.
+- Points can be added and deleted only where the shape between them is free: lines, areas, attack arrows. Not for air corridors (owner, 2026-12-17: left as it is for now).
+  The number never goes below the draw rule's minimum. The point that sets an arrow's width stays.
 - "Reverse direction" is offered for plain lines (rules `line` and `span`), where it moves the marks to the other side.
 - Resizing moves the points. Texts and marks keep their size (`labelMm`).
 - A graphic is picked by its lines and texts, not by the inside of an area.
