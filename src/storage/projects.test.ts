@@ -7,7 +7,14 @@ import { savesSettled, saveOnChange, type SaveStatus } from '../project/saveOnCh
 import { createProjectStore } from '../project/store';
 import { richProject } from '../test/fixtures';
 import { SketchDb } from './db';
-import { deleteProject, listProjects, loadProject, saveProject } from './projects';
+import {
+  deleteProject,
+  duplicateProject,
+  listProjects,
+  loadProject,
+  renameProject,
+  saveProject,
+} from './projects';
 
 let db: SketchDb;
 beforeEach(() => {
@@ -219,13 +226,62 @@ describe('saving after each change (Phase 2)', () => {
       },
       (s) => statuses.push(s),
       0,
+      () => new Date('2026-12-19T13:32:00Z'),
     );
     store.commit((d) => void (d.title = 'A'));
     await saver.flush();
     expect(statuses.at(-1)).toEqual({ state: 'error', error: 'QuotaExceededError' });
     fail = false;
     await saver.flush();
-    expect(statuses.at(-1)).toEqual({ state: 'saved' });
+    expect(statuses.at(-1)).toEqual({ state: 'saved', at: '2026-12-19T13:32:00.000Z' });
     saver.dispose();
+  });
+});
+
+describe('duplicate and rename (stage 7.3)', () => {
+  it('duplicate stores a valid copy with new ids next to the unchanged original', async () => {
+    const p = richProject();
+    await saveProject(db, p);
+    const now = new Date('2026-12-19T13:32:00Z');
+    const r = await duplicateProject(db, p.id, () => uuidv7(), now);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const copy = r.project;
+    expect(copy.id).not.toBe(p.id);
+    expect(copy.title).toBe('Oefening Noord copy');
+    expect(copy.createdAt).toBe('2026-12-19T14:32:00+01:00');
+    expect(copy.modifiedAt).toBe(copy.createdAt);
+    const oldIds = new Set(p.sketches.map((s) => s.id));
+    expect(copy.sketches.every((s) => !oldIds.has(s.id))).toBe(true);
+    // Frames and the rest point at the copy's own sketches.
+    const newIds = new Set(copy.sketches.map((s) => s.id));
+    expect(copy.sheet.frames.every((f) => newIds.has(f.sketchId))).toBe(true);
+    expect(JSON.stringify(copy).includes(p.sketches[0]!.id)).toBe(false);
+    // Same content, apart from ids, title and times.
+    expect(copy.sketches.map((s) => s.objects)).toEqual(p.sketches.map((s) => s.objects));
+    expect(await loadProject(db, copy.id)).toEqual({ ok: true, project: copy });
+    expect(await loadProject(db, p.id)).toEqual({ ok: true, project: p });
+    expect((await listProjects(db)).map((s) => s.id).sort()).toEqual([p.id, copy.id].sort());
+  });
+
+  it('duplicate refuses a project that does not pass the checks, and stores nothing', async () => {
+    const p = richProject();
+    await saveProject(db, p);
+    await db.projects.update(p.id, { paper: 'A4' });
+    const r = await duplicateProject(db, p.id, () => uuidv7());
+    expect(r.ok).toBe(false);
+    expect(await db.projects.count()).toBe(1);
+    expect((await duplicateProject(db, 'missing', () => uuidv7())).ok).toBe(false);
+  });
+
+  it('rename stores the new title as a change, and nothing else', async () => {
+    const p = richProject();
+    await saveProject(db, p);
+    const r = await renameProject(db, p.id, 'Brug Zuid', new Date('2026-12-19T13:32:00Z'));
+    expect(r.ok).toBe(true);
+    expect(await loadProject(db, p.id)).toEqual({
+      ok: true,
+      project: { ...p, title: 'Brug Zuid', modifiedAt: '2026-12-19T14:32:00+01:00' },
+    });
   });
 });

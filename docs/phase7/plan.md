@@ -53,7 +53,7 @@ Already there: autosave to the browser 300 ms after each change and on page hide
 - `src/storage/crypto.ts`: encrypt and decrypt with Web Crypto; the export and import dialogs ask for the password (twice on export, 8 characters at least).
 - **Tests:** unit (round trip, wrong password, changed byte, unknown method refused); e2e (export with a password, import asks for it, a wrong one is refused).
 
-### 7.3 Managing projects
+### 7.3 Managing projects (DONE 2026-12-19)
 - Start screen: Duplicate, Rename, Export per row; "last exported" and the backup note. Save now and Ctrl+S; the status with the time of the last save. Persistent storage request and its state in About.
 - **Tests:** unit (duplicate gives new ids and a valid project); e2e (duplicate, rename, Ctrl+S, the note after 7 days with a set clock).
 

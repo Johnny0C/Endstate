@@ -275,6 +275,7 @@ a.btn {
 }
 .badge {
   font-size: var(--font-size-xs);
+  white-space: nowrap;
   border-radius: var(--radius-sm);
   padding: 1px var(--space-1);
   margin-left: var(--space-2);
@@ -282,6 +283,10 @@ a.btn {
 .badge--danger {
   color: var(--color-danger);
   border: 1px solid var(--color-danger);
+}
+.badge--warning {
+  color: var(--color-warning);
+  border: 1px solid var(--color-warning);
 }
 
 /* Brand block: the logo and tagline, in About */
@@ -322,7 +327,7 @@ a.btn {
 
 /* Start screen */
 .start {
-  max-width: 960px;
+  max-width: 1200px; /* room for five actions per row (stage 7.3) */
 }
 .start__header {
   display: flex;
@@ -406,11 +411,15 @@ a.btn {
 }
 .project-list__time {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   color: var(--color-text-muted);
 }
 .project-list__actions {
   text-align: right;
   white-space: nowrap;
+}
+.start__backup {
+  color: var(--color-warning);
 }
 .project-list__actions .btn + .btn {
   margin-left: var(--space-2);

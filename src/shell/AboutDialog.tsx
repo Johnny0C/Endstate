@@ -4,6 +4,7 @@ import { loadCodeList } from '../symbols/codelist';
 import { drawingCounts, isGraphic, type DrawingCounts } from '../symbols/validate';
 import { BrandBlock, BrandLine } from './BrandBlock';
 import { COMPONENT_LICENCES, FONT_LICENCES, type Licence } from './licences';
+import { persistence, type Persistence } from '../storage/persist';
 
 interface Props {
   open: boolean;
@@ -148,9 +149,23 @@ function About() {
       <p>{t('about.print.body')}</p>
       <h3>{t('about.storage.heading')}</h3>
       <p>{t('about.storage.body')}</p>
+      <KeptNote />
       <BrandLine />
     </div>
   );
+}
+
+/** Whether the browser has promised to keep this site's data (stage 7.3, plan 7 choice 9). */
+function KeptNote() {
+  const [kept, setKept] = useState<Persistence | undefined>();
+  useEffect(() => {
+    let live = true;
+    void persistence().then((p) => live && setKept(p));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return kept ? <p data-testid="about-persistence">{t(`storage.persist.${kept}`)}</p> : null;
 }
 
 function Licences() {

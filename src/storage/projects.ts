@@ -5,7 +5,10 @@ import { t } from '../i18n/t';
 import { parseProject, type LoadFailure, type LoadResult } from '../model/load';
 import { PaperSchema, type Project } from '../model/schema';
 import type { Paper } from '../model/paper';
+import { isoInAmsterdam } from '../model/time';
 import type { SketchDb, StoredProject, StoredSketch } from './db';
+import { forgetExport } from './exportDates';
+import { copyOfProject } from './projectFile';
 
 /** Splits a project into its records: the project without objects, and one record per sketch. */
 export function toRecords(project: Project): { record: StoredProject; sketches: StoredSketch[] } {
@@ -57,11 +60,51 @@ export async function loadProject(db: SketchDb, id: string): Promise<StoredLoadR
   return parseProject({ ...record, sketches });
 }
 
+/** Deletes the project, its sketches and its export date (stage 7.3), in one transaction. */
 export async function deleteProject(db: SketchDb, id: string): Promise<void> {
-  await db.transaction('rw', db.projects, db.sketches, async () => {
+  await db.transaction('rw', db.projects, db.sketches, db.meta, async () => {
     await db.projects.delete(id);
     await db.sketches.where('projectId').equals(id).delete();
+    await forgetExport(db, id);
   });
+}
+
+export type ChangeResult = { ok: true; project: Project } | { ok: false; issues: string[] };
+
+const failed = (r: Exclude<StoredLoadResult, { ok: true }>): ChangeResult => ({
+  ok: false,
+  issues: r.reason === 'notFound' ? [t('project.notFound')] : r.issues,
+});
+
+/**
+ * Stores a duplicate of a stored project (plan 7, choice 5) and returns it. Only a project that
+ * passes every check is copied, so a duplicate never starts out damaged.
+ */
+export async function duplicateProject(
+  db: SketchDb,
+  id: string,
+  newId: () => string,
+  now: Date = new Date(),
+): Promise<ChangeResult> {
+  const loaded = await loadProject(db, id);
+  if (!loaded.ok) return failed(loaded);
+  const copy = copyOfProject(loaded.project, newId, now);
+  await saveProject(db, copy);
+  return { ok: true, project: copy };
+}
+
+/** Renames a stored project from the start screen. It counts as a change (modifiedAt), as in the workspace. */
+export async function renameProject(
+  db: SketchDb,
+  id: string,
+  title: string,
+  now: Date = new Date(),
+): Promise<ChangeResult> {
+  const loaded = await loadProject(db, id);
+  if (!loaded.ok) return failed(loaded);
+  const project = { ...loaded.project, title, modifiedAt: isoInAmsterdam(now) };
+  await saveProject(db, project);
+  return { ok: true, project };
 }
 
 export interface ProjectSummary {

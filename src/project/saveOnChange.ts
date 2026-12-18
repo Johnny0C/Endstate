@@ -4,10 +4,14 @@
 import type { Project } from '../model/schema';
 import type { ProjectStore } from './store';
 
-export type SaveStatus = { state: 'saved' } | { state: 'pending' } | { state: 'error'; error: string };
+/** `at`: when the project was last stored (ISO time), shown next to "Saved" (stage 7.3). */
+export type SaveStatus =
+  | { state: 'saved'; at: string }
+  | { state: 'pending' }
+  | { state: 'error'; error: string };
 
 export interface SaveOnChange {
-  /** Saves now if a change is waiting, and resolves when everything is written. */
+  /** Saves now if a change is waiting (Save now, Ctrl+S, leaving), and resolves when everything is written. */
   flush(): Promise<void>;
   dispose(): void;
 }
@@ -27,6 +31,7 @@ export function saveOnChange(
   save: (project: Project) => Promise<void>,
   onStatus: (status: SaveStatus) => void = () => {},
   delayMs = 300,
+  now: () => Date = () => new Date(),
 ): SaveOnChange {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let dirty = false;
@@ -40,7 +45,7 @@ export function saveOnChange(
     const saving = last.then(async () => {
       try {
         await save(store.getState());
-        onStatus(dirty ? { state: 'pending' } : { state: 'saved' });
+        onStatus(dirty ? { state: 'pending' } : { state: 'saved', at: now().toISOString() });
       } catch (e) {
         dirty = true; // keep it waiting: the next change or flush tries again
         onStatus({ state: 'error', error: e instanceof Error ? e.message : String(e) });

@@ -235,6 +235,8 @@ async function suite(kind, port) {
       graphics[0] === 302 && graphics[0] === graphics[1] + graphics[2] + graphics[3],
       JSON.stringify(graphics),
     );
+    const kept = (await page.getByTestId('about-persistence').textContent({ timeout: 5000 }).catch(() => '')) ?? '';
+    check('About says whether the browser promised to keep the data (stage 7.3)', /promised to keep your data|cannot promise/.test(kept), kept);
     if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(repo, 'out/about.png') });
     await page.getByRole('button', { name: 'Licences' }).click();
     const licences = await page.evaluate(() =>
@@ -374,7 +376,7 @@ async function suite(kind, port) {
     // Panels collapse, and the choice is remembered (view state, not in the project).
     await page.getByRole('button', { name: 'Hide the Project panel' }).click();
     await page.waitForFunction(
-      () => document.querySelector('[data-testid="save-status"]')?.textContent === 'Saved in this browser',
+      () => document.querySelector('[data-testid="save-status"]')?.textContent?.startsWith('Saved in this browser'),
       null,
       { timeout: 5000 },
     );
@@ -1024,7 +1026,7 @@ async function suite(kind, port) {
       `${nUndo}, ${nRedo}`,
     );
     await page.waitForFunction(
-      () => document.querySelector('[data-testid="save-status"]')?.textContent === 'Saved in this browser',
+      () => document.querySelector('[data-testid="save-status"]')?.textContent?.startsWith('Saved in this browser'),
       null,
       { timeout: 5000 },
     );
@@ -1269,7 +1271,7 @@ async function suite(kind, port) {
         `all ${all}/${n2}; marquee: ${swept.length}; cleared: ${cleared}`,
       );
       await page.waitForFunction(
-        () => document.querySelector('[data-testid="save-status"]')?.textContent === 'Saved in this browser',
+        () => document.querySelector('[data-testid="save-status"]')?.textContent?.startsWith('Saved in this browser'),
         null,
         { timeout: 5000 },
       );
@@ -1423,7 +1425,7 @@ async function suite(kind, port) {
         await page.keyboard.press('Escape');
       }
       await page.waitForFunction(
-        () => document.querySelector('[data-testid="save-status"]')?.textContent === 'Saved in this browser',
+        () => document.querySelector('[data-testid="save-status"]')?.textContent?.startsWith('Saved in this browser'),
         null,
         { timeout: 5000 },
       );
@@ -1466,7 +1468,7 @@ async function suite(kind, port) {
       const saved = () =>
         page.waitForFunction(
           () =>
-            document.querySelector('[data-testid="save-status"]')?.textContent === 'Saved in this browser',
+            document.querySelector('[data-testid="save-status"]')?.textContent?.startsWith('Saved in this browser'),
           null,
           { timeout: 5000 },
         );
@@ -3397,7 +3399,114 @@ async function suite(kind, port) {
         await other.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
         const title = await other.locator('.title-field__input').inputValue().catch(() => '');
         check(`import: a file exported under ${carried.kind} opens under ${kind}`, title === carried.title, title);
+        await backToProjects(other);
       }
+
+      // Managing projects (stage 7.3), in this fresh browser: duplicate, Ctrl+S, rename, export from
+      // the list, and the backup note with the clock set 8 days ahead.
+      const row = (id) => other.locator(`tr[data-project-id="${id}"]`);
+      const rowCount = await other.locator('tr[data-project-id]').count();
+      await row(importedId).getByTestId('row-duplicate').click();
+      await other.waitForFunction((n) => document.querySelectorAll('tr[data-project-id]').length === n, rowCount + 1, { timeout: 8000 });
+      const copyRow = other.locator('tr[data-project-id]').filter({ hasText: `${exportedTitle} copy` });
+      const copyId = await copyRow.getAttribute('data-project-id');
+      await copyRow.locator('.project-list__title a').click();
+      await other.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
+      const copyObjects = await other.locator('[data-testid="paper"] [data-object-id]').count();
+      const copyTitle = await other.locator('.title-field__input').inputValue();
+      check(
+        'duplicate: a new project "<title> copy" with new ids and the same drawings',
+        copyId && copyId !== importedId && copyTitle === `${exportedTitle} copy` && copyObjects === objectsShown,
+        `${copyTitle}, ${copyObjects} objects`,
+      );
+      // Ctrl+S while still typing in the title: the text is committed and stored at once.
+      await other.locator('.title-field__input').fill('Kopie Noord');
+      await other.evaluate(() => {
+        window.addEventListener('keydown', (e) => {
+          if (e.ctrlKey && e.key === 's') window.__browserSaveBlocked = e.defaultPrevented;
+        });
+      });
+      await other.keyboard.press('Control+s');
+      // Stored without leaving the field: only Ctrl+S commits it (a field commits when it is left).
+      const storedTitle = await other
+        .waitForFunction(
+          async (id) => {
+            const db = await new Promise((ok, fail) => {
+              const r = indexedDB.open('endstate-db');
+              r.onsuccess = () => ok(r.result);
+              r.onerror = () => fail(r.error);
+            });
+            const title = await new Promise((ok) => {
+              const r = db.transaction('projects').objectStore('projects').get(id);
+              r.onsuccess = () => ok(r.result?.title);
+            });
+            db.close();
+            return title === 'Kopie Noord';
+          },
+          copyId,
+          { timeout: 5000, polling: 100 },
+        )
+        .then(() => true, () => false);
+      const savedText = await other.getByTestId('save-status').textContent();
+      const browserSaveBlocked = await other.evaluate(() => window.__browserSaveBlocked === true);
+      await other.reload();
+      await other.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
+      const afterReload = await other.locator('.title-field__input').inputValue();
+      check(
+        'Ctrl+S stores the title being typed; the status shows the time of the save',
+        storedTitle &&
+          browserSaveBlocked &&
+          /^Saved in this browser \d{4}$/.test(savedText) &&
+          afterReload === 'Kopie Noord',
+        `${savedText} / ${afterReload}`,
+      );
+      await other.getByTestId('save-now').click();
+      check('Save now leaves the status at saved', (await other.getByTestId('save-status').textContent()).startsWith('Saved in this browser'));
+      await backToProjects(other);
+      await row(copyId).getByTestId('row-rename').click();
+      await other.getByTestId('rename-input').fill('Kopie Zuid');
+      await other.getByTestId('rename-submit').click();
+      const renamed = await row(copyId)
+        .locator('.project-list__title')
+        .filter({ hasText: 'Kopie Zuid' })
+        .waitFor({ timeout: 5000 })
+        .then(() => true, () => false);
+      check('rename from the project list', renamed && !(await other.locator('dialog[open]').count()));
+      // Export from the list; the row then shows when.
+      const neverBefore = (await row(importedId).getByTestId('last-exported').textContent()).trim();
+      await row(importedId).getByTestId('row-export').click();
+      const [rowDownload] = await Promise.all([
+        other.waitForEvent('download', { timeout: 8000 }),
+        other.getByTestId('export-submit').click(),
+      ]);
+      await other.waitForFunction(
+        (id) => !/Never/.test(document.querySelector(`tr[data-project-id="${id}"] [data-testid="last-exported"]`)?.textContent ?? 'Never'),
+        importedId,
+        { timeout: 5000 },
+      ).catch(() => {});
+      const exportedAt = (await row(importedId).getByTestId('last-exported').textContent()).trim();
+      check(
+        'export from the project list downloads the file and shows when it was exported',
+        neverBefore === 'Never' &&
+          rowDownload.suggestedFilename().startsWith(exportedTitle) &&
+          /^\d{2}-\d{2}-\d{4} \d{4}$/.test(exportedAt),
+        `${neverBefore} -> ${exportedAt}`,
+      );
+      const dueNow = await other.getByTestId('backup-due').count();
+      await other.clock.setFixedTime(new Date(Date.now() + 8 * 24 * 60 * 60 * 1000));
+      await other.reload();
+      await other.waitForSelector('[data-testid="project-list"]', { timeout: 8000 });
+      const dueLater = {
+        copy: await row(copyId).getByTestId('backup-due').count(),
+        exported: await row(importedId).getByTestId('backup-due').count(),
+        note: await other.getByTestId('backup-note').count(),
+      };
+      check(
+        'backup note: none today; 8 days later on a project never exported, not on one unchanged since its export',
+        dueNow === 0 && dueLater.copy === 1 && dueLater.exported === 0 && dueLater.note === 1,
+        JSON.stringify({ dueNow, ...dueLater }),
+      );
+      if (process.env.E2E_SHOTS) await other.screenshot({ path: path.join(repo, `out/${kind}-project-list.png`) });
     } finally {
       await fresh.close();
     }

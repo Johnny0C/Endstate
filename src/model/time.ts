@@ -40,6 +40,16 @@ export function formatDateTime(iso: string, zone = 'Europe/Amsterdam'): string {
   return `${get('day')}-${get('month')}-${get('year')} ${get('hour')}${get('minute')}`;
 }
 
+/**
+ * A moment as "1432" when it is on the same Dutch day as `now`, otherwise "18-12-2026 1432"
+ * (the save status, stage 7.3). Returns "" for text that is not a time.
+ */
+export function formatSince(iso: string, now: Date, zone = 'Europe/Amsterdam'): string {
+  const full = formatDateTime(iso, zone);
+  const [date, time] = full.split(' ');
+  return date && date === formatDateTime(now.toISOString(), zone).split(' ')[0] ? (time ?? '') : full;
+}
+
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 /**

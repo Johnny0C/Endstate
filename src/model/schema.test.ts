@@ -6,7 +6,7 @@ import { uuidv7, UUID_PATTERN } from './ids';
 import { MAX_LAYERS_PER_SKETCH, countLayers } from './integrity';
 import { parseProject } from './load';
 import { ProjectSchema, ProjectTemplateSchema, type Layer, type Project } from './schema';
-import { formatDateTime, formatDtg, isoInAmsterdam } from './time';
+import { formatDateTime, formatDtg, formatSince, isoInAmsterdam } from './time';
 
 const refused = (p: unknown) => {
   const r = parseProject(p);
@@ -39,6 +39,13 @@ describe('time (decision 6)', () => {
     expect(formatDateTime('2026-12-14T17:00:00+01:00')).toBe('14-12-2026 1700');
     expect(formatDateTime('2026-12-14T16:05:00Z')).toBe('14-12-2026 1705');
     expect(formatDateTime('not a time')).toBe('');
+  });
+  it('shows only the time on the same Dutch day, else the date too (save status)', () => {
+    const now = new Date('2026-12-19T22:30:00Z'); // 2330 in the Netherlands
+    expect(formatSince('2026-12-19T13:32:00Z', now)).toBe('1432');
+    expect(formatSince('2026-12-18T22:59:00Z', now)).toBe('18-12-2026 2359');
+    expect(formatSince('2026-12-19T23:10:00Z', now)).toBe('20-12-2026 0010');
+    expect(formatSince('nonsense', now)).toBe('');
   });
   it('shows a date-time group in Dutch time, with zone A in winter and B in summer', () => {
     expect(formatDtg('2026-12-16T17:05:30+01:00')).toBe('161705ADEC2026');

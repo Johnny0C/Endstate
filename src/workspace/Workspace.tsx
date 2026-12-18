@@ -19,8 +19,9 @@ import { DEFAULT_GRAPHIC, INITIAL_GRAPHICS_VIEW } from '../graphics/defaults';
 import { GraphicPicker } from '../graphics/GraphicPicker';
 import { uuidv7 } from '../model/ids';
 import { describePaper, pageSizeMm } from '../model/paper';
+import { formatSince, isoInAmsterdam } from '../model/time';
 import type { Project, Sketch } from '../model/schema';
-import { saveOnChange, type SaveStatus } from '../project/saveOnChange';
+import { saveOnChange, type SaveOnChange, type SaveStatus } from '../project/saveOnChange';
 import { createProjectStore, useProject, type ProjectStore } from '../project/store';
 import { pointCountFits, pointRole, pointRule } from '../symbols/graphics';
 import { graphicContext } from '../symbols/search';
@@ -33,6 +34,7 @@ import { duplicateSketch, setTitle } from '../sheet/ops';
 import { SheetView, type Selection } from '../sheet/SheetView';
 import { getDb } from '../storage/db';
 import { downloadBytes } from '../storage/download';
+import { recordExport } from '../storage/exportDates';
 import { fileNameFor, writeEncryptedProjectFile, writeProjectFile } from '../storage/projectFile';
 import { saveProject } from '../storage/projects';
 import {
@@ -52,7 +54,15 @@ import { parseZoom, PX_PER_MM, ZOOM_PRESETS, zoomFactor, type Zoom } from './zoo
 export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: string | undefined }) {
   const [store] = useState(() => createProjectStore(initial));
   const project = useProject(store);
-  const [status, setStatus] = useState<SaveStatus>({ state: 'saved' });
+  // Opened from storage, so it is stored as of its last change.
+  const [status, setStatus] = useState<SaveStatus>({ state: 'saved', at: initial.modifiedAt });
+  const saver = useRef<SaveOnChange | null>(null);
+  /** Save now and Ctrl+S (stage 7.3): text being typed is committed first, then everything is written. */
+  const saveNow = () => {
+    finishSketchTyping();
+    finishTyping();
+    void saver.current?.flush();
+  };
   const [exporting, setExporting] = useState(false);
   // Text still being typed is committed before the dialog takes the focus.
   const startExport = () => {
@@ -69,6 +79,8 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
         : await writeEncryptedProjectFile(p, __APP_VERSION__, password);
     downloadBytes(bytes, fileNameFor(p.title));
     setExporting(false);
+    // For the backup note on the start screen; a failure here does not undo the download.
+    await recordExport(getDb(), p.id, isoInAmsterdam(new Date())).catch(() => {});
   };
   const [selectionRaw, setSelection] = useState<Selection>(null);
   const [zoom, setZoom] = useState<Zoom>('fit');
@@ -141,15 +153,18 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
   const { ref: viewRef, el: viewEl, size: viewSize } = useViewSize();
 
   useEffect(() => {
-    const saver = saveOnChange(store, (p) => saveProject(getDb(), p), setStatus);
-    const onHide = () => void saver.flush();
+    const s = saveOnChange(store, (p) => saveProject(getDb(), p), setStatus);
+    saver.current = s;
+    const onHide = () => void s.flush();
     window.addEventListener('pagehide', onHide);
     return () => {
       window.removeEventListener('pagehide', onHide);
-      saver.dispose();
+      saver.current = null;
+      s.dispose();
     };
   }, [store]);
   useUndoShortcuts(store);
+  useSaveShortcut(saveNow);
   const pickTool = (next: ToolId) => {
     setMissed(false);
     setTool(next);
@@ -309,11 +324,20 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
           ? viewSketch && t('sketch.size', { w: mm1(viewSketch.widthMm), h: mm1(viewSketch.heightMm) })
           : describePaper(project.paper, (o) => t(`orientation.${o}`))}
         <span className={`save-status save-status--${status.state}`} role="status" data-testid="save-status">
-          {status.state === 'saved' && t('project.saved')}
+          {status.state === 'saved' && t('project.saved', { time: formatSince(status.at, new Date()) })}
           {status.state === 'pending' && t('project.saving')}
           {status.state === 'error' && t('project.saveError', { error: status.error })}
         </span>
       </span>
+      <button
+        type="button"
+        className="btn btn--ghost"
+        data-testid="save-now"
+        title={t('project.saveNow.hint')}
+        onClick={saveNow}
+      >
+        {t('project.saveNow')}
+      </button>
       <span className="ws-toolbar__spacer" />
       <button type="button" className="btn" onClick={() => store.undo()} disabled={!store.canUndo()}>
         {t('edit.undo')}
@@ -499,6 +523,28 @@ const mm1 = (n: number) => (Math.round(n * 10) / 10).toString();
 function finishPanelTyping() {
   const el = document.activeElement;
   if (el instanceof HTMLElement && el.matches('.panel input, .panel textarea')) el.blur();
+}
+
+/** Leaves any text field being typed in (panels, the title, sheet texts), so its text is stored. */
+function finishTyping() {
+  const el = document.activeElement;
+  if (el instanceof HTMLElement && el.matches('input, textarea')) el.blur();
+}
+
+/**
+ * Ctrl+S saves now, also while typing (the text is committed first). The browser's own "save page"
+ * never opens here: in this app it would store the program, not the project.
+ */
+function useSaveShortcut(save: () => void) {
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 's') return;
+      e.preventDefault();
+      save();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 }
 
 function stillExists(p: Project, s: Selection): boolean {

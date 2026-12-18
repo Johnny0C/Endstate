@@ -189,7 +189,7 @@ function isManifest(m: unknown): m is Manifest {
 }
 
 /**
- * A copy to store next to the others (an import, and later a duplicate): a new project id and new
+ * A copy to store next to the others (an import, or a duplicate): a new project id and new
  * sketch ids, because sketches are stored under their own id. Every value that named an old sketch
  * id is changed, wherever it is (frames, the page sketch, tasks, timeline entries), so a field added
  * later cannot be missed. Ids of layers, objects, phases and tasks only need to be unique inside one
@@ -207,6 +207,15 @@ export function withNewIds(project: Project, newId: () => string, now: Date = ne
   };
   const copy = swap(project) as Project;
   return { ...copy, id: newId(), modifiedAt: isoInAmsterdam(now) };
+}
+
+/**
+ * A duplicate (plan 7, choice 5): new ids as for an import, " copy" after the title, and created
+ * now, because it is a new project. Everything else, content included, is the same.
+ */
+export function copyOfProject(project: Project, newId: () => string, now: Date = new Date()): Project {
+  const copy = withNewIds(project, newId, now);
+  return { ...copy, title: t('home.copyTitle', { title: project.title }), createdAt: copy.modifiedAt };
 }
 
 /** "Brug Noord 18-12-2026.endstate": the title (characters that file names do not allow left out) and the Dutch date. */

@@ -346,7 +346,7 @@ The database is `endstate-db`. Until 2026-12-16 it was `nato-sketch-tool`; the a
 | `templates` | id | ProjectTemplate | |
 | `journal` | auto | recent Immer patches since the last full save, with `projectId` and time | crash recovery (master prompt §11.3) |
 | `favorites` | id | saved symbols (name, order, SIDC fields, texts, rotation, size); Dexie version 2 | they are for all projects (decision 30) |
-| `meta` | key | app settings, last opened project, persistent-storage status | |
+| `meta` | key | app settings: `copiedFromOldDatabase` (decision 39), and `lastExport:<projectId>` with the ISO time of that project's last export (stage 7.3; deleted with the project, never in a project file). Persistent storage is asked of the browser each time, not stored. | |
 
 - Autosave writes the changed records after a short quiet period and on page hide. After a successful save the journal for that project is cleared.
 - On start, a non-empty journal means the last session ended unexpectedly; the app offers to restore.
