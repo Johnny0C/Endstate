@@ -469,6 +469,17 @@ Nothing at the moment. (25:212902 stays "Q": owner decided 2026-12-17; the stand
 - Keep the owner informed in plain language. Say what is done, what is not, and what you need.
 - **Version (owner, 2026-12-16):** closing a phase updates the app version, as part of that phase's last stage: Phase N gives `0.N.0`, in `package.json` and `package-lock.json` (`npm version 0.N.0 --no-git-tag-version`). Now 0.5.0.
 
+- **Requirements as sketches (owner, 2026-12-18):** when the owner says they will rethink or collect requirements, wait for their own sketch or summary; do not send multiple-choice question dialogs meanwhile. Then turn it into a plan, list open points as plain-text questions with a proposed answer each, and get approval before building.
+
+### Working on another computer (2026-12-18)
+
+The repository carries the code and this file. These git-ignored files do not travel with `git clone`; copy them from the old computer into the same paths (bundle: `Endstate-local-files.zip`, made 2026-12-18):
+- `reference/APP-06_EdE_V1.pdf` (never commit it).
+- `tools/app6_oracle/out/` (`oracle.json`; never re-read the PDF instead), `tools/aap15/out/` (`aap15.json`), `tools/app6_compare/out/` (the standard's pictures for `npm run compare`).
+- `docs/Endstate brief for Claude Code v2.md`, `docs/Endstate-brand-package-v2.zip`, `docs/NATO abriviations.pdf` (AAP-15), `docs/preview.png`.
+
+Then: `npm ci` (Node 26 was used); e2e and the compare tool drive the installed Microsoft Edge (`channel: 'msedge'`); for the Python tools `python -m venv tools/app6_oracle/.venv` and `tools/app6_oracle/.venv/Scripts/python -m pip install -r tools/app6_oracle/requirements.txt`. Check with `npm test` and `npm run e2e`. Claude's local memory and the projects stored in the old browser do not move; everything Claude needs is in this file.
+
 ### Token economy (owner rule, 2026-12-14)
 
 - **Never read the APP-6 PDF into context** (not whole, and not as page images or text dumps). Its tables were extracted once by `tools/app6_oracle/extract.py` into `tools/app6_oracle/out/oracle.json`; use that file, query it with small scripts, and print only what is needed. If the file is missing, re-run the extractor; do not open the PDF. For a single fact not in the oracle, extract just that page's text with a script and print only the relevant lines.
