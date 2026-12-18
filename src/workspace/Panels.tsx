@@ -33,6 +33,9 @@ import { PhaseDetails, SketchPhases } from '../planning/PhaseDetails';
 import { PhasesPanel } from '../planning/PhasesPanel';
 import { TaskDetails } from '../planning/TaskDetails';
 import { TasksPanel } from '../planning/TasksPanel';
+import { linePositions } from '../planning/lines';
+import { setPhaseLine } from '../planning/ops';
+import { gapShare, lineMm, lineShare, projectLineGeometry } from '../sheet/lineLayout';
 import { CUSTOM_MAX_MM, pageSizeMm } from '../model/paper';
 
 export type PanelSide = 'left' | 'right';
@@ -152,10 +155,6 @@ function Fold({
       {children}
     </details>
   );
-}
-
-function Later({ text }: { text: string }) {
-  return <p className="panel-note">{text}</p>;
 }
 
 // ---- Left: sketches, phases, tasks, symbol library ----
@@ -639,14 +638,36 @@ function Properties({
         {block.kind === 'tasks' && rect && (
           <TasksBlock project={project} store={store} block={block} rect={rect} />
         )}
-        {block.kind === 'timeline' && <Later text={t('panel.later', { phase: 6 })} />}
+        {block.kind === 'timeline' && <p className="panel-note">{t('props.timelineBlock')}</p>}
       </div>
     );
   }
 
   if (selection?.kind === 'phase') {
     const phase = project.phases.find((p) => p.id === selection.id);
-    return phase ? <PhaseDetails key={phase.id} project={project} store={store} phase={phase} /> : null;
+    if (!phase) return null;
+    const g = projectLineGeometry(project);
+    const at = linePositions(project.phases)[project.phases.indexOf(phase)] ?? 0;
+    return (
+      <>
+        <PhaseDetails key={phase.id} project={project} store={store} phase={phase} />
+        <div className="props" data-testid="phase-line">
+          {g ? (
+            <>
+              <NumberField
+                name={t('props.phaseLine')}
+                value={lineMm(at, g)}
+                side={false}
+                onCommit={(v) => store.commit(setPhaseLine(phase.id, lineShare(v, g), gapShare(g)))}
+              />
+              <p className="panel-note">{t('props.phaseLineNote')}</p>
+            </>
+          ) : (
+            <p className="panel-note">{t('props.phaseLineNone')}</p>
+          )}
+        </div>
+      </>
+    );
   }
 
   if (selection?.kind === 'task') {

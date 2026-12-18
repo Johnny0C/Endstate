@@ -5,9 +5,10 @@
 import { t } from '../i18n/t';
 import type { Phase, Project, Task } from '../model/schema';
 import type { Recipe } from '../project/store';
+import { clampLine, linePositions, newLineAt } from './lines';
 
 /** An undefined value removes that field. Ends and the phase colour are no longer set (decision 60). */
-export type PhasePatch = { [K in keyof Omit<Phase, 'id' | 'end' | 'color'>]?: Phase[K] | undefined };
+export type PhasePatch = { [K in keyof Omit<Phase, 'id' | 'end' | 'color' | 'lineAt'>]?: Phase[K] | undefined };
 
 export type TaskPatch = { [K in keyof Omit<Task, 'id' | 'end'>]?: Task[K] | undefined };
 
@@ -48,9 +49,37 @@ export function copyPhaseName(phases: Named, name: string): string {
   }
 }
 
+/**
+ * Stores where every line stands, as positions in list order (decision 60). Recipes that add, move or
+ * remove a phase call it, so lines whose place was only worked out stay where they are shown.
+ */
+function storeLines(phases: Phase[], positions: readonly number[]) {
+  phases.forEach((p, i) => {
+    const at = positions[i];
+    if (at !== undefined) p.lineAt = at;
+  });
+}
+
+/** A new phase goes last; its line halfway between the last line and the right edge. */
 export function addPhase(id: string, name: string): Recipe {
   return (d) => {
+    const positions = linePositions(d.phases);
     d.phases.push({ id, name });
+    storeLines(d.phases, [...positions, newLineAt(positions)]);
+  };
+}
+
+/**
+ * Moves the line of a phase to `at` (0 to 1). It stays `gap` away from the lines beside it and from
+ * the left edge: lines never pass each other.
+ */
+export function setPhaseLine(id: string, at: number, gap: number): Recipe {
+  return (d) => {
+    const i = d.phases.findIndex((p) => p.id === id);
+    if (i < 0) return;
+    const positions = linePositions(d.phases);
+    positions[i] = clampLine(positions, i, at, gap);
+    storeLines(d.phases, positions);
   };
 }
 
@@ -66,8 +95,13 @@ export function patchPhase(id: string, patch: PhasePatch): Recipe {
   };
 }
 
+/** Lines stay where they are; the phase takes its name to the column of its new place (choice 2). */
 export function movePhase(id: string, beforeId: string | undefined): Recipe {
-  return (d) => moveItem(d.phases, id, beforeId);
+  return (d) => {
+    const positions = linePositions(d.phases);
+    moveItem(d.phases, id, beforeId);
+    storeLines(d.phases, positions);
+  };
 }
 
 /** Copies the phase only, right after it: its sketches and tasks stay with the original (choice 7). */
@@ -75,19 +109,29 @@ export function duplicatePhase(id: string, copyId: string, name: string): Recipe
   return (d) => {
     const i = d.phases.findIndex((p) => p.id === id);
     const phase = d.phases[i];
-    if (phase) d.phases.splice(i + 1, 0, { ...phase, id: copyId, name });
+    if (!phase) return;
+    const positions = linePositions(d.phases);
+    const own = positions[i] ?? 0;
+    // The copy's line goes halfway between the original's and the next one (or the right edge).
+    positions.splice(i + 1, 0, own + ((positions[i + 1] ?? 1) - own) / 2);
+    d.phases.splice(i + 1, 0, { ...phase, id: copyId, name });
+    storeLines(d.phases, positions);
   };
 }
 
 /**
- * Deletes a phase and the links to it. The sketches and tasks stay. Milestones and events stored before
+ * Deletes a phase, its line and the links to it. The sketches and tasks stay. Milestones and events stored before
  * decision 60 lose their link too.
  */
 export function deletePhase(id: string): Recipe {
   return (d) => {
     const i = d.phases.findIndex((p) => p.id === id);
     if (i < 0) return;
+    // Its line goes; the others stay where they are.
+    const positions = linePositions(d.phases);
+    positions.splice(i, 1);
     d.phases.splice(i, 1);
+    storeLines(d.phases, positions);
     for (const s of d.sketches) {
       const at = s.phaseIds.indexOf(id);
       if (at >= 0) s.phaseIds.splice(at, 1);

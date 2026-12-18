@@ -300,6 +300,8 @@ export const PhaseSchema = z.strictObject({
   start: DateTime.optional(),
   end: DateTime.optional(),
   color: Color.optional(),
+  /** Where its line (the end of the phase) stands, as a share of the Tijdlijn's width (decision 60). */
+  lineAt: z.number().min(0).max(1).optional(),
 });
 export type Phase = z.infer<typeof PhaseSchema>;
 

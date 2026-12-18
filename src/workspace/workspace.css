@@ -465,6 +465,59 @@
   pointer-events: none;
 }
 
+/* Phase lines and the Tijdlijn's columns (decision 60, stage R2). Sizes come from phaseLines.ts.
+   The line is drawn in the middle of a wider strip that catches the pointer. Printed as drawn; the
+   selection and overflow marks are editor only. */
+.sheet-phasecol {
+  position: absolute;
+  overflow: clip;
+  color: var(--paper-phase);
+  cursor: pointer;
+}
+.sheet-phasecol__line {
+  display: block;
+  white-space: pre;
+}
+.sheet-phasecol__name {
+  font-weight: 700;
+}
+.sheet-phasecol--selected {
+  outline: 2px solid var(--mark-selection);
+  outline-offset: 0;
+}
+.sheet-phasecol--overflow {
+  outline: 1px dashed var(--mark-warning);
+  outline-offset: -1px;
+}
+.sheet-phaseline {
+  position: absolute;
+  z-index: 1;
+  width: 8px;
+  margin-left: -4px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.sheet-phaseline::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  border-left: max(1px, calc(var(--mm) * 0.35)) dotted var(--paper-phase);
+  transform: translateX(-50%);
+}
+.sheet-phaseline:hover,
+.sheet-phaseline:focus-visible {
+  background: var(--mark-handle);
+  outline: none;
+}
+.sheet-phaseline--selected,
+.sheet-phaseline--selected:focus-visible {
+  background: var(--mark-handle);
+  outline: 2px solid var(--mark-selection);
+  outline-offset: -1px;
+}
+
 /* The area itself takes no pointer: what lies under it (its block, or the page sketch) does.
    "clip", not "hidden": typing near a clipped edge must never scroll the sheet's content. */
 .sheet-area {
@@ -637,7 +690,9 @@
 .sheet--drawing .sheet-block,
 .sheet--editing-page .sheet-block,
 .sheet--drawing .sheet-divider,
-.sheet--editing .sheet-divider {
+.sheet--editing .sheet-divider,
+.sheet--drawing .sheet-phases *,
+.sheet--editing .sheet-phases * {
   pointer-events: none;
 }
 /* The page sketch being edited: the blocks fade and no longer cover it. */

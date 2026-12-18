@@ -20,10 +20,20 @@ The planning sheet: where its blocks go, how they are edited, how they are drawn
   sketch duplicate: new ids for its layers, folders and objects, always as a new frame). Deleting a sketch removes its frame or
   page-sketch slot and unlinks tasks and timeline entries; a blank canvas's page sketch cannot be
   deleted. Resizing a frame resizes its sketch's page (1:1, decision 18).
+- `lineLayout.ts`: the phase lines on the sheet, pure (decision 60, R2): from the top of the Tijdlijn
+  (after its label strip) down to the bottom of the sketch area below it, which is the top of
+  Opgedragen deeltaken; the columns between the lines; fitting "name  start" into a column (one
+  line, then the start on a second line or the name wrapped once, 10, 8.5 and 7 pt, then cut off
+  and marked). Lines keep 2 mm from each other and from the left edge.
+- `PhaseLines.tsx`: draws them in one dark blue (`--paper-phase`), over the frames. A press on a line
+  or column selects its phase; drag (live preview, one undo step, Escape cancels), arrow keys 1 mm,
+  Shift+arrow 10 mm. Not with a drawing tool or while a sketch is edited in place. Its pure part is
+  named `lineLayout.ts`, not `phaseLines.ts`: Windows sees names that differ only in capitals as one.
 - `SheetView.tsx`: the sheet as HTML positioned in mm (`--mm` = CSS px per mm). Labels top,
   inline or left-vertical; in a fields block each field has its own label, above its text when
   the block's position is "top", otherwise beside it; text and fields are edited in place (one undo step per finished edit);
-  the timeline block shows only its label until stage R2 (phase lines, decision 60). Dividers: drag (live preview, one
+  the timeline block shows the phase columns, and dotted phase lines run through the sketch area
+  (`PhaseLines.tsx`, below). Dividers: drag (live preview, one
   undo step on release, Escape cancels) or arrow keys (1 mm). Frames: drag to move, eight handles
   on the selected frame to resize (live preview, one undo step, Escape cancels), arrow keys move
   1 mm, double-click edits the sketch in place, Enter opens it full-size. Frames that no longer fit (a divider

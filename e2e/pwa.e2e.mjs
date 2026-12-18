@@ -2984,6 +2984,131 @@ async function suite(kind, port) {
       );
     }
 
+    // ---- Stage R2 (decision 60): phase lines on the sheet, offline, in the same project. ----
+    {
+      await page.context().setOffline(true);
+      const panel = page.getByTestId('phases');
+      const details = page.getByTestId('phase-details');
+      const lineField = page.getByTestId('phase-line').getByLabel('End line (mm from the left)');
+      const row = (name) => panel.getByRole('button', { name: new RegExp(`^${name}`) }).first();
+      const names = async () => (await panel.locator('.plan-row__name').allTextContents()).join();
+      const ats = () => page.locator('[data-phase-line]').evaluateAll((els) => els.map((e) => Number(e.dataset.at)));
+      const columns = () =>
+        page
+          .locator('[data-phase-column]')
+          .evaluateAll((els) => els.map((e) => e.textContent.replaceAll('\u00a0', ' ').replace('\u2002', '  ')));
+      const line = (i) => page.locator('[data-phase-line]').nth(i);
+      const rising = (xs) => xs.every((x, i) => i === 0 || x > xs[i - 1]);
+      const shot = async (name) => {
+        if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(repo, `out/${kind}-${name}.png`) });
+      };
+
+      // One line and one column per phase, in the order of the list, from the Tijdlijn to Opgedragen deeltaken.
+      const box = async (sel) => page.locator(sel).boundingBox();
+      const [first, tijdlijn, deeltaken] = [
+        await line(0).boundingBox(),
+        await box('[data-block-id="tijdlijn"]'),
+        await box('[data-block-id="deeltaken"]'),
+      ];
+      const start = await ats();
+      const cols = await columns();
+      await shot('phase-lines');
+      check(
+        'phase lines: one per phase, in list order, from the top of the Tijdlijn down to Opgedragen deeltaken',
+        start.length === 4 &&
+          rising(start) &&
+          cols.length === 4 &&
+          (await names()) === 'Phase 3,Verplaatsing,Phase 2,Phase 2 copy' &&
+          cols[0] === 'Phase 3' &&
+          cols[1] === 'Verplaatsing  17-12-2026 0600' &&
+          Math.abs(first.y - tijdlijn.y) < 2 &&
+          Math.abs(first.y + first.height - deeltaken.y) < 2,
+        JSON.stringify({ start, cols, first, tijdlijn, deeltaken }),
+      );
+
+      // A press on a line selects its phase; a drag moves it, as one undo step.
+      const b = await line(1).boundingBox();
+      await page.mouse.move(b.x + b.width / 2, b.y + 10);
+      await page.mouse.down();
+      await page.mouse.move(b.x + b.width / 2 - 40, b.y + 10, { steps: 5 });
+      await page.mouse.up();
+      const dragged = await ats();
+      const selected = await details.getByLabel('Phase name').inputValue();
+      await page.getByRole('button', { name: 'Undo' }).click();
+      const undone = await ats();
+      check(
+        'phase lines: a press selects the phase, a drag moves its line, and one undo puts it back',
+        selected === 'Verplaatsing' &&
+          dragged[1] < start[1] - 0.02 &&
+          dragged[0] === start[0] &&
+          undone.join() === start.join(),
+        JSON.stringify({ selected, dragged, undone }),
+      );
+
+      // Arrow keys: 1 mm, with Shift 10 mm. A drag never passes the next line.
+      await line(1).focus();
+      const mm0 = Number(await lineField.inputValue());
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Shift+ArrowRight');
+      const mm1 = Number(await lineField.inputValue());
+      const c = await line(1).boundingBox();
+      await page.mouse.move(c.x + c.width / 2, c.y + 10);
+      await page.mouse.down();
+      await page.mouse.move(c.x + 3000, c.y + 10, { steps: 5 });
+      await page.mouse.up();
+      const stopped = await ats();
+      check(
+        'phase lines: arrow keys move 1 mm, Shift+arrow 10 mm, and a drag stops before the next line',
+        Math.abs(mm1 - mm0 - 11) < 0.15 && stopped[1] < stopped[2] && stopped[2] === start[2],
+        JSON.stringify({ mm0, mm1, stopped }),
+      );
+
+      // Typed in Properties: refused when it is not a number, clamped by the neighbours.
+      await lineField.fill('x');
+      await page.keyboard.press('Enter');
+      const refused = (await page.getByTestId('phase-line').getByRole('alert').count()) === 1;
+      await lineField.fill('10');
+      await page.keyboard.press('Enter');
+      const typed = await ats();
+      check(
+        'phase lines: a position typed in Properties is used, kept after the line before it, and text is refused',
+        refused && typed[1] > typed[0] && typed[1] < stopped[1],
+        JSON.stringify({ refused, typed }),
+      );
+
+      // Reordering moves the names to other columns; the lines stay. Deleting a phase removes its line.
+      const placed = await ats();
+      await row('Phase 2 copy').click();
+      await page.keyboard.press('Alt+ArrowUp');
+      const reordered = { at: await ats(), cols: await columns() };
+      await panel.getByRole('button', { name: 'Delete', exact: true }).click();
+      if (await page.locator('dialog[open]').count()) {
+        await page.locator('dialog[open]').getByRole('button', { name: 'Delete' }).click();
+      }
+      const deleted = await ats();
+      await page.keyboard.press('Control+z');
+      check(
+        'phase lines: reordering keeps the lines where they are, deleting a phase removes its line, undo brings it back',
+        reordered.at.join() === placed.join() &&
+          reordered.cols[2] === 'Phase 2 copy' &&
+          deleted.length === 3 &&
+          deleted.join() === [placed[0], placed[1], placed[3]].join() &&
+          (await ats()).join() === placed.join(),
+        JSON.stringify({ placed, reordered, deleted }),
+      );
+
+      await page.waitForTimeout(1500);
+      await page.reload();
+      await page.waitForSelector('[data-phase-line]', { timeout: 8000 });
+      const reloaded = { at: await ats(), cols: await columns() };
+      check(
+        'phase lines: positions and columns are kept after an offline reload',
+        reloaded.at.join() === placed.join() && reloaded.cols[2] === 'Phase 2 copy' && reloaded.cols.length === 4,
+        JSON.stringify(reloaded),
+      );
+      await page.context().setOffline(false);
+    }
+
     // A blank canvas opens on its sheet view: the page with its page sketch and no blocks.
     await page.goto(created[2].replace(/\/sketch\/.*$/, ''));
     await page.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });

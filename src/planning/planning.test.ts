@@ -135,9 +135,11 @@ describe('changes to phases', () => {
     expect(nextPhaseName([{ name: 'Phase 1' }, { name: 'Phase 3' }])).toBe('Phase 2');
     store.commit(addPhase(NEW, 'Phase 1'));
     store.commit(patchPhase(NEW, { name: 'Aanval', description: 'Snel' }));
-    expect(store.getState().phases[2]).toEqual({ id: NEW, name: 'Aanval', description: 'Snel' });
+    // The two phases before it had no line stored: 1/3 and 2/3; the new one goes halfway to the edge.
+    const lineAt = 2 / 3 + 1 / 6;
+    expect(store.getState().phases[2]).toEqual({ id: NEW, name: 'Aanval', description: 'Snel', lineAt });
     store.commit(patchPhase(NEW, { description: '' }));
-    expect(store.getState().phases[2]).toStrictEqual({ id: NEW, name: 'Aanval' });
+    expect(store.getState().phases[2]).toStrictEqual({ id: NEW, name: 'Aanval', lineAt });
     expect(store.commit(patchPhase(NEW, { description: '' }))).toBe(false);
     expect(valid(store.getState())).toBe(true);
   });
@@ -177,7 +179,9 @@ describe('changes to phases', () => {
     store.commit(duplicatePhase(original.id, NEW, copyPhaseName(before.phases, original.name)));
     const after = store.getState();
     expect(names(after)).toEqual(['Fase 1', 'Fase 1 copy', 'Fase 2']);
-    expect(after.phases[1]).toEqual({ ...original, id: NEW, name: 'Fase 1 copy' });
+    // Its line goes halfway between the original's (1/3) and the next one (2/3).
+    expect(after.phases[1]).toEqual({ ...original, id: NEW, name: 'Fase 1 copy', lineAt: 0.5 });
+    expect(after.phases.map((p) => p.lineAt)).toEqual([1 / 3, 0.5, 2 / 3]);
     expect(copyPhaseName(after.phases, 'Fase 1')).toBe('Fase 1 copy 2');
     expect(phaseLinks(after, NEW)).toEqual({ sketches: 0, tasks: 0 });
     expect(after.sketches).toBe(before.sketches);

@@ -34,6 +34,7 @@
   --paper-guide: #9aa5ad; /* thumbnail block outlines on the white page */
   --paper-overlay: rgb(255 255 255 / 82%); /* blocks over a whole-page sketch (variant A) */
   --paper-faint: #6b6b6b; /* frame outlines and names on the sheet */
+  --paper-phase: #1a3a8a; /* phase lines and the Tijdlijn's columns (decision 60: one dark blue) */
 
   /* Editor marks drawn over the paper (never printed) */
   --mark-selection: #1f7a96;

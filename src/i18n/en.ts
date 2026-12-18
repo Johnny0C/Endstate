@@ -99,6 +99,9 @@ export const en = {
   'sheet.clipped': 'clipped',
   'sheet.taskMissing': '1 task does not fit',
   'sheet.tasksMissing': '{n} tasks do not fit',
+  'sheet.phaseLine': 'End of phase "{name}": drag, or use the arrow keys (Shift: 10 mm), to move it',
+  'sheet.phaseLineHint': 'End of "{name}". Drag to move it; arrow keys move 1 mm, with Shift 10 mm.',
+  'sheet.phaseColumn': 'Phase "{name}": click to select it',
 
   'block.kind.text': 'Text block',
   'block.kind.fields': 'Fields block',
@@ -110,7 +113,6 @@ export const en = {
   'panel.right': 'Details',
   'panel.show': 'Show the {panel} panel',
   'panel.hide': 'Hide the {panel} panel',
-  'panel.later': 'Comes in Phase {phase}.',
   'panel.sketches': 'Sketches',
   'panel.sketches.empty': 'No sketches yet.',
   'panel.sketches.add': '+ New sketch',
@@ -493,6 +495,12 @@ export const en = {
   'props.w': 'Width (mm)',
   'props.h': 'Height (mm)',
   'props.numberError': 'Enter a number of millimetres.',
+  'props.phaseLine': 'End line (mm from the left)',
+  'props.phaseLineNote':
+    'The dotted line on the sheet marks where this phase ends. The next phase starts there; lines cannot pass each other.',
+  'props.phaseLineNone': 'This sheet has no timeline block, so phases have no line on it.',
+  'props.timelineBlock':
+    'Each phase has a column here with its name and start, ending at its dotted line. Drag a line to move it, or select a phase to type where its line stands.',
   'props.sideError': 'Enter a size above 0 and at most 5080 mm.',
 
   'edit.undo': 'Undo',

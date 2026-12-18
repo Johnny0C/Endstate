@@ -2,8 +2,9 @@
 // template says (top, inline, left-vertical), draggable dividers, sketch frames that can be moved
 // and resized, and the whole-page sketch under the blocks (variant A). Everything is positioned in
 // mm and scaled to the screen with `scale` (CSS px per mm). Selection is view state, kept outside.
-// Sketches can be drawn on in place (decision 24, stage 3.6): see SheetEditing.
-import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+// Sketches can be drawn on in place (decision 24, stage 3.6): see SheetEditing. Each phase has a
+// column in the Tijdlijn and a dotted line through the sketch area (decision 60): see PhaseLines.
+import { useMemo, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { t } from '../i18n/t';
 import { pageSizeMm } from '../model/paper';
 import type { Project, Sketch, SketchFrame } from '../model/schema';
@@ -33,6 +34,8 @@ import { SketchCanvas, type EditorState } from '../canvas/SketchCanvas';
 import { fitVerticalLabel } from './labelFit';
 import { setBlockField, setBlockText, setFrameRect, setSplitSizes } from './ops';
 import { TaskTable } from './TaskTable';
+import { PhaseLines } from './PhaseLines';
+import { lineGeometry } from './lineLayout';
 
 export type Selection = { kind: 'block' | 'sketch' | 'frame' | 'phase' | 'task'; id: string } | null;
 
@@ -73,6 +76,10 @@ interface Props {
 export function SheetView({ project, store, scale, selection, onSelect, onOpen, editing }: Props) {
   const page = pageSizeMm(project.paper);
   const layout = layoutSheet(project.sheet.template, project.sheet.splitSizes, page);
+  const { template, splitSizes } = project.sheet;
+  const { paper } = project;
+  // Memoised, so the phase columns are only laid out again when the blocks change.
+  const lines = useMemo(() => lineGeometry(template, splitSizes, pageSizeMm(paper)), [template, splitSizes, paper]);
   const pageSketch = project.sheet.pageSketch;
   const pageSketchData = project.sketches.find((s) => s.id === pageSketch?.sketchId);
   const pageSketchName = pageSketchData?.name ?? '';
@@ -197,6 +204,16 @@ export function SheetView({ project, store, scale, selection, onSelect, onOpen, 
           />
         </div>
       ))}
+      {lines && project.phases.length > 0 && (
+        <PhaseLines
+          phases={project.phases}
+          geometry={lines}
+          store={store}
+          scale={scale}
+          selectedId={selection?.kind === 'phase' ? selection.id : undefined}
+          onSelect={(id) => onSelect({ kind: 'phase', id })}
+        />
+      )}
       {layout.dividers.map((d) => (
         <Divider key={`${d.splitId}:${d.index}`} divider={d} layout={layout} store={store} scale={scale} />
       ))}
