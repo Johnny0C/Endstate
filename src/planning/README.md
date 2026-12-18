@@ -17,7 +17,8 @@ view.
   ones spread evenly), `newLineAt`, `clampLine` (lines keep a gap and never pass each other) and
   the columns between them. The recipes in `ops.ts` store every line when phases are added, moved,
   duplicated or deleted, so lines stay in their slots; `setPhaseLine` moves one.
-- `period.ts`: reading a typed start (without a time it is 0000), showing it as text in the app and
+- `period.ts`: reading a typed start (without a time it is 0000; without a date it is stored as a
+  time only, `startTime`, decision 61), showing it as text in the app and
   on the sheet, and `phasePeriod` (from a phase's start to the start of the next phase in the list
   that has one, when that is later). Reading the date, the time and the clock changes is in
   `src/model/time.ts`.

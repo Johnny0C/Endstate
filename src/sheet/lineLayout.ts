@@ -127,7 +127,7 @@ export function fitColumnText(
 
 /** Every phase's column: where it starts, where its line stands, and its text. */
 export function layoutPhaseColumns(
-  phases: readonly Pick<Phase, 'id' | 'name' | 'start' | 'lineAt'>[],
+  phases: readonly Pick<Phase, 'id' | 'name' | 'start' | 'startTime' | 'lineAt'>[],
   g: LineGeometry,
   measure: TextMeasure,
 ): PhaseColumn[] {
@@ -138,6 +138,6 @@ export function layoutPhaseColumns(
     const x = g.timeline.x + lineMm(from, g);
     const lineX = g.timeline.x + lineMm(to, g);
     const maxW = lineX - x - 2 * COLUMN_PAD_X_MM;
-    return { phaseId: p.id, x, lineX, ...fitColumnText(p.name, sheetStart(p.start), maxW, maxH, measure) };
+    return { phaseId: p.id, x, lineX, ...fitColumnText(p.name, sheetStart(p), maxW, maxH, measure) };
   });
 }

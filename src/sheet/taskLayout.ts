@@ -103,7 +103,7 @@ export function layoutTaskTable(
     nr: String(i + 1),
     task: x.name,
     who: x.responsible ?? '',
-    time: sheetStart(x.start),
+    time: sheetStart(x),
     phase: (x.phaseId !== undefined && phaseNames.get(x.phaseId)) || '',
   }));
 

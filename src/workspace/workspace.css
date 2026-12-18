@@ -266,6 +266,12 @@
   flex-direction: column;
   gap: var(--space-2);
 }
+/* The place of a phase's line, below the phase's own details. */
+.props--phase-line {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
 .props--grid {
   display: grid;
   gap: var(--space-2);

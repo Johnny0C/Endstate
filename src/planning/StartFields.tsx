@@ -4,11 +4,13 @@
 import { useRef, useState } from 'react';
 import { t } from '../i18n/t';
 import { repeatedHour } from '../model/time';
-import { fieldsOf, readStart, type StartDraft, type StartError } from './period';
+import { readStart, startFields, type Start, type StartDraft, type StartError } from './period';
 
 interface Props {
-  value: string | undefined;
-  onCommit: (start: string | undefined) => void;
+  /** The phase or task: its `start` and `startTime`. */
+  value: { start?: string | undefined; startTime?: string | undefined };
+  /** Gets both keys; undefined removes one. */
+  onCommit: (start: Start) => void;
 }
 
 export function StartFields({ value, onCommit }: Props) {
@@ -16,9 +18,10 @@ export function StartFields({ value, onCommit }: Props) {
   const [error, setError] = useState<StartError | undefined>(undefined);
   const cancelled = useRef(false);
   // A stored time that changed (also by undo) replaces what was typed.
-  const [seen, setSeen] = useState(value);
-  if (seen !== value) {
-    setSeen(value);
+  const stored = `${value.start ?? ''}|${value.startTime ?? ''}`;
+  const [seen, setSeen] = useState(stored);
+  if (seen !== stored) {
+    setSeen(stored);
     setDraft(undefined);
     setError(undefined);
   }
@@ -32,7 +35,7 @@ export function StartFields({ value, onCommit }: Props) {
     }
     setError(undefined);
     setDraft(undefined);
-    if (r.iso !== value) onCommit(r.iso);
+    if (r.value.start !== value.start || r.value.startTime !== value.startTime) onCommit(r.value);
   };
 
   const input = (part: 'date' | 'time') => (
@@ -43,7 +46,7 @@ export function StartFields({ value, onCommit }: Props) {
       placeholder={t(`period.${part}.placeholder`)}
       autoComplete="off"
       spellCheck={false}
-      value={draft?.[part] ?? fieldsOf(value)[part]}
+      value={draft?.[part] ?? startFields(value)[part]}
       onChange={(e) => setDraft({ ...draft, [part]: e.target.value })}
       onBlur={() => {
         const typed = cancelled.current ? undefined : draft;
@@ -57,7 +60,7 @@ export function StartFields({ value, onCommit }: Props) {
     />
   );
 
-  const twice = value !== undefined && !draft ? repeatedHour(value) : undefined;
+  const twice = value.start !== undefined && !draft ? repeatedHour(value.start) : undefined;
   return (
     <div className="period" data-testid="period">
       <div className="period__edge" role="group" aria-label={t('period.start')}>
@@ -69,7 +72,7 @@ export function StartFields({ value, onCommit }: Props) {
           className="btn btn--ghost btn--small"
           aria-label={t('period.start.remove')}
           title={t('period.start.remove')}
-          disabled={value === undefined && !draft}
+          disabled={value.start === undefined && value.startTime === undefined && !draft}
           onClick={() => finish({ date: '', time: '' })}
         >
           ×

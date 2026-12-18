@@ -31,7 +31,7 @@ export function PhasesPanel({ project, store, selectedId, onSelect }: Props) {
       items={phases.map((p, i) => ({
         id: p.id,
         name: p.name,
-        note: formatStart(p.start),
+        note: formatStart(p),
         mark: <span className="plan-row__number">{i + 1}</span>,
       }))}
       selectedId={selectedId}

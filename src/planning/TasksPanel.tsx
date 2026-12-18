@@ -22,7 +22,7 @@ export function TasksPanel({ project, store, selectedId, onSelect }: Props) {
       items={tasks.map((x, i) => ({
         id: x.id,
         name: x.name,
-        note: [x.responsible, formatStart(x.start)].filter(Boolean).join(' · '),
+        note: [x.responsible, formatStart(x)].filter(Boolean).join(' · '),
         mark: <span className="plan-row__number">{i + 1}</span>,
       }))}
       selectedId={selectedId}

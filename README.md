@@ -7,7 +7,7 @@
 
 *Operational sketching with APP-6(E) symbology.* A browser app for drawing military operational sketches with **APP-6(E)** symbols, and for building an operational planning sheet around them. It works fully offline and keeps all project data in your own browser.
 
-> **Status: in development (version 0.5.0).** You can make planning sheets, draw on them, find, fill in and place single APP-6(E) symbols, save your own as favourites, and draw the lines and areas of the standard. **The timeline, project files and export are not built yet, and not every drawing has been checked against the standard** (see the [roadmap](#roadmap)). Until project files arrive in Phase 7, projects exist only in the browser you made them in, so do not rely on the app for real work yet.
+> **Status: in development (version 0.6.0).** You can make planning sheets, draw on them, find, fill in and place single APP-6(E) symbols, save your own as favourites, draw the lines and areas of the standard, and plan phases and tasks on the sheet. **Project files and export are not built yet, and not every drawing has been checked against the standard** (see the [roadmap](#roadmap)). Until project files arrive in Phase 7, projects exist only in the browser you made them in, so do not rely on the app for real work yet.
 
 ![A planning sheet with a sketch of friendly and hostile units](docs/phase4/screenshots/02-sheet.png)
 
@@ -31,7 +31,9 @@
 
 ![A placed symbol with its details, and the card that names its values](docs/phase4/screenshots/04-placed-symbol.png)
 
-**Phases** can be made, timed, ordered and linked to sketches. **Tasks** get a unit or person, a time, a phase and a sketch, and are printed as a table in the Opgedragen deeltaken block. Phases and tasks have a start time only; the phase lines in the Tijdlijn block come later in Phase 6.
+**Phases** can be made, given a start, ordered and linked to sketches. Each phase has a column in the Tijdlijn block with its name and start, and a dotted line down through the sketch area that marks where it ends; drag a line to move it. **Tasks** get a unit or person, a start, a phase and a sketch, and are printed as a table in the Opgedragen deeltaken block. A start can be a date and time, or only a time.
+
+![Three phases on a planning sheet, each with its column in the Tijdlijn and a dotted phase line through the sketch area](docs/phase6/screenshots/01-phase-lines.png)
 
 ## What it will do when finished
 
@@ -41,7 +43,7 @@
   - general drawing tools
 - **Planning sheet:** blocks for the order (Opdracht), Role / Effect / End state, a timeline, sketch frames and assigned tasks. The sheet labels are Dutch by default and can be renamed.
 - **Layers and folders:** up to 10 layers per sketch, with unlimited folders.
-- **Phases, tasks and a timeline** linked to the sketches.
+- **Phases and tasks** linked to the sketches, with phase lines on the sheet. A planning timeline with milestones and events comes later.
 - **Export** to exact-size vector PDF, and to PNG, JPG and SVG.
 - **Dark, tactical interface** around a print-accurate white sheet.
 - **Offline and private:**
@@ -83,11 +85,12 @@ npm run package       # builds out/endstate-<version>.zip (app/ + start.cmd)
 |---|---|
 | `docs/master-prompt.md` | Full product requirements |
 | `CLAUDE.md` | Decisions made since the requirements, and current status |
-| `PHASE0_REPORT.md` to `PHASE5_REPORT.md` | Phase reports: feasibility, design, interface, drawing, symbols, lines and areas |
+| `PHASE0_REPORT.md` to `PHASE6_REPORT.md` | Phase reports: feasibility, design, interface, drawing, symbols, lines and areas, phases and tasks |
 | `brand/` | Endstate logo, icons, fonts and colours; rules in `brand/docs/BRAND.md`, report in `docs/endstate-report.md` |
 | `src/` | The app, one folder per module, each with a README |
 | `e2e/`, `launcher/`, `scripts/` | End-to-end tests, the zip launcher, build helpers |
 | `docs/phase2/`, `docs/phase3/` | Plans and screenshots of those phases |
+| `docs/phase6/` | Plans and screenshots of phases, tasks and phase lines |
 | `docs/phase5/` | Plan and screenshots of the tactical graphics, and which rules the app enforces for them (`graphics-rules.md`) |
 | `docs/phase4/` | Plan, screenshots, and which APP-6(E) rules the app enforces (`validation-rules.md`) |
 | `docs/phase1/` | Data model, planning-sheet template, wireframes (`wireframes/index.html`), symbol coverage |
@@ -111,7 +114,7 @@ TypeScript, React and Vite; the planning sheet in HTML at mm scale, and sketches
 | 3 | Drawing surface, tools, undo/redo, layers | Done |
 | 4 | Symbol library, builder and validation | Done |
 | 5 | Tactical graphics | Done |
-| 6 | Timeline, phases and tasks | Planned (`docs/phase6/plan.md`) |
+| 6 | Phases, tasks, phase lines on the sheet | Done (`PHASE6_REPORT.md`; plan `docs/phase6/plan.md` and `plan-rework.md`) |
 | 7 | Projects, autosave, import/export, installation | |
 | 8 | Export and printing | |
 | 9 | Testing and refinement | |

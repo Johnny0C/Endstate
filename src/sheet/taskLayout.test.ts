@@ -43,6 +43,11 @@ describe('task table', () => {
     expect(t.missing).toBe(0);
   });
 
+  it('shows a start of only a time without a date (decision 61)', () => {
+    const t = lay([task(1, { startTime: '05:00' })]);
+    expect(t.rows[0]!.cells.time).toEqual(['0500']);
+  });
+
   it('fills the width exactly, and the task gets what the other columns leave', () => {
     const t = lay([task(1, { responsible: 'A-Cie' })]);
     expect(TASK_COLUMNS.reduce((sum, c) => sum + t.widthsMm[c], 0)).toBeCloseTo(270);

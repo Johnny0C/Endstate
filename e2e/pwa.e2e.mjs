@@ -3106,6 +3106,24 @@ async function suite(kind, port) {
         reloaded.at.join() === placed.join() && reloaded.cols[2] === 'Phase 2 copy' && reloaded.cols.length === 4,
         JSON.stringify(reloaded),
       );
+
+      // Decision 61: a start of only a time, without a date, in the list and on the sheet.
+      await row('Phase 3').click();
+      await details.getByLabel('Start time').click();
+      await page.keyboard.type('0500');
+      await page.keyboard.press('Tab');
+      const timeOnly = {
+        alert: await details.getByRole('alert').count(),
+        list: await panel.locator('.plan-row__time').first().textContent(),
+        column: (await columns())[0],
+      };
+      check(
+        'phases: a time without a date is accepted, and shown as 0500 in the list and in its Tijdlijn column',
+        timeOnly.alert === 0 && timeOnly.list === '0500' && timeOnly.column === 'Phase 3  0500',
+        JSON.stringify(timeOnly),
+      );
+      // Let that change be saved before the next project is opened.
+      await page.waitForTimeout(1500);
       await page.context().setOffline(false);
     }
 

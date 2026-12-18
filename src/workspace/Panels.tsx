@@ -651,7 +651,7 @@ function Properties({
     return (
       <>
         <PhaseDetails key={phase.id} project={project} store={store} phase={phase} />
-        <div className="props" data-testid="phase-line">
+        <div className="props props--phase-line" data-testid="phase-line">
           {g ? (
             <>
               <NumberField

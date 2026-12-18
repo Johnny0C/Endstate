@@ -39,6 +39,7 @@ const LIMITS = [
       'about.cannot.undrawn',
       'about.cannot.graphicSense',
       'about.cannot.graphicOwn',
+      'about.cannot.planning',
     ],
   },
   {

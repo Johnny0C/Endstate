@@ -172,10 +172,18 @@ function referenceAndTimeIssues(p: Project, issues: RuleIssue[]) {
       issues.push({ path, message: t('validation.endBeforeStart') });
     }
   };
-  p.phases.forEach((ph, i) => order(['phases', i], ph.start, ph.end));
+  const oneStart = (path: (string | number)[], item: { start?: string | undefined; startTime?: string | undefined }) => {
+    if (item.start !== undefined && item.startTime !== undefined)
+      issues.push({ path, message: t('validation.startTwice') });
+  };
+  p.phases.forEach((ph, i) => {
+    order(['phases', i], ph.start, ph.end);
+    oneStart(['phases', i], ph);
+  });
   p.tasks.forEach((task, i) => {
     ref(['tasks', i], task.phaseId, task.sketchId);
     order(['tasks', i], task.start, task.end);
+    oneStart(['tasks', i], task);
   });
   order(['timeline'], p.timeline.start, p.timeline.end);
   p.timeline.entries.forEach((e, i) => {

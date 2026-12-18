@@ -270,6 +270,7 @@ interface Phase {
 - `Project.phases` order is the phase order. No fixed number of phases (master prompt §9.5).
 - Duplicating a phase copies name, description, times and colour; it does not copy sketches or tasks (they are linked, not owned).
 - Deleting a phase removes its id from sketches, tasks and timeline entries; those remain.
+- Added on 2026-12-18 (decision 61): `startTime?` ("HH:MM") on phases and tasks, a start of only a time without a date. Never stored together with `start` (integrity rule). Dated rules (a phase's period, a task starting outside it) ignore it.
 - Added in stage R2 (decision 60): `lineAt` is a share of the Tijdlijn's width after its label strip, so the line follows when the block is resized. Lines rise in list order; a stored value that does not come after the one before counts as missing, and missing ones (phases from before R2) are spread evenly. Adding, moving, duplicating or deleting a phase stores every line. Moving a phase in the list keeps the lines where they are (the name moves to the other column); deleting a phase removes its line. No migration.
 - Added in Phase 6 (plan choices 2 and 3): a start typed without a time is stored as 0000 and an end as 2359, in Dutch time. An end before its start is never stored. In the hour that is repeated in autumn, a typed time is the first one (summer time).
 

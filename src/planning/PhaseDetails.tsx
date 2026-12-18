@@ -32,7 +32,7 @@ export function PhaseDetails({ project, store, phase }: { project: Project; stor
           onCommit={(description) => patch({ description })}
         />
       </label>
-      <StartFields value={phase.start} onCommit={(start) => patch({ start })} />
+      <StartFields value={phase} onCommit={patch} />
       <Links
         title={t('phases.sketches')}
         empty={t('panel.sketches.empty')}

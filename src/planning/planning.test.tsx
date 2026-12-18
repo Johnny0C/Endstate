@@ -85,15 +85,16 @@ describe('the start fields', () => {
     expect(store.getState().phases[1]!.start).toBe('2026-12-17T17:00:00+01:00');
   });
 
-  it('a time before its date waits for the date', () => {
+  it('a time without a date is stored as a time only; a date added later makes it a full start', () => {
     const store = open();
     select(/^Fase 2/);
     type('Start time', '0630');
-    expect(screen.getByRole('alert').textContent).toBe('Enter a date too.');
-    expect(store.canUndo()).toBe(false);
-    type('Start date', '17-12-2026');
     expect(screen.queryByRole('alert')).toBeNull();
+    expect(store.getState().phases[1]).toMatchObject({ startTime: '06:30' });
+    expect(store.getState().phases[1]).not.toHaveProperty('start');
+    type('Start date', '17-12-2026');
     expect(store.getState().phases[1]!.start).toBe('2026-12-17T06:30:00+01:00');
+    expect(store.getState().phases[1]).not.toHaveProperty('startTime');
   });
 
   it('text that cannot be read stays, with a message; Escape brings the old value back', () => {

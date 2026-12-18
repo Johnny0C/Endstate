@@ -36,17 +36,17 @@ The owner's sketch of 2026-12-18 (Tijdlijn strip with "Fase 1 START TIME" and "F
 - Master prompt 9.6 (timeline): the planning timeline moves to a later feature. I will name this as a change of scope, as section 1 of CLAUDE.md requires.
 
 ## Stages (one per session, each tested, then committed)
-### R1 Take out the editor; phases and tasks get only a start
+### R1 Take out the editor; phases and tasks get only a start (DONE, 2026-12-18)
 - Remove the bottom panel, `TimelinePanel`, `timeline.ts`, `EntryDetails` and the entry recipes. Keep the single-time variant of `PeriodFields`, now used for the start of phases and tasks.
 - Phase and task details: start only; no phase colour. The Phases and Tasks lists and the task table show the start time. The task note uses the new phase period.
 - **Tests:** unit (start only, the task note, the table's time column); e2e (the 6.1, 6.2 and 6.3 checks reworked: start time, no colour, no bottom panel).
 
-### R2 Phase lines on the sheet
+### R2 Phase lines on the sheet (DONE, 2026-12-18)
 - `Phase.lineAt?` (0 to 1) in the schema, without a migration. Recipes for adding, moving and reordering. The Tijdlijn block draws the columns with name and start time. Dotted lines run through the sketch area.
 - Drag with the Select tool, arrow keys (Shift for bigger steps), and the position in Properties. A line is selected by clicking it, and then its phase is selected.
 - **Tests:** unit (positions, limits, new line, order, text fitting); component; e2e (add phases and lines appear, drag, keys, undo, reorder, delete, reload, offline, both kinds of server).
 
-### R3 Check and close the phase
+### R3 Check and close the phase (DONE, 2026-12-18; decision 61, a start without a date, came first)
 - `PHASE6_REPORT.md`, About lists (decision 44), READMEs, screenshots, zip walk-through, version 0.6.0.
 
 ## The owner's answers (2026-12-18)

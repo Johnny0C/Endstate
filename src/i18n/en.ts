@@ -192,7 +192,6 @@ export const en = {
   'period.range': '{start} – {end}',
   'period.error.date': 'Enter a date such as 17-12-2026.',
   'period.error.time': 'Enter a time from 0000 to 2359.',
-  'period.error.noDate': 'Enter a date too.',
   'period.error.skipped': 'This time does not exist: the clock goes forward from 0200 to 0300 that night.',
   'period.repeated.first':
     'The clock shows this time twice that night. This is the first one, in summer time.',
@@ -651,6 +650,7 @@ export const en = {
   'validation.blockUnknown': 'Content for "{id}", which is not a block in the template.',
   'validation.frameNoArea': 'A sketch frame exists, but the template has no sketch area.',
   'validation.sketchMissing': 'The sketch "{id}" does not exist.',
+  'validation.startTwice': 'A start is stored both with a date and as a time only.',
   'validation.sketchShownTwice': 'The sketch "{id}" is shown more than once on the sheet.',
   'validation.frameSize': 'The frame and its sketch "{id}" have different sizes.',
   'validation.pageSketchSize': 'The whole-page sketch "{id}" is not the size of the paper.',
@@ -726,10 +726,13 @@ export const en = {
     'Whether a line or area makes tactical sense, such as boundaries that cross, or an opening that should face the enemy.',
   'about.cannot.graphicOwn':
     'Not from the standard: the exact curve of a "Smooth" line, the angle at which boundary names become level, and the text "TAA" for a tactical assembly area.',
+  'about.cannot.planning':
+    'Phases and tasks: a task that starts outside its phase gets a note but is allowed. A start of only a time is not compared with other starts, and where a phase line stands on the sheet does not follow from the times.',
   'about.missing.heading': 'What the app cannot do yet',
   'about.missing.attach':
     'Attaching a symbol to a line or area, such as a unit on an attack arrow, so that they move together (to be considered in Phase 9).',
-  'about.missing.planning': 'The phase lines and columns in the Tijdlijn block (planned for Phase 6). A planning timeline with milestones and events comes later.',
+  'about.missing.planning':
+    'A planning timeline with milestones, events and zoom (planned as a separate feature after the current plan).',
   'about.missing.files': 'Saving a project as a file, or sharing it (planned for Phase 7).',
   'about.missing.export': 'Export to PDF or pictures (planned for Phase 8).',
   'about.missing.domains':

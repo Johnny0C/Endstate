@@ -17,6 +17,8 @@ export const CURRENT_SCHEMA_VERSION = 1;
 export const EntityId = z.string().regex(UUID_PATTERN, { error: () => t('validation.id') });
 /** ISO 8601 with an offset, e.g. 2026-12-14T17:00:00+01:00 (decision 6). */
 export const DateTime = z.iso.datetime({ offset: true });
+/** A time of day without a date, "HH:MM" in Dutch time (decision 61). */
+export const ClockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 export const Color = z
   .string()
   .regex(/^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/, { error: () => t('validation.color') });
@@ -298,6 +300,8 @@ export const PhaseSchema = z.strictObject({
   name: z.string(),
   description: z.string().optional(),
   start: DateTime.optional(),
+  /** A start of only a time, without a date (decision 61); never together with `start`. */
+  startTime: ClockTime.optional(),
   end: DateTime.optional(),
   color: Color.optional(),
   /** Where its line (the end of the phase) stands, as a share of the Tijdlijn's width (decision 60). */
@@ -311,6 +315,8 @@ export const TaskSchema = z.strictObject({
   description: z.string().optional(),
   responsible: z.string().optional(),
   start: DateTime.optional(),
+  /** A start of only a time, without a date (decision 61); never together with `start`. */
+  startTime: ClockTime.optional(),
   end: DateTime.optional(),
   sketchId: EntityId.optional(),
   phaseId: EntityId.optional(),

@@ -91,6 +91,7 @@ export function patchPhase(id: string, patch: PhasePatch): Recipe {
     Object.assign(phase, rest, { name });
     if (!phase.description) delete phase.description;
     if (phase.start === undefined) delete phase.start;
+    if (phase.startTime === undefined) delete phase.startTime;
     dropEndBefore(phase);
   };
 }
@@ -173,6 +174,7 @@ export function patchTask(id: string, patch: TaskPatch): Recipe {
     if (!task.description) delete task.description;
     if (!task.responsible) delete task.responsible;
     if (task.start === undefined) delete task.start;
+    if (task.startTime === undefined) delete task.startTime;
     dropEndBefore(task);
     if (task.sketchId === undefined) delete task.sketchId;
     if (task.phaseId === undefined) delete task.phaseId;

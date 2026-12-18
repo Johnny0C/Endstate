@@ -42,7 +42,7 @@ export function TaskDetails({ project, store, task }: { project: Project; store:
           onCommit={(responsible) => patch({ responsible })}
         />
       </label>
-      <StartFields value={task.start} onCommit={(start) => patch({ start })} />
+      <StartFields value={task} onCommit={patch} />
       <LinkField
         name={t('tasks.phase')}
         value={task.phaseId}

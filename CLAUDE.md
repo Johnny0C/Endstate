@@ -274,8 +274,13 @@ Read this file first in every session.
     - A frame of 62 seconds in one run was Windows going into standby (System log, Kernel-Power 506 and 507). Check that log before hunting for a freeze.
     - In Windows PowerShell 5.1, `Get-Content` without `-Encoding utf8` damages "×" and "±" when the file is written back. Edit files with the Edit tool or node.
   - **Footer DONE (2026-12-16, owner's request):** version, "Made in NL", Dutch and Ukrainian flag (`src/shell/Footer.tsx`).
-- **Phase 6 (phases, tasks, timeline) is IN PROGRESS.** The owner approved the plan on 2026-12-17: `docs/phase6/plan.md`. Decisions 57 to 59 come from the owner's answers. **On 2026-12-18 the owner replaced stages 6.3 to 6.5 with `docs/phase6/plan-rework.md` (decision 60): stages R1 (take out the timeline editor; phases and tasks get only a start), R2 (phase lines on the sheet), R3 (close the phase). Next: R3.**
+- **Phase 6 (phases, tasks, phase lines) is DONE (2026-12-18), waiting for the owner's approval of `PHASE6_REPORT.md`.** The owner approved the plan on 2026-12-17: `docs/phase6/plan.md`. Decisions 57 to 59 come from the owner's answers. **On 2026-12-18 the owner replaced stages 6.3 to 6.5 with `docs/phase6/plan-rework.md` (decision 60): stages R1 (take out the timeline editor; phases and tasks get only a start), R2 (phase lines on the sheet), R3 (close the phase). All three are done. Next: the owner's approval, then the plan for Phase 7 (raise decision 40 there).**
   - **R1 DONE (2026-12-18).** The timeline editor, `EntryDetails`, the entry recipes and the bottom panel are gone. `src/planning/StartFields.tsx` (start only) replaces `PeriodFields`; `period.ts` has `readStart`, `formatStart`, `sheetStart`, `phasePeriod`, `startsOutside`. No phase colour; phase rows show their number. The task table's Tijd column shows the start. 648 unit tests, 284/284 e2e checks pass.
+  - **R3 DONE (2026-12-18).** Decision 61 (a start without a date, `startTime`) built first. About lists the planning limits (`about.cannot.planning`); README, screenshots in `docs/phase6/screenshots/`, `PHASE6_REPORT.md`, version 0.6.0. 668 unit tests, 298/298 e2e checks pass; the zip was walked through offline on 8765 with 0 console errors.
+  - Stage R3 notes:
+    - One e2e run failed the start screen order check once, under load, right after the new time-only check edited project 2; a 1.5 s wait for the save was added there. Watch for it.
+    - The dev server reads the version at start: restart it after `npm version`.
+    - Screenshots were made with a script against the dev server (sample plan "Brug Noord"), not by the e2e suite.
   - **R2 DONE (2026-12-18).** Phase lines on the sheet: `Phase.lineAt?` (0 to 1) in the schema, no migration; `src/planning/lines.ts` (positions, pure), `setPhaseLine` and line-keeping `addPhase`/`movePhase`/`duplicatePhase`/`deletePhase` in `ops.ts`; `src/sheet/lineLayout.ts` (where the lines run, the columns, text fitting; pure) and `PhaseLines.tsx`; "End line (mm from the left)" in Properties for a selected phase. The "Comes in Phase …" note is gone (nothing is left for a later phase). 665 unit tests, 296/296 e2e checks pass.
   - Stage R2 notes:
     - Positions belong to the slots, not to the phases: reordering keeps the lines and moves the names; deleting removes that phase's line; a duplicate's line goes halfway to the next one. Phases from R1 have no `lineAt` and are spread evenly until a recipe stores them all.
@@ -428,6 +433,7 @@ Read this file first in every session.
     - One default colour (dark blue) for the lines and labels; no phase colour option.
     - The timeline editor (stage 6.3), milestones and events, and the bottom panel are taken out. The planning view becomes a separate feature after the project is finished; its 6.3 code is in commit `43bf37c`. Stored ends, colours and timeline entries stay in the format (no migration) but are not shown or used.
     - Plan: `docs/phase6/plan-rework.md`.
+61. **A start without a date (owner, 2026-12-18; amends decision 6 for phases and tasks):** the date of a phase or task start is not required. A time alone is stored in `startTime` ("06:00"), never together with `start`; shown as `0600` in the lists, the Tijdlijn and the task table. It is not compared with dated starts (phase period, the "starts outside" note). A date without a time stays 0000. No migration.
 
 ### Noted for later (owner)
 - 2026-12-18: a planning view (timeline editor with phases, tasks, milestones and events, zoom), as a separate feature after the project is finished (decision 60). Start from commit `43bf37c`.
@@ -475,7 +481,7 @@ Nothing at the moment. (25:212902 stays "Q": owner decided 2026-12-17; the stand
 - Use plan mode for each phase. Wait for owner approval before starting the next phase.
 - When a significant architectural decision is needed, explain it before implementing.
 - Keep the owner informed in plain language. Say what is done, what is not, and what you need.
-- **Version (owner, 2026-12-16):** closing a phase updates the app version, as part of that phase's last stage: Phase N gives `0.N.0`, in `package.json` and `package-lock.json` (`npm version 0.N.0 --no-git-tag-version`). Now 0.5.0.
+- **Version (owner, 2026-12-16):** closing a phase updates the app version, as part of that phase's last stage: Phase N gives `0.N.0`, in `package.json` and `package-lock.json` (`npm version 0.N.0 --no-git-tag-version`). Now 0.6.0.
 
 - **Requirements as sketches (owner, 2026-12-18):** when the owner says they will rethink or collect requirements, wait for their own sketch or summary; do not send multiple-choice question dialogs meanwhile. Then turn it into a plan, list open points as plain-text questions with a proposed answer each, and get approval before building.
 

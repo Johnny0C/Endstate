@@ -65,32 +65,67 @@ describe('typed dates and times', () => {
 });
 
 describe('a start', () => {
+  const none = {};
+  const full = (start: string) => ({ value: { start, startTime: undefined } });
+  const timeOnly = (startTime: string) => ({ value: { start: undefined, startTime } });
+
   it('without a time a start is 0000', () => {
-    expect(readStart(undefined, { date: '17-12-2026' })).toEqual({ iso: '2026-12-17T00:00:00+01:00' });
-    expect(readStart(undefined, { date: '17-12-2026', time: '1700' })).toEqual({ iso: '2026-12-17T17:00:00+01:00' });
+    expect(readStart(none, { date: '17-12-2026' })).toEqual(full('2026-12-17T00:00:00+01:00'));
+    expect(readStart(none, { date: '17-12-2026', time: '1700' })).toEqual(full('2026-12-17T17:00:00+01:00'));
+  });
+
+  it('can be a time without a date (decision 61)', () => {
+    expect(readStart(none, { time: '1700' })).toEqual(timeOnly('17:00'));
+    expect(readStart(none, { time: '6:30' })).toEqual(timeOnly('06:30'));
+    // Adding a date to a time only makes it a full start; emptying the date keeps the time only.
+    expect(readStart({ startTime: '17:00' }, { date: '17-12-2026' })).toEqual(full('2026-12-17T17:00:00+01:00'));
+    expect(readStart({ start: '2026-12-17T17:00:00+01:00' }, { date: '' })).toEqual(timeOnly('17:00'));
+    expect(readStart({ startTime: '17:00' }, { time: '' })).toEqual({ value: { start: undefined, startTime: undefined } });
+    expect(readStart({ startTime: '17:00' }, undefined)).toEqual(timeOnly('17:00'));
   });
 
   it('says what is wrong', () => {
-    const start = '2026-12-17T17:00:00+01:00';
+    const start = { start: '2026-12-17T17:00:00+01:00' };
     expect(readStart(start, { date: 'x' })).toEqual({ error: 'date' });
     expect(readStart(start, { time: '2500' })).toEqual({ error: 'time' });
-    expect(readStart(undefined, { time: '1700' })).toEqual({ error: 'noDate' });
-    expect(readStart(undefined, { date: '29-03-2026', time: '0230' })).toEqual({ error: 'skipped' });
+    expect(readStart(none, { time: '2500' })).toEqual({ error: 'time' });
+    expect(readStart(none, { date: '29-03-2026', time: '0230' })).toEqual({ error: 'skipped' });
   });
 
-  it('an emptied date removes the time, and an untouched second 0230 stays the second', () => {
-    expect(readStart('2026-12-17T17:00:00+01:00', { date: '' })).toEqual({ iso: undefined });
+  it('both fields emptied remove the start, and an untouched second 0230 stays the second', () => {
+    expect(readStart({ start: '2026-12-17T17:00:00+01:00' }, { date: '', time: '' })).toEqual({
+      value: { start: undefined, startTime: undefined },
+    });
     const second = '2026-10-25T02:30:00+01:00';
-    expect(readStart(second, { time: '0230' })).toEqual({ iso: second });
-    expect(readStart(second, undefined)).toEqual({ iso: second });
+    expect(readStart({ start: second }, { time: '0230' })).toEqual(full(second));
+    expect(readStart({ start: second }, undefined)).toEqual(full(second));
   });
 
   it('is shown without a colon; on the sheet without words', () => {
     const start = '2026-12-17T06:00:00+01:00';
-    expect(formatStart(undefined)).toBe('No time yet');
-    expect(formatStart(start)).toBe('17-12-2026 0600');
-    expect(sheetStart(start)).toBe('17-12-2026\u00a00600');
-    expect(sheetStart(undefined)).toBe('');
+    expect(formatStart({})).toBe('No time yet');
+    expect(formatStart({ start })).toBe('17-12-2026 0600');
+    expect(formatStart({ startTime: '06:00' })).toBe('0600');
+    expect(sheetStart({ start })).toBe('17-12-2026\u00a00600');
+    expect(sheetStart({ startTime: '06:00' })).toBe('0600');
+    expect(sheetStart({})).toBe('');
+  });
+});
+
+describe('a start of only a time', () => {
+  it('is stored, replaces a full start, and is refused together with one', () => {
+    const store = createProjectStore(richProject());
+    const id = store.getState().phases[0]!.id;
+    store.commit(patchPhase(id, { start: undefined, startTime: '06:00' }));
+    const phase = store.getState().phases[0]!;
+    expect(phase.startTime).toBe('06:00');
+    expect(phase).not.toHaveProperty('start');
+    expect(valid(store.getState())).toBe(true);
+    expect(phasePeriod(store.getState().phases, id)).toBeUndefined();
+    const both = structuredClone(store.getState());
+    both.phases[0]!.start = '2026-12-17T06:00:00+01:00';
+    expect(valid(both)).toBe(false);
+    expect(ProjectSchema.safeParse({ ...both, phases: [{ id, name: 'x', startTime: '2400' }] }).success).toBe(false);
   });
 });
 
