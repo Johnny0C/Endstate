@@ -1,6 +1,6 @@
 # Phase 6 plan: phases, tasks and timeline
 
-Endstate · 2026-12-17 · Status: **approved by the owner, 2026-12-17** (by starting stage 6.1)
+Endstate · 2026-12-17 · Status: **approved by the owner, 2026-12-17** (by starting stage 6.1). **Stages 6.3 to 6.5 are replaced by `plan-rework.md` (owner, 2026-12-18, decision 60).** Stage 6.3 below was built and is taken out again in rework stage R1.
 
 ## Context
 Phase 5 is approved. Phases, tasks and the timeline are the last empty parts of the workspace: their panels say "Comes in Phase 6", and the Tijdlijn and Opgedragen deeltaken blocks on the sheet print only their label. This phase fills them in (master prompt 9.3 to 9.6).

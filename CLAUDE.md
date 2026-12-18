@@ -274,7 +274,7 @@ Read this file first in every session.
     - A frame of 62 seconds in one run was Windows going into standby (System log, Kernel-Power 506 and 507). Check that log before hunting for a freeze.
     - In Windows PowerShell 5.1, `Get-Content` without `-Encoding utf8` damages "×" and "±" when the file is written back. Edit files with the Edit tool or node.
   - **Footer DONE (2026-12-16, owner's request):** version, "Made in NL", Dutch and Ukrainian flag (`src/shell/Footer.tsx`).
-- **Phase 6 (phases, tasks, timeline) is IN PROGRESS.** The owner approved the plan on 2026-12-17: `docs/phase6/plan.md`. Five stages (6.1 to 6.5), one per session, each tested and committed. Decisions 57 to 59 come from the owner's answers.
+- **Phase 6 (phases, tasks, timeline) is IN PROGRESS.** The owner approved the plan on 2026-12-17: `docs/phase6/plan.md`. Decisions 57 to 59 come from the owner's answers. **On 2026-12-18 the owner replaced stages 6.3 to 6.5 with `docs/phase6/plan-rework.md` (decision 60): stages R1 (take out the timeline editor; phases and tasks get only a start), R2 (phase lines on the sheet), R3 (close the phase). Next: R1.**
   - **6.1 DONE (2026-12-17).** Typed times (`src/model/time.ts`) and `src/planning`: `ops.ts` (phase recipes), `period.ts` + `PeriodFields.tsx` (date and time fields), `PhasesPanel.tsx`, `PhaseDetails.tsx` (also the phases of a sketch). 629 unit tests, 266/266 e2e checks pass.
   - Stage 6.1 notes:
     - `PeriodFields` is meant for tasks and events too. A milestone has one time, so 6.3 must add a variant without an end.
@@ -292,7 +292,7 @@ Read this file first in every session.
     - The description of a task and its sketch are not printed (decision 58); the field says so for the description.
     - Windows sees `taskTable.ts` and `TaskTable.tsx` as one name: do not give two files names that differ only in capitals.
     - In e2e, type dates and times with real keys and leave the last field with Tab. `fill()` on the next field comes before React has taken in the blur of the one before it.
-  - **6.3 DONE (2026-12-18).** The timeline editor in the bottom panel (now 200 px high): `src/planning/timeline.ts` (pure: items, "No time yet", rows, axis steps from 1 minute to 12 months in Dutch time, zoom and "Show all"), `TimelinePanel.tsx`, `EntryDetails.tsx` (milestones and events in Properties), entry recipes in `ops.ts`, `PeriodFields` with `single` and `required`. `Selection` has the kind `entry`. 670 unit tests, 294/294 e2e checks pass. **Next: 6.4 (dragging, and the Tijdlijn block).**
+  - **6.3 DONE (2026-12-18), then replaced by decision 60; R1 takes it out again.** The timeline editor in the bottom panel (now 200 px high): `src/planning/timeline.ts` (pure: items, "No time yet", rows, axis steps from 1 minute to 12 months in Dutch time, zoom and "Show all"), `TimelinePanel.tsx`, `EntryDetails.tsx` (milestones and events in Properties), entry recipes in `ops.ts`, `PeriodFields` with `single` and `required`. `Selection` has the kind `entry`. 670 unit tests, 294/294 e2e checks pass. **Next: 6.4 (dragging, and the Tijdlijn block).**
   - Stage 6.3 notes:
     - The view is view state; `project.timeline.start`/`end` are not used. "Show all" (undefined view) follows the content until the timeline is zoomed or moved.
     - Rows are packed in px with room for each name, so they change with the zoom but not when moving along.
@@ -406,7 +406,16 @@ Read this file first in every session.
 58. **Tasks on the sheet (owner, 2026-12-17):** the Opgedragen deeltaken block prints a table: number, task, who, time, phase.
 59. **Tijdlijn on the sheet (owner, 2026-12-17):** phases, milestones and events only. The timeline editor on the screen also shows tasks and sketches.
 
+60. **Phase lines instead of a timeline editor (owner, 2026-12-18, sketch; amends decisions 57 to 59, Phase 6 plan choices 2 to 6 and 10, and master prompt 9.6):**
+    - Each phase gets a movable dotted vertical line on the planning sheet, from the top of the Tijdlijn down through the sketch area, stopping at Opgedragen deeltaken. A line marks the **end** of its phase; the first phase starts at the left edge.
+    - The Tijdlijn strip shows a column per phase with its name and start time (`Fase 1  17-12-2026 0600`). Columns follow the order of the Phases list.
+    - Phases and tasks record **only a start time**. A phase lasts until the next one starts. The Tijd column of the task table shows the start (amends 58).
+    - One default colour (dark blue) for the lines and labels; no phase colour option.
+    - The timeline editor (stage 6.3), milestones and events, and the bottom panel are taken out. The planning view becomes a separate feature after the project is finished; its 6.3 code is in commit `43bf37c`. Stored ends, colours and timeline entries stay in the format (no migration) but are not shown or used.
+    - Plan: `docs/phase6/plan-rework.md`.
+
 ### Noted for later (owner)
+- 2026-12-18: a planning view (timeline editor with phases, tasks, milestones and events, zoom), as a separate feature after the project is finished (decision 60). Start from commit `43bf37c`.
 
 - 2026-12-16: the name of an assembly area (field T, decision 53) should stand BELOW the "AA" / "TAA" text. Shelved by the owner; not built yet.
 - 2026-12-16: composition of control measures (8.1.3, p. 392, Figure 8-1): a unit symbol with its amplifiers inside an attack arrow or feint, and text amplifiers inside an area. Text amplifiers are stage 5.4. A symbol can be put on an arrow by hand today, but does not move with it; "attach a symbol to a graphic" is NOT in any plan. Owner decided (2026-12-17): a nice to have, to be built in the cleanup phase, not now.
