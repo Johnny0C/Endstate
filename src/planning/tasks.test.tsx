@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-// Tasks (stage 6.2): the changes, the panel, the details in Properties and the table on the sheet.
+// Tasks (stage 6.2; only a start since decision 60): the changes, the panel, the details in Properties
+// and the table on the sheet.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -8,8 +9,7 @@ import { blocksOf } from '../model/template';
 import { createProjectStore, useProject, type ProjectStore } from '../project/store';
 import { TaskTable } from '../sheet/TaskTable';
 import { richProject } from '../test/fixtures';
-import { addTask, deletePhase, deleteTask, moveTask, nextTaskName, patchTask } from './ops';
-import { outsidePeriod } from './period';
+import { addTask, deletePhase, deleteTask, moveTask, nextTaskName, patchPhase, patchTask } from './ops';
 import { TaskDetails } from './TaskDetails';
 import { TasksPanel } from './TasksPanel';
 
@@ -36,10 +36,9 @@ describe('changes to tasks', () => {
     expect(valid(store)).toBe(true);
   });
 
-  it('refuses an end before the start, and a link to what does not exist', () => {
+  it('refuses a link to what does not exist', () => {
     const store = createProjectStore(richProject());
     const { id } = store.getState().tasks[0]!;
-    expect(store.commit(patchTask(id, { end: '2026-12-14T00:00:00+01:00' }))).toBe(false);
     expect(store.commit(patchTask(id, { sketchId: NEW }))).toBe(false);
     expect(store.commit(patchTask(id, { phaseId: NEW }))).toBe(false);
     store.commit(patchTask(id, { sketchId: undefined, phaseId: undefined }));
@@ -56,15 +55,6 @@ describe('changes to tasks', () => {
     expect(store.commit(moveTask(NEW, id))).toBe(false);
     store.commit(moveTask(NEW, undefined));
     expect(names(store)).toEqual(['Verken route', 'Tweede']);
-  });
-
-  it('knows when a task is outside its phase; an open end sets no limit', () => {
-    const phase = { start: '2026-12-15T06:00:00+01:00', end: '2026-12-15T17:00:00+01:00' };
-    expect(outsidePeriod(phase, phase)).toBe(false);
-    expect(outsidePeriod({ start: '2026-12-15T05:59:00+01:00' }, phase)).toBe(true);
-    expect(outsidePeriod({ end: '2026-12-15T17:01:00+01:00' }, phase)).toBe(true);
-    expect(outsidePeriod({ end: '2026-12-15T17:01:00+01:00' }, { start: phase.start })).toBe(false);
-    expect(outsidePeriod({}, phase)).toBe(false);
   });
 });
 
@@ -121,10 +111,11 @@ describe('the Tasks panel, the details and the table', () => {
     pick('Phase', 'Fase 2');
     pick('Sketch', 'Kaart');
     expect(rows()).toEqual([
-      ['1', 'Verken route', 'A-Cie', '15-12-2026 0700 –', 'Fase 1'],
-      ['2', 'Beveilig brug', 'B-Cie', '15-12-2026 0800 –', 'Fase 2'],
+      ['1', 'Verken route', 'A-Cie', '15-12-2026 0700', 'Fase 1'],
+      ['2', 'Beveilig brug', 'B-Cie', '15-12-2026 0800', 'Fase 2'],
     ]);
-    expect(screen.getByRole('button', { name: /Beveilig brug/ }).textContent).toContain('B-Cie · From 15-12-2026 0800');
+    expect(screen.getByRole('button', { name: /Beveilig brug/ }).textContent).toContain('B-Cie · 15-12-2026 0800');
+    expect(screen.queryByLabelText('End date')).toBeNull();
     expect(store.getState().tasks[1]!.sketchId).toBe(store.getState().sketches[1]!.id);
     expect(valid(store)).toBe(true);
     pick('Phase', 'None');
@@ -143,19 +134,26 @@ describe('the Tasks panel, the details and the table', () => {
     expect(field('Task name').value).toBe('Verken route');
   });
 
-  it('says that a task is outside its phase, and stores it anyway', () => {
+  it('says that a task starts outside its phase, which lasts until the next one starts', () => {
     const store = open();
     fireEvent.click(screen.getByRole('button', { name: /Verken route/ }));
     expect(screen.queryByTestId('task-outside')).toBeNull();
-    type('End date', '16-12-2026');
-    expect(screen.getByTestId('task-outside').textContent).toContain('"Fase 1"');
-    expect(store.getState().tasks[0]!.end).toBe('2026-12-16T23:59:00+01:00');
+    type('Start date', '14-12-2026');
+    expect(screen.getByTestId('task-outside').textContent).toBe(
+      'This task starts outside "Fase 1" (From 15-12-2026 0600). That is allowed; nothing is moved.',
+    );
+    expect(store.getState().tasks[0]!.start).toBe('2026-12-14T07:00:00+01:00');
+    type('Start date', '15-12-2026');
+    expect(screen.queryByTestId('task-outside')).toBeNull();
+    // Fase 2 starting at 0700 ends Fase 1 there.
+    act(() => void store.commit(patchPhase(store.getState().phases[1]!.id, { start: '2026-12-15T07:00:00+01:00' })));
+    expect(screen.getByTestId('task-outside').textContent).toContain('(15-12-2026 0600 – 0700)');
   });
 
   it('deleting the phase empties its cell and keeps the task', () => {
     const store = open();
     act(() => void store.commit(deletePhase(store.getState().phases[0]!.id)));
-    expect(rows()).toEqual([['1', 'Verken route', 'A-Cie', '15-12-2026 0700 –', '']]);
+    expect(rows()).toEqual([['1', 'Verken route', 'A-Cie', '15-12-2026 0700', '']]);
   });
 
   it('reordering changes the numbers in both', () => {

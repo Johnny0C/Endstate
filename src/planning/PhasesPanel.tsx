@@ -12,7 +12,7 @@ import {
   patchPhase,
   phaseLinks,
 } from './ops';
-import { formatPeriod } from './period';
+import { formatStart } from './period';
 import { PlanList } from './PlanList';
 
 interface Props {
@@ -28,16 +28,11 @@ export function PhasesPanel({ project, store, selectedId, onSelect }: Props) {
   return (
     <PlanList
       kind="phases"
-      items={phases.map((p) => ({
+      items={phases.map((p, i) => ({
         id: p.id,
         name: p.name,
-        note: formatPeriod(p),
-        mark: (
-          <span
-            className={`layer-row__tag ${p.color ? '' : 'layer-row__tag--none'}`}
-            style={p.color ? { background: p.color } : undefined}
-          />
-        ),
+        note: formatStart(p.start),
+        mark: <span className="plan-row__number">{i + 1}</span>,
       }))}
       selectedId={selectedId}
       onSelect={onSelect}
@@ -65,7 +60,6 @@ export function deleteBody(project: Project, phase: Phase): string {
   const links = [
     n.sketches && t(n.sketches === 1 ? 'phases.links.sketch' : 'phases.links.sketches', { n: n.sketches }),
     n.tasks && t(n.tasks === 1 ? 'phases.links.task' : 'phases.links.tasks', { n: n.tasks }),
-    n.entries && t(n.entries === 1 ? 'phases.links.entry' : 'phases.links.entries', { n: n.entries }),
   ].filter((x): x is string => typeof x === 'string');
   return links.length
     ? t('phases.deleteLinked', { name: phase.name, links: links.join(', ') })

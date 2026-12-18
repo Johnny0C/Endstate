@@ -4,7 +4,7 @@
 import { wrapWords, type TextMeasure } from '../canvas/render';
 import type { Phase, Sheet, Task } from '../model/schema';
 import type { BlockNode } from '../model/template';
-import { sheetPeriod } from '../planning/period';
+import { sheetStart } from '../planning/period';
 import defaultTemplate from '../templates/sheet-template.default.json';
 import { MINIMUM_LABEL_MM } from './labelFit';
 import { contentRect, type Rect } from './layout';
@@ -103,7 +103,7 @@ export function layoutTaskTable(
     nr: String(i + 1),
     task: x.name,
     who: x.responsible ?? '',
-    time: sheetPeriod(x),
+    time: sheetStart(x.start),
     phase: (x.phaseId !== undefined && phaseNames.get(x.phaseId)) || '',
   }));
 

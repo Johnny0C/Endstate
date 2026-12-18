@@ -21,7 +21,7 @@ The project screen around the sheet (wireframe screen 1) or around one sketch op
   sketch" (with confirmation) on a planning sheet; Phases and Tasks: `src/planning/`;
   Symbol library: `src/library/`), right (Properties of the selection: block size
   and label renames, sketch name and size, frame position and size in mm with the clipped warning,
-  Edit on the sheet, Open full-size, Duplicate sketch; Layers: `src/layers/`; Symbol details: `src/library/`), bottom (Timeline editor: Phase 6).
+  Edit on the sheet, Open full-size, Duplicate sketch; Layers: `src/layers/`; Symbol details: `src/library/`). There is no bottom panel (decision 60).
   In a sketch view the left panel is Tools (Phase 3) and Symbol library (`src/library/`), and Properties
   shows the style of the selected objects, or of new objects while a drawing tool is picked
   (`src/drawing/ObjectStyle.tsx`, `StyleFields.tsx`; presets and defaults in `presets.ts`).

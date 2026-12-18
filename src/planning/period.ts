@@ -1,26 +1,23 @@
-// Start and end of a phase or task (phase 6, choices 2 and 3): reading what was typed into the date
-// and time fields, and showing a period as text. Pure; the fields are in PeriodFields.tsx.
+// The start of a phase or task (decision 60: only a start; a phase lasts until the next one starts):
+// reading what was typed into the date and time fields, and showing times as text. Pure; the fields
+// are in StartFields.tsx. Ends stored before decision 60 stay in the file but are not shown or used.
 import { t } from '../i18n/t';
+import type { Phase } from '../model/schema';
 import { formatDateTime, momentsAt, parseDate, parseTime } from '../model/time';
 
-export type Edge = 'start' | 'end';
-
+/** A start and, for a phase, the start of the next one. */
 export interface Period {
   start?: string | undefined;
   end?: string | undefined;
 }
 
 /** What is typed and not yet accepted; undefined = the field shows the stored value. */
-export interface EdgeDraft {
+export interface StartDraft {
   date?: string | undefined;
   time?: string | undefined;
 }
-export type PeriodDraft = { [K in Edge]?: EdgeDraft | undefined };
 
-export type EdgeError = 'date' | 'time' | 'noDate' | 'skipped' | 'required';
-
-/** Without a time, a start is the beginning of that day and an end the end of it. */
-const DEFAULT_TIME: Record<Edge, string> = { start: '00:00', end: '23:59' };
+export type StartError = 'date' | 'time' | 'noDate' | 'skipped';
 
 /** The texts in the two fields for a stored time. */
 export function fieldsOf(iso: string | undefined): { date: string; time: string } {
@@ -28,12 +25,14 @@ export function fieldsOf(iso: string | undefined): { date: string; time: string 
   return { date, time };
 }
 
-/** Reads one edge. An emptied date removes the time; unchanged fields keep the stored moment exactly. */
-export function readEdge(
-  edge: Edge,
+/**
+ * Reads the two fields. Without a time it is the beginning of that day. An emptied date removes the
+ * start; unchanged fields keep the stored moment exactly.
+ */
+export function readStart(
   stored: string | undefined,
-  draft: EdgeDraft | undefined,
-): { iso: string | undefined } | { error: EdgeError } {
+  draft: StartDraft | undefined,
+): { iso: string | undefined } | { error: StartError } {
   const shown = fieldsOf(stored);
   const date = (draft?.date ?? shown.date).trim();
   const time = (draft?.time ?? shown.time).trim();
@@ -41,67 +40,49 @@ export function readEdge(
   if (date === '') return draft?.time?.trim() ? { error: 'noDate' } : { iso: undefined };
   const day = parseDate(date);
   if (day === undefined) return { error: 'date' };
-  const clock = time === '' ? DEFAULT_TIME[edge] : parseTime(time);
+  const clock = time === '' ? '00:00' : parseTime(time);
   if (clock === undefined) return { error: 'time' };
   const iso = momentsAt(day, clock)[0];
   return iso === undefined ? { error: 'skipped' } : { iso };
 }
 
-export const endsBeforeStart = ({ start, end }: Period): boolean =>
-  start !== undefined && end !== undefined && Date.parse(end) < Date.parse(start);
+/** "17-12-2026 0600", or "No start yet". */
+export const formatStart = (iso: string | undefined): string =>
+  iso === undefined ? t('period.none') : formatDateTime(iso);
 
-export interface ReadPeriod {
-  /** What to store: an edge that cannot be read keeps its stored value. */
-  next: Period;
-  errors: Partial<Record<Edge, EdgeError>>;
-  /** The end is before the start: nothing may be stored until one of them changes. */
-  order: boolean;
+/**
+ * A start as printed on the sheet: no words, because the sheet is not in the language of the app.
+ * "17-12-2026 0600"; "" without a start. The space may not be broken.
+ */
+export function sheetStart(iso: string | undefined): string {
+  if (iso === undefined) return '';
+  const { date, time } = fieldsOf(iso);
+  return `${date}\u00a0${time}`;
 }
 
 /**
- * Both edges are read together, so a whole period can be moved: first one edge, then the other. A
- * `required` edge (the time of a milestone or event) cannot be emptied.
+ * When a phase lasts: from its start until the start of the next phase in the list that has one.
+ * That one must be later; otherwise the end is open. No start of its own: undefined.
  */
-export function readPeriod(stored: Period, draft: PeriodDraft, required: readonly Edge[] = []): ReadPeriod {
-  const errors: ReadPeriod['errors'] = {};
-  const read = (edge: Edge) => {
-    const r = readEdge(edge, stored[edge], draft[edge]);
-    if ('iso' in r && (r.iso !== undefined || !required.includes(edge))) return r.iso;
-    errors[edge] = 'error' in r ? r.error : 'required';
-    return stored[edge];
-  };
-  const next = { start: read('start'), end: read('end') };
-  return { next, errors, order: endsBeforeStart(next) };
+export function phasePeriod(phases: readonly Pick<Phase, 'id' | 'start'>[], id: string): Period | undefined {
+  const i = phases.findIndex((p) => p.id === id);
+  const start = phases[i]?.start;
+  if (i < 0 || start === undefined) return undefined;
+  const next = phases.slice(i + 1).find((p) => p.start !== undefined)?.start;
+  return next !== undefined && Date.parse(next) > Date.parse(start) ? { start, end: next } : { start };
 }
 
-/**
- * A period as printed on the sheet: no words, because the sheet is not in the language of the app.
- * "15-12-2026 0600 – 1700"; a missing start or end stays open; "" without both. The only normal space
- * is where the text may be broken over two lines.
- */
-export function sheetPeriod({ start, end }: Period): string {
-  const a = fieldsOf(start);
-  const b = fieldsOf(end);
-  const until = a.date === b.date ? b.time : `${b.date}\u00a0${b.time}`;
-  if (start === undefined) return end === undefined ? '' : `–\u00a0${until}`;
-  const from = `${a.date}\u00a0${a.time}\u00a0–`;
-  return end === undefined ? from : `${from} ${until}`;
+/** A start before the period, or at or after its end (that is when the next phase begins). */
+export function startsOutside(start: string | undefined, period: Period): boolean {
+  if (start === undefined || period.start === undefined) return false;
+  const at = Date.parse(start);
+  return at < Date.parse(period.start) || (period.end !== undefined && at >= Date.parse(period.end));
 }
 
-/** Part of a period lies before the start or after the end of another one. Open ends set no limit. */
-export function outsidePeriod(period: Period, of: Period): boolean {
-  const from = of.start === undefined ? -Infinity : Date.parse(of.start);
-  const until = of.end === undefined ? Infinity : Date.parse(of.end);
-  return [period.start, period.end].some(
-    (x) => x !== undefined && (Date.parse(x) < from || Date.parse(x) > until),
-  );
-}
-
-/** "15-12-2026 0600 – 1700"; the end's date is left out when it is the same day. */
+/** "15-12-2026 0600 – 1700"; the end's date is left out when it is the same day. Open end: "From …". */
 export function formatPeriod({ start, end }: Period): string {
-  if (start === undefined && end === undefined) return t('period.none');
-  if (end === undefined) return t('period.from', { start: formatDateTime(start as string) });
-  if (start === undefined) return t('period.until', { end: formatDateTime(end) });
+  if (start === undefined) return t('period.none');
+  if (end === undefined) return t('period.from', { start: formatDateTime(start) });
   const a = fieldsOf(start);
   const b = fieldsOf(end);
   return t('period.range', {

@@ -2690,42 +2690,42 @@ async function suite(kind, port) {
       await row('Phase 1').click();
       await details.getByLabel('Phase name').fill('Verplaatsing');
       await details.getByLabel('Description').fill('Naar de brug');
-      // Typed with the keyboard only; a time of four digits, and an end without a time.
+      // Typed with the keyboard only; a date without a time is 0000, then a time of four digits.
+      const onlyStart =
+        (await details.getByLabel('End date').count()) === 0 &&
+        (await details.getByRole('group', { name: /colour/i }).count()) === 0;
       await details.getByLabel('Start date').click();
       await page.keyboard.type('17-12-2026');
       await page.keyboard.press('Tab');
+      const noTime = await details.getByLabel('Start time').inputValue();
       await page.keyboard.press('Control+A');
       await page.keyboard.type('0600');
-      await details.getByLabel('End date').fill('17-12-2026');
-      await page.keyboard.press('Tab');
-      const endTime = await details.getByLabel('End time').inputValue();
-      await page.keyboard.press('Control+A');
-      await page.keyboard.type('1700');
       // A press on the sheet takes the fields away: what was typed last is still kept.
       await page.locator('[data-block-id="opdracht"]').click();
       check(
-        'phases: added, named and timed; 1700 is accepted, an end without a time is 2359',
+        'phases: added, named and given a start only (no end, no colour); 0600 is accepted, a date alone is 0000',
         (await names()).join() === 'Verplaatsing,Phase 2,Phase 3' &&
-          endTime === '2359' &&
-          (await times())[0] === '17-12-2026 0600 – 1700',
-        JSON.stringify({ names: await names(), endTime, time: (await times())[0] }),
+          onlyStart &&
+          noTime === '0000' &&
+          (await times())[0] === '17-12-2026 0600',
+        JSON.stringify({ names: await names(), onlyStart, noTime, time: (await times())[0] }),
       );
 
       await row('Verplaatsing').click();
       const kept = await details.getByLabel('Description').inputValue();
-      await details.getByLabel('End date').fill('16-12-2026');
+      await details.getByLabel('Start time').fill('2500');
       await page.keyboard.press('Enter');
       const refused = (await details.getByRole('alert').textContent()) ?? '';
       const notStored = (await times())[0];
-      await details.getByLabel('End date').click();
+      await details.getByLabel('Start time').click();
       await page.keyboard.press('Escape');
       check(
-        'phases: an end before the start is refused with a message, and Esc takes it back',
+        'phases: a time that cannot be read is refused with a message, and Esc takes it back',
         kept === 'Naar de brug' &&
-          refused.includes('before the start') &&
-          notStored === '17-12-2026 0600 – 1700' &&
+          refused.includes('0000 to 2359') &&
+          notStored === '17-12-2026 0600' &&
           (await details.getByRole('alert').count()) === 0 &&
-          (await details.getByLabel('End date').inputValue()) === '17-12-2026',
+          (await details.getByLabel('Start time').inputValue()) === '0600',
         refused,
       );
 
@@ -2753,7 +2753,6 @@ async function suite(kind, port) {
       await shot('phases-sketch');
       await row('Phase 2').click();
       await details.getByLabel('Sketch 1').check();
-      await details.getByRole('button', { name: 'Phase colour: Blue' }).click();
       await shot('phases');
       // Opened full-size, the sketch shows both too.
       await page.getByRole('button', { name: 'Open sketch "Sketch 1" full-size' }).click();
@@ -2805,11 +2804,10 @@ async function suite(kind, port) {
       const reloaded = { names: (await names()).join(), time: (await times())[1] };
       await row('Phase 2').first().click();
       check(
-        'phases: order, times, links and colour are kept after an offline reload',
+        'phases: order, start times and links are kept after an offline reload',
         reloaded.names === 'Phase 3,Verplaatsing,Phase 2,Phase 2 copy' &&
-          reloaded.time === '17-12-2026 0600 – 1700' &&
-          (await details.getByLabel('Sketch 1').isChecked()) &&
-          (await details.getByRole('button', { name: 'Phase colour: Blue' }).getAttribute('aria-pressed')) === 'true',
+          reloaded.time === '17-12-2026 0600' &&
+          (await details.getByLabel('Sketch 1').isChecked()),
         JSON.stringify(reloaded),
       );
       await page.context().setOffline(false);
@@ -2840,8 +2838,6 @@ async function suite(kind, port) {
       for (const [name, text] of [
         ['Start date', '17-12-2026'],
         ['Start time', '0500'],
-        ['End date', '17-12-2026'],
-        ['End time', '1200'],
       ]) {
         await details.getByLabel(name).click();
         await page.keyboard.press('Control+A');
@@ -2854,9 +2850,10 @@ async function suite(kind, port) {
       const first = (await cells())[0];
       await shot('tasks');
       check(
-        'tasks: all fields are filled in, the table on the sheet follows, and a task outside its phase gets a note',
-        first?.join('|') === '1|Verken de route naar de brug|A-Cie|17-12-2026 0500 – 1200|Verplaatsing' &&
-          outside.includes('Verplaatsing'),
+        'tasks: all fields are filled in (start only), the table shows the start, and a task starting before its phase gets a note',
+        first?.join('|') === '1|Verken de route naar de brug|A-Cie|17-12-2026 0500|Verplaatsing' &&
+          (await details.getByLabel('End date').count()) === 0 &&
+          outside.includes('"Verplaatsing" (From 17-12-2026 0600)'),
         JSON.stringify({ first, outside }),
       );
 
@@ -2964,7 +2961,7 @@ async function suite(kind, port) {
       await row('Verken').click();
       check(
         'tasks: order, fields, links and headings are kept after an offline reload',
-        back?.join('|') === '1|Verken de route naar de brug|A-Cie|17-12-2026 0500 – 1200|Verplaatsing' &&
+        back?.join('|') === '1|Verken de route naar de brug|A-Cie|17-12-2026 0500|Verplaatsing' &&
           (await panel.locator('[data-plan-id]').count()) === 15 &&
           (await details.getByLabel('Description').inputValue()) === 'Let op mijnen' &&
           (await details.getByLabel('Sketch', { exact: true }).locator('option:checked').textContent()) === 'Sketch 1' &&
@@ -2974,138 +2971,17 @@ async function suite(kind, port) {
       await page.context().setOffline(false);
     }
 
-    // ---- Stage 6.3: the timeline editor, offline, in the same project. ----
+    // ---- Decision 60 (stage R1): the timeline editor and the bottom panel are gone. ----
     {
-      await page.context().setOffline(true);
-      const tl = page.getByTestId('timeline');
-      const plot = page.getByTestId('timeline-plot');
-      const props = page.getByTestId('properties');
-      const entry = page.getByTestId('entry-details');
-      const item = (name) => tl.getByRole('listitem', { name: new RegExp(`^${name}`) });
-      const shot = async (name) => {
-        if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(repo, `out/${kind}-${name}.png`) });
-      };
-      // What 6.1 and 6.2 made is there, from its own data; Sketch 1 is there through Verplaatsing.
-      const untimed = (await page.getByTestId('timeline-untimed').innerText()).replace(/\s+/g, ' ');
+      const workspace = await page.locator('.workspace').boundingBox();
+      const canvas = await page.locator('.ws-canvas').boundingBox();
       check(
-        'timeline: phases, tasks and a sketch (through its phase) are shown; what has no time is listed',
-        (await item('Phase "Verplaatsing", 17-12-2026 0600 – 1700').count()) === 1 &&
-          (await item('Task "Verken de route naar de brug", 17-12-2026 0500 – 1200').count()) === 1 &&
-          (await item('Sketch "Sketch 1", 17-12-2026 0600 – 1700').count()) === 1 &&
-          untimed.includes('Phase Phase 3') &&
-          untimed.includes('Task Beveilig de brug') &&
-          (await tl.getByTestId('timeline-axis').innerText()).includes('17-12-2026'),
-        untimed,
+        'no timeline editor and no bottom panel: the sheet gets the whole height',
+        (await page.getByTestId('panel-bottom').count()) === 0 &&
+          (await page.getByRole('button', { name: '+ Milestone' }).count()) === 0 &&
+          Math.abs(workspace.y + workspace.height - (canvas.y + canvas.height)) < 2,
+        JSON.stringify({ workspace, canvas }),
       );
-
-      // A milestone: added, named and timed with the keyboard in Details; it moves on the timeline.
-      await tl.getByRole('button', { name: '+ Milestone' }).click();
-      const added = (await entry.count()) === 1 && (await entry.getByLabel('Name', { exact: true }).inputValue());
-      await entry.getByLabel('Name', { exact: true }).fill('Brug bereikt');
-      for (const [name, text] of [
-        ['Date', '17-12-2026'],
-        ['Time', '1100'],
-      ]) {
-        await entry.getByLabel(name, { exact: true }).click();
-        await page.keyboard.press('Control+A');
-        await page.keyboard.type(text);
-      }
-      await page.keyboard.press('Tab');
-      await entry.getByLabel('Phase', { exact: true }).selectOption({ label: 'Verplaatsing' });
-      const milestone = item('Milestone "Brug bereikt", 17-12-2026 1100');
-      check(
-        'timeline: a milestone is added and selected, then named, timed and linked in Details',
-        added === 'Milestone 1' &&
-          (await milestone.count()) === 1 &&
-          (await milestone.getAttribute('aria-pressed')) === 'true' &&
-          (await entry.getByLabel('End date').count()) === 0,
-        String(added),
-      );
-
-      // An event with an end; turning it into a milestone drops the end, and undo brings it back.
-      await tl.getByRole('button', { name: '+ Event' }).click();
-      for (const [name, text] of [
-        ['Start date', '17-12-2026'],
-        ['Start time', '1300'],
-        ['End date', '17-12-2026'],
-        ['End time', '1500'],
-      ]) {
-        await entry.getByLabel(name).click();
-        await page.keyboard.press('Control+A');
-        await page.keyboard.type(text);
-      }
-      await page.keyboard.press('Tab');
-      const event = await item('Event "Event 1", 17-12-2026 1300 – 1500').count();
-      await entry.getByLabel('Milestone (one moment)').check();
-      const turned = await item('Milestone "Event 1", 17-12-2026 1300').count();
-      await page.keyboard.press('Control+z');
-      check(
-        'timeline: an event has a start and an end; as a milestone it loses the end, and undo restores it',
-        event === 1 && turned === 1 && (await item('Event "Event 1", 17-12-2026 1300 – 1500').count()) === 1,
-        JSON.stringify({ event, turned }),
-      );
-      await shot('timeline');
-
-      // Clicking items selects them; double-clicking the sketch opens it full-size.
-      await item('Phase "Verplaatsing"').click();
-      const phaseShown = (await page.getByTestId('phase-details').count()) === 1;
-      await item('Task "Verken').click();
-      const taskShown = (await page.getByTestId('task-details').count()) === 1;
-      await page.getByTestId('timeline-untimed').getByRole('button', { name: /Phase 3/ }).click();
-      const untimedShown = (await props.getByLabel('Phase name').inputValue()) === 'Phase 3';
-      await item('Sketch "Sketch 1"').dblclick();
-      await page.waitForSelector('[data-testid="paper"][data-sketch-id]', { timeout: 5000 });
-      const opened = await page.locator('.breadcrumb__item--current').textContent();
-      await page.getByTestId('back-to-sheet').click();
-      await page.waitForSelector('[data-block-id="operatieschets"]', { timeout: 5000 });
-      check(
-        'timeline: a click selects a phase, a task or an item without a time; a double-click opens the sketch',
-        phaseShown && taskShown && untimedShown && opened === 'Sketch 1',
-        JSON.stringify({ phaseShown, taskShown, untimedShown, opened }),
-      );
-
-      // Zoom with the wheel at the pointer: finer steps, and the moment under the pointer stays put.
-      const box = await plot.boundingBox();
-      const stepBefore = await plot.getAttribute('data-step');
-      const read = async () => ({
-        start: Number(await plot.getAttribute('data-start')),
-        msPerPx: Number(await plot.getAttribute('data-ms-per-px')),
-      });
-      const v0 = await read();
-      const atX = box.width * 0.6;
-      await page.mouse.move(box.x + atX, box.y + 80);
-      for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -200);
-      await page.waitForTimeout(100);
-      const v1 = await read();
-      const stepZoomed = await plot.getAttribute('data-step');
-      // Dragging the background moves along.
-      await page.mouse.move(box.x + 40, box.y + 20);
-      await page.mouse.down();
-      await page.mouse.move(box.x + 240, box.y + 20, { steps: 4 });
-      await page.mouse.up();
-      const v2 = await read();
-      await tl.getByRole('button', { name: 'Show all' }).click();
-      const v3 = await read();
-      check(
-        'timeline: the wheel zooms at the pointer to finer steps, dragging moves along, "Show all" goes back',
-        v1.msPerPx < v0.msPerPx / 4 &&
-          stepZoomed !== stepBefore &&
-          Math.abs(v0.start + atX * v0.msPerPx - (v1.start + atX * v1.msPerPx)) < 2 * v0.msPerPx &&
-          Math.abs(v1.start - 200 * v1.msPerPx - v2.start) < 2 * v1.msPerPx &&
-          v3.msPerPx === v0.msPerPx,
-        JSON.stringify({ v0, v1, v2, v3, stepBefore, stepZoomed }),
-      );
-
-      await page.waitForTimeout(1500);
-      await page.reload();
-      await page.waitForSelector('[data-block-id="operatieschets"]', { timeout: 8000 });
-      await item('Milestone "Brug bereikt"').click();
-      check(
-        'timeline: milestones and events, with their times and links, are kept after an offline reload',
-        (await item('Event "Event 1", 17-12-2026 1300 – 1500').count()) === 1 &&
-          (await entry.getByLabel('Phase', { exact: true }).locator('option:checked').textContent()) === 'Verplaatsing',
-      );
-      await page.context().setOffline(false);
     }
 
     // A blank canvas opens on its sheet view: the page with its page sketch and no blocks.
@@ -3323,6 +3199,7 @@ async function suite(kind, port) {
       serverGone ? '' : 'server still up',
     );
   } catch (e) {
+    fs.writeFileSync(path.join(repo, `out/e2e-err-${kind}.txt`), String(e));
     check('suite ran without errors', false, String(e).split('\n')[0]);
   } finally {
     await ctx?.close();

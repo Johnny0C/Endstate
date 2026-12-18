@@ -31,7 +31,7 @@
 
 ![A placed symbol with its details, and the card that names its values](docs/phase4/screenshots/04-placed-symbol.png)
 
-**Phases** can be made, timed, ordered and linked to sketches. **Tasks** get a unit or person, a time, a phase and a sketch, and are printed as a table in the Opgedragen deeltaken block. The timeline panel is visible and says which phase will build it.
+**Phases** can be made, timed, ordered and linked to sketches. **Tasks** get a unit or person, a time, a phase and a sketch, and are printed as a table in the Opgedragen deeltaken block. Phases and tasks have a start time only; the phase lines in the Tijdlijn block come later in Phase 6.
 
 ## What it will do when finished
 

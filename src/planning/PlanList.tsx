@@ -10,7 +10,7 @@ import { ConfirmDialog } from '../shell/ConfirmDialog';
 export interface PlanItem {
   id: string;
   name: string;
-  /** In front of the name: the colour of a phase, the number of a task. */
+  /** In front of the name: the number of a phase or task. */
   mark: ReactNode;
   /** The small line below the name. */
   note: string;

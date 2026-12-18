@@ -4,7 +4,7 @@ import { t } from '../i18n/t';
 import type { Project } from '../model/schema';
 import type { ProjectStore } from '../project/store';
 import { addTask, deleteTask, moveTask, nextTaskName, patchTask } from './ops';
-import { formatPeriod } from './period';
+import { formatStart } from './period';
 import { PlanList } from './PlanList';
 
 interface Props {
@@ -22,7 +22,7 @@ export function TasksPanel({ project, store, selectedId, onSelect }: Props) {
       items={tasks.map((x, i) => ({
         id: x.id,
         name: x.name,
-        note: [x.responsible, formatPeriod(x)].filter(Boolean).join(' · '),
+        note: [x.responsible, formatStart(x.start)].filter(Boolean).join(' · '),
         mark: <span className="plan-row__number">{i + 1}</span>,
       }))}
       selectedId={selectedId}

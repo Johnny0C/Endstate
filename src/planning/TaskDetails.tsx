@@ -4,12 +4,13 @@ import type { Project, Task } from '../model/schema';
 import type { ProjectStore } from '../project/store';
 import { CommitField } from '../shell/CommitField';
 import { patchTask, type TaskPatch } from './ops';
-import { outsidePeriod } from './period';
-import { PeriodFields } from './PeriodFields';
+import { formatPeriod, phasePeriod, startsOutside } from './period';
+import { StartFields } from './StartFields';
 
 export function TaskDetails({ project, store, task }: { project: Project; store: ProjectStore; task: Task }) {
   const patch = (change: TaskPatch) => store.commit(patchTask(task.id, change));
   const phase = project.phases.find((p) => p.id === task.phaseId);
+  const period = phase && phasePeriod(project.phases, phase.id);
   return (
     <div className="props" data-testid="task-details">
       <label className="props__field">
@@ -41,16 +42,16 @@ export function TaskDetails({ project, store, task }: { project: Project; store:
           onCommit={(responsible) => patch({ responsible })}
         />
       </label>
-      <PeriodFields value={{ start: task.start, end: task.end }} onCommit={patch} />
+      <StartFields value={task.start} onCommit={(start) => patch({ start })} />
       <LinkField
         name={t('tasks.phase')}
         value={task.phaseId}
         options={project.phases}
         onPick={(phaseId) => patch({ phaseId })}
       />
-      {phase && outsidePeriod(task, phase) && (
+      {phase && period && startsOutside(task.start, period) && (
         <p className="panel-note" data-testid="task-outside">
-          {t('tasks.outside', { phase: phase.name })}
+          {t('tasks.outside', { phase: phase.name, period: formatPeriod(period) })}
         </p>
       )}
       <LinkField
@@ -64,7 +65,7 @@ export function TaskDetails({ project, store, task }: { project: Project; store:
 }
 
 /** One phase or sketch, or none. */
-export function LinkField({
+function LinkField({
   name,
   value,
   options,

@@ -1,5 +1,5 @@
 // The project workspace (plan stages 2.4 and 2.5, wireframe screens 1 and 2): the project's controls
-// in the top bar, collapsible left/right/bottom panels, and in the middle either the sheet or one
+// in the top bar, collapsible left/right panels, and in the middle either the sheet or one
 // sketch opened full-size (#/project/:id/sketch/:sketchId), each with Fit and zoom presets. Both
 // views share one store, so undo history carries across them. A blank canvas always opens on its
 // page sketch. One sketch can also be edited in place on the sheet (decision 24): "the sketch being
@@ -42,7 +42,6 @@ import {
   ToolsSection,
   type PanelSide,
 } from './Panels';
-import { TimelinePanel } from '../planning/TimelinePanel';
 import { ProjectMenu } from './ProjectMenu';
 import { useViewport } from './useViewport';
 import { parseZoom, PX_PER_MM, ZOOM_PRESETS, zoomFactor, type Zoom } from './zoom';
@@ -154,7 +153,7 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
   const select = (s: Selection) => {
     finishPanelTyping();
     // A drawing tool would keep the style of new objects in Properties, over these details.
-    if (s?.kind === 'phase' || s?.kind === 'task' || s?.kind === 'entry') pickTool('select');
+    if (s?.kind === 'phase' || s?.kind === 'task') pickTool('select');
     if (inPlaceId !== undefined && sketchOfSelection(project, s)?.id !== inPlaceId) leaveInPlace();
     setSelection(s);
   };
@@ -449,21 +448,6 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
           }
         />
       </Panel>
-      <Panel
-        side="bottom"
-        title={t('panel.timeline')}
-        collapsed={panels.bottom}
-        onToggle={() => togglePanel('bottom')}
-      >
-        <TimelinePanel
-          project={project}
-          store={store}
-          selection={selection}
-          selectedSketchId={sketchOfSelection(project, selection)?.id}
-          onSelect={select}
-          onOpen={openSketch}
-        />
-      </Panel>
     </section>
   );
 }
@@ -499,7 +483,6 @@ function stillExists(p: Project, s: Selection): boolean {
   if (s.kind === 'sketch') return p.sketches.some((x) => x.id === s.id);
   if (s.kind === 'phase') return p.phases.some((x) => x.id === s.id);
   if (s.kind === 'task') return p.tasks.some((x) => x.id === s.id);
-  if (s.kind === 'entry') return p.timeline.entries.some((x) => x.id === s.id);
   return p.sheet.frames.some((x) => x.id === s.id);
 }
 
@@ -514,12 +497,12 @@ type PanelsClosed = Record<PanelSide, boolean>;
 const PANELS_KEY = 'endstate.workspace.panelsClosed';
 
 function loadPanels(): PanelsClosed {
-  const none = { left: false, right: false, bottom: false };
+  const none = { left: false, right: false };
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(PANELS_KEY) ?? 'null');
     if (!raw || typeof raw !== 'object') return none;
     const r = raw as Record<string, unknown>;
-    return { left: r.left === true, right: r.right === true, bottom: r.bottom === true };
+    return { left: r.left === true, right: r.right === true };
   } catch {
     return none;
   }

@@ -1,4 +1,4 @@
-// Typed times (phase 6, choice 2) and the changes to phases (stage 6.1).
+// Typed times (phase 6, choice 2), only a start (decision 60), and the changes to phases (stage 6.1).
 import { describe, expect, it } from 'vitest';
 import { momentsAt, parseDate, parseTime, repeatedHour } from '../model/time';
 import { ProjectSchema, type Project } from '../model/schema';
@@ -15,7 +15,7 @@ import {
   patchPhase,
   phaseLinks,
 } from './ops';
-import { formatPeriod, readEdge, readPeriod } from './period';
+import { formatPeriod, formatStart, phasePeriod, readStart, sheetStart, startsOutside } from './period';
 
 const NEW = '0193c5a0-0000-7000-8000-000000000001';
 const names = (p: Project) => p.phases.map((x) => x.name);
@@ -64,50 +64,68 @@ describe('typed dates and times', () => {
   });
 });
 
-describe('a period', () => {
-  it('without a time a start is 0000 and an end 2359', () => {
-    expect(readPeriod({}, { start: { date: '17-12-2026' }, end: { date: '17-12-2026' } })).toEqual({
-      next: { start: '2026-12-17T00:00:00+01:00', end: '2026-12-17T23:59:00+01:00' },
-      errors: {},
-      order: false,
-    });
+describe('a start', () => {
+  it('without a time a start is 0000', () => {
+    expect(readStart(undefined, { date: '17-12-2026' })).toEqual({ iso: '2026-12-17T00:00:00+01:00' });
+    expect(readStart(undefined, { date: '17-12-2026', time: '1700' })).toEqual({ iso: '2026-12-17T17:00:00+01:00' });
   });
 
-  it('says what is wrong and keeps the stored value', () => {
+  it('says what is wrong', () => {
     const start = '2026-12-17T17:00:00+01:00';
-    expect(readEdge('start', start, { date: 'x' })).toEqual({ error: 'date' });
-    expect(readEdge('start', start, { time: '2500' })).toEqual({ error: 'time' });
-    expect(readEdge('start', undefined, { time: '1700' })).toEqual({ error: 'noDate' });
-    expect(readEdge('end', undefined, { date: '29-03-2026', time: '0230' })).toEqual({ error: 'skipped' });
-    const r = readPeriod({ start }, { start: { date: 'x' }, end: { date: '18-12-2026' } });
-    expect(r.next).toEqual({ start, end: '2026-12-18T23:59:00+01:00' });
-    expect(r.errors).toEqual({ start: 'date' });
+    expect(readStart(start, { date: 'x' })).toEqual({ error: 'date' });
+    expect(readStart(start, { time: '2500' })).toEqual({ error: 'time' });
+    expect(readStart(undefined, { time: '1700' })).toEqual({ error: 'noDate' });
+    expect(readStart(undefined, { date: '29-03-2026', time: '0230' })).toEqual({ error: 'skipped' });
   });
 
   it('an emptied date removes the time, and an untouched second 0230 stays the second', () => {
-    expect(readEdge('start', '2026-12-17T17:00:00+01:00', { date: '' })).toEqual({ iso: undefined });
+    expect(readStart('2026-12-17T17:00:00+01:00', { date: '' })).toEqual({ iso: undefined });
     const second = '2026-10-25T02:30:00+01:00';
-    expect(readEdge('start', second, { time: '0230' })).toEqual({ iso: second });
+    expect(readStart(second, { time: '0230' })).toEqual({ iso: second });
+    expect(readStart(second, undefined)).toEqual({ iso: second });
   });
 
-  it('an end before the start is refused; moving both works', () => {
-    const stored = { start: '2026-12-17T06:00:00+01:00', end: '2026-12-17T17:00:00+01:00' };
-    const start = { date: '18-12-2026' };
-    expect(readPeriod(stored, { start }).order).toBe(true);
-    const both = readPeriod(stored, { start, end: { date: '18-12-2026' } });
-    expect(both.order).toBe(false);
-    expect(both.next).toEqual({ start: '2026-12-18T06:00:00+01:00', end: '2026-12-18T17:00:00+01:00' });
-  });
-
-  it('is shown without a colon, and with one date when it is one day', () => {
+  it('is shown without a colon; on the sheet without words', () => {
     const start = '2026-12-17T06:00:00+01:00';
-    expect(formatPeriod({})).toBe('No time yet');
+    expect(formatStart(undefined)).toBe('No time yet');
+    expect(formatStart(start)).toBe('17-12-2026 0600');
+    expect(sheetStart(start)).toBe('17-12-2026\u00a00600');
+    expect(sheetStart(undefined)).toBe('');
+  });
+});
+
+describe('when a phase lasts', () => {
+  const at = (h: number, day = 17) => `2026-12-${day}T${String(h).padStart(2, '0')}:00:00+01:00`;
+  const phases = [
+    { id: 'a', start: at(6) },
+    { id: 'b' },
+    { id: 'c', start: at(12) },
+    { id: 'd', start: at(9) },
+  ];
+
+  it('until the next phase in the list with a start, when that is later', () => {
+    expect(phasePeriod(phases, 'a')).toEqual({ start: at(6), end: at(12) });
+    expect(phasePeriod(phases, 'b')).toBeUndefined();
+    expect(phasePeriod(phases, 'c')).toEqual({ start: at(12) });
+    expect(phasePeriod(phases, 'd')).toEqual({ start: at(9) });
+    expect(phasePeriod(phases, 'x')).toBeUndefined();
+  });
+
+  it('a task starts outside before the start or at the next phase', () => {
+    const period = { start: at(6), end: at(12) };
+    expect(startsOutside(at(6), period)).toBe(false);
+    expect(startsOutside(at(11), period)).toBe(false);
+    expect(startsOutside(at(12), period)).toBe(true);
+    expect(startsOutside(at(5), period)).toBe(true);
+    expect(startsOutside(undefined, period)).toBe(false);
+    expect(startsOutside(at(9, 20), { start: at(6) })).toBe(false);
+  });
+
+  it('is shown with one date when it is one day', () => {
+    const start = at(6);
     expect(formatPeriod({ start })).toBe('From 17-12-2026 0600');
-    expect(formatPeriod({ end: start })).toBe('Until 17-12-2026 0600');
-    expect(formatPeriod({ start, end: '2026-12-17T17:00:00+01:00' })).toBe('17-12-2026 0600 – 1700');
-    expect(formatPeriod({ start, end: '2026-12-18T17:00:00+01:00' })).toBe(
-      '17-12-2026 0600 – 18-12-2026 1700',
-    );
+    expect(formatPeriod({ start, end: at(17) })).toBe('17-12-2026 0600 – 1700');
+    expect(formatPeriod({ start, end: at(17, 18) })).toBe('17-12-2026 0600 – 18-12-2026 1700');
   });
 });
 
@@ -116,18 +134,25 @@ describe('changes to phases', () => {
     const store = createProjectStore(richProject());
     expect(nextPhaseName([{ name: 'Phase 1' }, { name: 'Phase 3' }])).toBe('Phase 2');
     store.commit(addPhase(NEW, 'Phase 1'));
-    store.commit(patchPhase(NEW, { name: 'Aanval', description: 'Snel', color: '#D00000' }));
-    expect(store.getState().phases[2]).toEqual({ id: NEW, name: 'Aanval', description: 'Snel', color: '#D00000' });
-    store.commit(patchPhase(NEW, { description: '', color: undefined }));
+    store.commit(patchPhase(NEW, { name: 'Aanval', description: 'Snel' }));
+    expect(store.getState().phases[2]).toEqual({ id: NEW, name: 'Aanval', description: 'Snel' });
+    store.commit(patchPhase(NEW, { description: '' }));
     expect(store.getState().phases[2]).toStrictEqual({ id: NEW, name: 'Aanval' });
     expect(store.commit(patchPhase(NEW, { description: '' }))).toBe(false);
     expect(valid(store.getState())).toBe(true);
   });
 
-  it('never stores an end before the start', () => {
+  it('keeps an old end and colour, unless a new start comes after that end', () => {
     const store = createProjectStore(richProject());
-    const id = store.getState().phases[0]!.id;
-    expect(store.commit(patchPhase(id, { end: '2026-12-14T00:00:00+01:00' }))).toBe(false);
+    const before = store.getState().phases[0]!;
+    store.commit(patchPhase(before.id, { start: '2026-12-15T08:00:00+01:00' }));
+    expect(store.getState().phases[0]!.end).toBe(before.end);
+    store.commit(patchPhase(before.id, { start: '2026-12-16T08:00:00+01:00' }));
+    expect(store.getState().phases[0]).not.toHaveProperty('end');
+    expect(valid(store.getState())).toBe(true);
+    const b = store.getState().phases[1]!;
+    store.commit(patchPhase(b.id, { start: '2026-12-16T12:00:00+01:00' }));
+    expect(store.getState().phases[1]!.color).toBe(b.color);
   });
 
   it('moves a phase; a move to the same place is no undo step', () => {
@@ -154,7 +179,7 @@ describe('changes to phases', () => {
     expect(names(after)).toEqual(['Fase 1', 'Fase 1 copy', 'Fase 2']);
     expect(after.phases[1]).toEqual({ ...original, id: NEW, name: 'Fase 1 copy' });
     expect(copyPhaseName(after.phases, 'Fase 1')).toBe('Fase 1 copy 2');
-    expect(phaseLinks(after, NEW)).toEqual({ sketches: 0, tasks: 0, entries: 0 });
+    expect(phaseLinks(after, NEW)).toEqual({ sketches: 0, tasks: 0 });
     expect(after.sketches).toBe(before.sketches);
     expect(valid(after)).toBe(true);
   });
@@ -163,11 +188,11 @@ describe('changes to phases', () => {
     const store = createProjectStore(richProject());
     const before = store.getState();
     const id = before.phases[0]!.id;
-    expect(phaseLinks(before, id)).toEqual({ sketches: 1, tasks: 1, entries: 1 });
+    expect(phaseLinks(before, id)).toEqual({ sketches: 1, tasks: 1 });
     store.commit(deletePhase(id));
     const after = store.getState();
     expect(names(after)).toEqual(['Fase 2']);
-    expect(phaseLinks(after, id)).toEqual({ sketches: 0, tasks: 0, entries: 0 });
+    expect(phaseLinks(after, id)).toEqual({ sketches: 0, tasks: 0 });
     expect(after.sketches).toHaveLength(before.sketches.length);
     expect(after.sketches[0]!.phaseIds).toEqual([before.phases[1]!.id]);
     expect(after.tasks).toHaveLength(1);
@@ -175,7 +200,7 @@ describe('changes to phases', () => {
     expect(valid(after)).toBe(true);
     store.undo();
     expect(store.getState().phases).toEqual(before.phases);
-    expect(phaseLinks(store.getState(), id)).toEqual({ sketches: 1, tasks: 1, entries: 1 });
+    expect(phaseLinks(store.getState(), id)).toEqual({ sketches: 1, tasks: 1 });
   });
 
   it('links a sketch to several phases, once each', () => {

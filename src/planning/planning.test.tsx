@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Component tests for the Phases panel, the phase in Properties and the date and time fields. The
+// Component tests for the Phases panel, the phase in Properties and the start fields (decision 60). The
 // question before deleting is a modal <dialog>, which jsdom lacks: its text is tested here, the rest
 // in the e2e suite.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -41,10 +41,10 @@ const type = (name: string, text: string) => {
 const names = (store: ProjectStore) => store.getState().phases.map((p) => p.name);
 
 describe('phases panel', () => {
-  it('lists the phases with their times, and adds one and selects it', () => {
+  it('lists the phases with their start, and adds one and selects it', () => {
     const store = open();
     const rows = within(screen.getByRole('list', { name: 'Phases, in order' })).getAllByRole('button');
-    expect(rows.map((r) => r.textContent)).toEqual(['Fase 115-12-2026 0600 – 1700', 'Fase 2No time yet']);
+    expect(rows.map((r) => r.textContent)).toEqual(['Fase 115-12-2026 0600', 'Fase 2No time yet']);
     fireEvent.click(screen.getByRole('button', { name: '+ Phase' }));
     expect(names(store)).toEqual(['Fase 1', 'Fase 2', 'Phase 1']);
     expect(field('Phase name').value).toBe('Phase 1');
@@ -64,25 +64,25 @@ describe('phases panel', () => {
 
   it('the question before deleting names what is linked', () => {
     const p = richProject();
-    expect(deleteBody(p, p.phases[0]!)).toContain('1 sketch, 1 task, 1 milestone or event');
+    expect(deleteBody(p, p.phases[0]!)).toContain('Linked to it: 1 sketch, 1 task. These stay');
     p.sketches[0]!.phaseIds = [];
     expect(deleteBody(p, p.phases[1]!)).toContain('Nothing is linked to it.');
   });
 });
 
-describe('date and time fields', () => {
+describe('the start fields', () => {
   const select = (name: RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 
-  it('a date alone gives 0000 and 2359, and the fields show it', () => {
+  it('a phase has only a start and no colour; a date alone gives 0000', () => {
     const store = open();
     select(/^Fase 2/);
-    type('Start date', '17-12-2026');
-    type('End date', '17-12-26');
+    expect(screen.queryByLabelText('End date')).toBeNull();
+    expect(screen.queryByRole('group', { name: /Colour/ })).toBeNull();
+    type('Start date', '17-12-26');
     expect(field('Start time').value).toBe('0000');
-    expect(field('End time').value).toBe('2359');
-    expect(field('End date').value).toBe('17-12-2026');
-    type('End time', '1700');
-    expect(store.getState().phases[1]!.end).toBe('2026-12-17T17:00:00+01:00');
+    expect(field('Start date').value).toBe('17-12-2026');
+    type('Start time', '1700');
+    expect(store.getState().phases[1]!.start).toBe('2026-12-17T17:00:00+01:00');
   });
 
   it('a time before its date waits for the date', () => {
@@ -109,21 +109,17 @@ describe('date and time fields', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('moves a whole period as one undo step: the end may follow the start', () => {
+  it('a later start is stored at once, past an old stored end; undo brings both back', () => {
     const store = open();
+    const before = store.getState().phases[0]!;
     select(/^Fase 1/);
     type('Start date', '16-12-2026');
-    expect(screen.getByRole('alert').textContent).toContain('The end is before the start');
-    expect(store.canUndo()).toBe(false);
-    type('End date', '16-12-2026');
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(store.getState().phases[0]).toMatchObject({
-      start: '2026-12-16T06:00:00+01:00',
-      end: '2026-12-16T17:00:00+01:00',
-    });
+    expect(store.getState().phases[0]!.start).toBe('2026-12-16T06:00:00+01:00');
+    expect(store.getState().phases[0]).not.toHaveProperty('end');
     act(() => void store.undo());
     expect(field('Start date').value).toBe('15-12-2026');
-    expect(field('End date').value).toBe('15-12-2026');
+    expect(store.getState().phases[0]).toEqual(before);
     expect(store.canUndo()).toBe(false);
   });
 

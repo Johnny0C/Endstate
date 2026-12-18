@@ -1,12 +1,12 @@
-// Properties of the selected phase, and the phases of a sketch (phase 6, stage 6.1). The link between
+// Properties of the selected phase, and the phases of a sketch (phase 6, stage 6.1; only a start and no
+// colour since decision 60). The link between
 // the two is stored once, on the sketch, and can be set from both sides.
-import { COLOR_PRESETS } from '../drawing/presets';
 import { t } from '../i18n/t';
 import type { Phase, Project, Sketch } from '../model/schema';
 import type { ProjectStore } from '../project/store';
 import { CommitField } from '../shell/CommitField';
 import { linkSketch, patchPhase, type PhasePatch } from './ops';
-import { PeriodFields } from './PeriodFields';
+import { StartFields } from './StartFields';
 
 export function PhaseDetails({ project, store, phase }: { project: Project; store: ProjectStore; phase: Phase }) {
   const patch = (change: PhasePatch) => store.commit(patchPhase(phase.id, change));
@@ -32,32 +32,7 @@ export function PhaseDetails({ project, store, phase }: { project: Project; stor
           onCommit={(description) => patch({ description })}
         />
       </label>
-      <PeriodFields value={{ start: phase.start, end: phase.end }} onCommit={patch} />
-      <div className="props__field">
-        <span>{t('phases.color')}</span>
-        <div className="swatches" role="group" aria-label={t('phases.color')} title={t('phases.colorHint')}>
-          <button
-            type="button"
-            className="swatch swatch--none"
-            aria-label={t('phases.swatch', { color: t('style.none') })}
-            title={t('style.none')}
-            aria-pressed={phase.color === undefined}
-            onClick={() => patch({ color: undefined })}
-          />
-          {COLOR_PRESETS.map((p) => (
-            <button
-              key={p.key}
-              type="button"
-              className="swatch"
-              aria-label={t('phases.swatch', { color: t(`color.${p.key}`) })}
-              title={t(`color.${p.key}`)}
-              aria-pressed={phase.color === p.color}
-              style={{ background: p.color }}
-              onClick={() => patch({ color: p.color })}
-            />
-          ))}
-        </div>
-      </div>
+      <StartFields value={phase.start} onCommit={(start) => patch({ start })} />
       <Links
         title={t('phases.sketches')}
         empty={t('panel.sketches.empty')}

@@ -23,7 +23,7 @@ The planning sheet: where its blocks go, how they are edited, how they are drawn
 - `SheetView.tsx`: the sheet as HTML positioned in mm (`--mm` = CSS px per mm). Labels top,
   inline or left-vertical; in a fields block each field has its own label, above its text when
   the block's position is "top", otherwise beside it; text and fields are edited in place (one undo step per finished edit);
-  the timeline block shows only its label until stage 6.4. Dividers: drag (live preview, one
+  the timeline block shows only its label until stage R2 (phase lines, decision 60). Dividers: drag (live preview, one
   undo step on release, Escape cancels) or arrow keys (1 mm). Frames: drag to move, eight handles
   on the selected frame to resize (live preview, one undo step, Escape cancels), arrow keys move
   1 mm, double-click edits the sketch in place, Enter opens it full-size. Frames that no longer fit (a divider

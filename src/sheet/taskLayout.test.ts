@@ -23,7 +23,7 @@ const lay = (tasks: Task[], w = 270, h = 25) => layoutTaskTable(tasks, [PHASE], 
 const rowMm = (sizeMm: number, lines = 1) => lines * sizeMm * TABLE_LINE_HEIGHT + 2 * CELL_PAD_Y_MM;
 
 describe('task table', () => {
-  it('has the Dutch headings, numbers in the order of the tasks, and no words for the time', () => {
+  it('has the Dutch headings, numbers in the order of the tasks, and only the start (decision 60)', () => {
     const start = '2026-12-17T06:00:00+01:00';
     const end = '2026-12-17T17:00:00+01:00';
     const t = lay([
@@ -35,9 +35,9 @@ describe('task table', () => {
     expect(TASK_COLUMNS.map((c) => t.header.cells[c])).toEqual([['Nr'], ['Deeltaak'], ['Wie'], ['Tijd'], ['Fase']]);
     const cells = t.rows.map((r) => TASK_COLUMNS.map((c) => r.cells[c].join('|').replaceAll(' ', ' ')));
     expect(cells).toEqual([
-      ['1', 'Taak 1', 'A-Cie', '17-12-2026 0600 – 1700', 'Aanval'],
-      ['2', 'Taak 2', '', '17-12-2026 0600 –', ''],
-      ['3', 'Taak 3', '', '– 17-12-2026 1700', ''],
+      ['1', 'Taak 1', 'A-Cie', '17-12-2026 0600', 'Aanval'],
+      ['2', 'Taak 2', '', '17-12-2026 0600', ''],
+      ['3', 'Taak 3', '', '', ''],
       ['4', 'Taak 4', '', '', ''],
     ]);
     expect(t.missing).toBe(0);
@@ -76,9 +76,9 @@ describe('task table', () => {
     expect(t.widthsMm.who).toBeLessThanOrEqual(150 * 0.2 + 1e-6);
   });
 
-  it('breaks a long time only between start and end', () => {
+  it('shows only the start of a task that has an end stored, on one line', () => {
     const t = lay([task(1, { start: '2026-12-17T06:00:00+01:00', end: '2026-12-18T17:00:00+01:00' })], 180, 60);
-    expect(t.rows[0]!.cells.time).toEqual(['17-12-2026 0600 –', '18-12-2026 1700']);
+    expect(t.rows[0]!.cells.time).toEqual(['17-12-2026\u00a00600']);
   });
 
   it('counts every task when nothing fits, and an empty list has only the headings', () => {

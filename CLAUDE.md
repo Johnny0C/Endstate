@@ -274,7 +274,14 @@ Read this file first in every session.
     - A frame of 62 seconds in one run was Windows going into standby (System log, Kernel-Power 506 and 507). Check that log before hunting for a freeze.
     - In Windows PowerShell 5.1, `Get-Content` without `-Encoding utf8` damages "×" and "±" when the file is written back. Edit files with the Edit tool or node.
   - **Footer DONE (2026-12-16, owner's request):** version, "Made in NL", Dutch and Ukrainian flag (`src/shell/Footer.tsx`).
-- **Phase 6 (phases, tasks, timeline) is IN PROGRESS.** The owner approved the plan on 2026-12-17: `docs/phase6/plan.md`. Decisions 57 to 59 come from the owner's answers. **On 2026-12-18 the owner replaced stages 6.3 to 6.5 with `docs/phase6/plan-rework.md` (decision 60): stages R1 (take out the timeline editor; phases and tasks get only a start), R2 (phase lines on the sheet), R3 (close the phase). Next: R1.**
+- **Phase 6 (phases, tasks, timeline) is IN PROGRESS.** The owner approved the plan on 2026-12-17: `docs/phase6/plan.md`. Decisions 57 to 59 come from the owner's answers. **On 2026-12-18 the owner replaced stages 6.3 to 6.5 with `docs/phase6/plan-rework.md` (decision 60): stages R1 (take out the timeline editor; phases and tasks get only a start), R2 (phase lines on the sheet), R3 (close the phase). Next: R2.**
+  - **R1 DONE (2026-12-18).** The timeline editor, `EntryDetails`, the entry recipes and the bottom panel are gone. `src/planning/StartFields.tsx` (start only) replaces `PeriodFields`; `period.ts` has `readStart`, `formatStart`, `sheetStart`, `phasePeriod`, `startsOutside`. No phase colour; phase rows show their number. The task table's Tijd column shows the start. 648 unit tests, 284/284 e2e checks pass.
+  - Stage R1 notes:
+    - A phase lasts from its start until the start of the next phase in the list that has one, when that is later; otherwise it is open. The task note says "starts outside" with that period.
+    - Stored ends are kept, except that a new start after an old end drops that end: integrity still refuses an end before its start. Deleting a phase still unlinks stored milestones and events, but the question no longer names them.
+    - A list row whose second line is empty is lower; keep "No time yet" there (an e2e drag aimed 30 px into the last row).
+    - The e2e suite writes the full error of a crashed run to `out/e2e-err-<kind>.txt`.
+    - In PowerShell, `node -e "..."` mangles quotes and `${...}`: put small edit scripts in the scratchpad and run them with node.
   - **6.1 DONE (2026-12-17).** Typed times (`src/model/time.ts`) and `src/planning`: `ops.ts` (phase recipes), `period.ts` + `PeriodFields.tsx` (date and time fields), `PhasesPanel.tsx`, `PhaseDetails.tsx` (also the phases of a sketch). 629 unit tests, 266/266 e2e checks pass.
   - Stage 6.1 notes:
     - `PeriodFields` is meant for tasks and events too. A milestone has one time, so 6.3 must add a variant without an end.

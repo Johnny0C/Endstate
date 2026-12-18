@@ -1,4 +1,4 @@
-// The workspace's side and bottom panels (wireframe screen 1). Sections that later phases build
+// The workspace's side panels (wireframe screen 1). Sections that later phases build
 // show a note naming that phase; nothing here is a button that does nothing.
 import { useState, type ReactNode } from 'react';
 import { t } from '../i18n/t';
@@ -29,14 +29,13 @@ import { TOOLS, type ToolId } from '../canvas/tools';
 import { GraphicDetails } from '../graphics/GraphicDetails';
 import { LayersPanel } from '../layers/LayersPanel';
 import { SymbolDetails } from '../library/SymbolDetails';
-import { EntryDetails } from '../planning/EntryDetails';
 import { PhaseDetails, SketchPhases } from '../planning/PhaseDetails';
 import { PhasesPanel } from '../planning/PhasesPanel';
 import { TaskDetails } from '../planning/TaskDetails';
 import { TasksPanel } from '../planning/TasksPanel';
 import { CUSTOM_MAX_MM, pageSizeMm } from '../model/paper';
 
-export type PanelSide = 'left' | 'right' | 'bottom';
+export type PanelSide = 'left' | 'right';
 
 export function Panel({
   side,
@@ -83,8 +82,7 @@ export function Panel({
 
 function toggleIcon(side: PanelSide, collapsed: boolean): string {
   if (side === 'left') return collapsed ? '›' : '‹';
-  if (side === 'right') return collapsed ? '‹' : '›';
-  return collapsed ? '˄' : '˅';
+  return collapsed ? '‹' : '›';
 }
 
 function Section({ title, children, testId }: { title: string; children: ReactNode; testId?: string }) {
@@ -654,11 +652,6 @@ function Properties({
   if (selection?.kind === 'task') {
     const task = project.tasks.find((x) => x.id === selection.id);
     return task ? <TaskDetails key={task.id} project={project} store={store} task={task} /> : null;
-  }
-
-  if (selection?.kind === 'entry') {
-    const entry = project.timeline.entries.find((x) => x.id === selection.id);
-    return entry ? <EntryDetails key={entry.id} project={project} store={store} entry={entry} /> : null;
   }
 
   if (selection?.kind === 'frame') {
