@@ -11,6 +11,7 @@ export interface Licence {
 
 export const COMPONENT_LICENCES: Licence[] = [
   { name: 'Dexie', licence: 'Apache 2.0', file: 'dexie.txt', source: 'node_modules/dexie/LICENSE' },
+  { name: 'fflate', licence: 'MIT', file: 'fflate.txt', source: 'node_modules/fflate/LICENSE' },
   { name: 'Immer', licence: 'MIT', file: 'immer.txt', source: 'node_modules/immer/LICENSE' },
   {
     name: 'mil-sym-ts',

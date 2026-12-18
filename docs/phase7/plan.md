@@ -44,7 +44,7 @@ Already there: autosave to the browser 300 ms after each change and on page hide
 - Templates with sketch content (master prompt 10.3 leaves that for a later version).
 
 ## Stages (one per session, each tested, then committed)
-### 7.1 The project file
+### 7.1 The project file (DONE 2026-12-19)
 - `src/storage/projectFile.ts` (pure where possible): write and read `.endstate`, using `parseProject` from `src/model/load.ts`. Export from the Project menu (`src/workspace/ProjectMenu.tsx`) and import on the start screen (button, and dropping a file). File name: title and date, `Brug Noord 18-12-2026.endstate`.
 - A stored version-1 fixture file for later migration tests.
 - **Tests:** unit (round trip of a rich project with symbols, graphics, layers, phases, tasks; newer version refused; invalid file refused; new ids); e2e (export, import in a fresh profile, between the dev host and the launcher).

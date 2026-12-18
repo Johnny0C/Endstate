@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { unzipSync, strFromU8 } from 'fflate';
 import { chromium } from 'playwright-core';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -102,6 +103,10 @@ const frameMm = (page) =>
     };
   });
 const near = (a, b, tol = 0.6) => Math.abs(a - b) < tol;
+
+/** The project file exported by the first server's run, imported by the second (decision 11). */
+let carried;
+
 
 async function suite(kind, port) {
   const base = `http://localhost:${port}/`;
@@ -240,7 +245,7 @@ async function suite(kind, port) {
         }),
       ),
     );
-    check('offline: all 13 licence texts open', licences.length === 13 && licences.every(Boolean));
+    check('offline: all 14 licence texts open', licences.length === 14 && licences.every(Boolean));
     await page.keyboard.press('Escape');
     check('About closes with Esc', !(await page.locator('dialog[open]').count()));
 
@@ -3239,6 +3244,114 @@ async function suite(kind, port) {
       ),
     );
     await page.goto(base);
+
+    // Project file (stage 7.1): export from the Project menu, offline; import in a fresh browser.
+    await rows.first().locator('.project-list__title a').click();
+    await page.waitForSelector('[data-testid="paper"]', { timeout: 8000 });
+    const exportedId = await page.getAttribute('.project-page', 'data-project-id');
+    const exportedTitle = await page.locator('.title-field__input').inputValue().catch(() => '');
+    await page.getByRole('button', { name: /^Project/ }).click();
+    const [download] = await Promise.all([
+      page.waitForEvent('download', { timeout: 8000 }),
+      page.getByTestId('menu-export').click(),
+    ]);
+    const exportPath = path.join(repo, `out/e2e-${kind}.endstate`);
+    await download.saveAs(exportPath);
+    const exported = unzipSync(new Uint8Array(fs.readFileSync(exportPath)));
+    const fileManifest = JSON.parse(strFromU8(exported['manifest.json']));
+    const fileProject = JSON.parse(strFromU8(exported['project.json']));
+    check(
+      'export: Project menu gives "<title> <dd-mm-yyyy>.endstate" with the manifest and the whole project',
+      /^.+ \d{2}-\d{2}-\d{4}\.endstate$/.test(download.suggestedFilename()) &&
+        download.suggestedFilename().startsWith(exportedTitle) &&
+        fileManifest.format === 'endstate' &&
+        fileManifest.kind === 'project' &&
+        fileManifest.schemaVersion === 1 &&
+        fileManifest.appVersion === V1 &&
+        fileProject.id === exportedId &&
+        fileProject.sketches.length > 0 &&
+        fileProject.sketches.every((sk) => Array.isArray(sk.objects)),
+      download.suggestedFilename(),
+    );
+    await backToProjects(page);
+
+    const fresh = await chromium.launch({ channel: 'msedge', headless: true });
+    try {
+      const other = await fresh.newPage();
+      await other.goto(base);
+      await other.waitForSelector('text=No projects yet', { timeout: 8000 });
+      await other.getByTestId('import-file').setInputFiles({
+        name: 'not a project.endstate',
+        mimeType: 'application/octet-stream',
+        buffer: Buffer.from('hello'),
+      });
+      const refused = await other
+        .getByRole('alert')
+        .filter({ hasText: 'is not an Endstate project file' })
+        .waitFor({ timeout: 5000 })
+        .then(
+          () => true,
+          () => false,
+        );
+      check(
+        'import: a file that is not a project is refused, and nothing is added',
+        refused && (await other.locator('[data-project-id]').count()) === 0,
+      );
+      await other.getByTestId('import-file').setInputFiles(exportPath);
+      await other.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
+      const importedId = await other.getAttribute('.project-page', 'data-project-id');
+      const importedTitle = await other.locator('.title-field__input').inputValue().catch(() => '');
+      const sketchIds = await other.evaluate(async () => {
+        const db = await new Promise((ok, fail) => {
+          const r = indexedDB.open('endstate-db');
+          r.onsuccess = () => ok(r.result);
+          r.onerror = () => fail(r.error);
+        });
+        const ids = await new Promise((ok) => {
+          const r = db.transaction('sketches').objectStore('sketches').getAllKeys();
+          r.onsuccess = () => ok(r.result);
+        });
+        db.close();
+        return ids;
+      });
+      const objectsShown = await other.locator('[data-testid="paper"] [data-object-id]').count();
+      check(
+        'import in a fresh browser: opens as a new project with new ids, the same title and its drawings',
+        importedId !== exportedId &&
+          importedTitle === exportedTitle &&
+          sketchIds.length === fileProject.sketches.length &&
+          sketchIds.every((id) => !fileProject.sketches.some((sk) => sk.id === id)) &&
+          (objectsShown > 0) === fileProject.sketches.some((sk) => sk.objects.length > 0),
+        `${objectsShown} objects shown`,
+      );
+      // Dropping a file on the start screen imports it as well; importing twice gives two projects.
+      await backToProjects(other);
+      const bytes = [...fs.readFileSync(exportPath)];
+      await other.evaluate((data) => {
+        const dt = new DataTransfer();
+        dt.items.add(new File([new Uint8Array(data)], 'dropped.endstate'));
+        const target = document.querySelector('[data-testid="start"]');
+        target.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }));
+        target.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+      }, bytes);
+      await other.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
+      const droppedId = await other.getAttribute('.project-page', 'data-project-id');
+      await backToProjects(other);
+      check(
+        'import by dropping a file: another new project next to the first',
+        droppedId !== importedId && droppedId !== exportedId && (await other.locator('[data-project-id]').count()) === 2,
+      );
+      // The file made under the other server (another origin, so other browser storage) opens here.
+      if (carried) {
+        await other.getByTestId('import-file').setInputFiles(carried.path);
+        await other.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
+        const title = await other.locator('.title-field__input').inputValue().catch(() => '');
+        check(`import: a file exported under ${carried.kind} opens under ${kind}`, title === carried.title, title);
+      }
+    } finally {
+      await fresh.close();
+    }
+    carried = { kind, path: exportPath, title: exportedTitle };
 
     // Offline hash-route deep link (an app route that is not a file).
     const deep = await ctx.newPage();

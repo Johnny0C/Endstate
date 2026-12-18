@@ -1,10 +1,16 @@
-// The Project menu in the top bar: rename the project, back to the project list.
+// The Project menu in the top bar: rename the project, export it as a file, back to the project list.
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n/t';
 import { hrefFor } from '../shell/router';
 
 /** `onRename` left out: no title field on this screen, so the menu has no Rename item. */
-export function ProjectMenu({ onRename }: { onRename?: (() => void) | undefined }) {
+export function ProjectMenu({
+  onRename,
+  onExport,
+}: {
+  onRename?: (() => void) | undefined;
+  onExport: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -50,6 +56,18 @@ export function ProjectMenu({ onRename }: { onRename?: (() => void) | undefined 
               {t('menu.project.rename')}
             </button>
           )}
+          <button
+            type="button"
+            role="menuitem"
+            className="menu__item"
+            data-testid="menu-export"
+            onClick={() => {
+              setOpen(false);
+              onExport();
+            }}
+          >
+            {t('menu.project.export')}
+          </button>
           <a role="menuitem" className="menu__item" href={hrefFor({ name: 'home' })}>
             {t('nav.notFound.back')}
           </a>

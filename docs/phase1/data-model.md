@@ -360,16 +360,19 @@ Called `.nsk` until 2026-12-16 (CLAUDE.md decision 39); no such files were ever 
 - A zip archive (fflate, deflate) containing:
   - `manifest.json`: `{ "format": "endstate", "kind": "project" | "template", "schemaVersion": n, "appVersion": "x.y.z", "createdAt": "..." }`
   - `project.json` (or `template.json`): the full object, sketches and objects included.
-- Possible later (CLAUDE.md decision 40): encrypted project files, and a restriction level for exports. Decide in the Phase 7 plan how `manifest.json` announces encryption, before the first files are made.
+- Built in stage 7.1 (`src/storage/projectFile.ts`). Only these two entries are read; anything else in the zip is ignored, and a file that unpacks to more than 256 MB is refused.
+- Encryption (decision 62, stage 7.2): `manifest.json` then has an `encryption` field naming the method. An app that cannot read the method refuses the file. A restriction level for exports stays for Phase 8 (decision 40).
 - Exported files contain no symbol pictures and no fonts. They are rendered again on import from the stored codes.
-- Import always creates a new project id unless the user chooses to replace an existing project.
+- Import always creates a new project (Phase 7 plan, question 1): a new project id and new sketch ids, with every reference to a sketch changed with them. Ids of layers, objects, phases and tasks stay, because they only need to be unique inside one project. Replacing a stored project is not offered.
+- File name: the title and the Dutch date, `Brug Noord 18-12-2026.endstate`.
 
 ### 10.3 Schema versions and migrations
 
 - `schemaVersion` starts at **1** with the first release in Phase 7. During development (Phases 2–6) the version stays 1 and stored test data may be discarded.
 - A migration is a pure function `v(n) → v(n+1)`. Loading runs every migration from the stored version up to the current one, then validates with Zod.
 - A file with a **newer** schema version than the app is refused with "This file was made with a newer version of the app. Update the app to open it." It is never partly loaded.
-- Each migration has a test with a stored fixture file of the old version.
+- Each migration has a test with a stored fixture file of the old version. The version-1 file is `src/storage/fixtures/project-v1.endstate` (stage 7.1, with every kind of stored entity); it is never written again.
+- **The format is frozen from stage 7.1 (2026-12-18):** every change to the stored format from then on ships with a migration.
 
 ## 11. Undo and redo
 

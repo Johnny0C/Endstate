@@ -5,3 +5,6 @@ docs/phase1/placeholders.md text eol=lf
 
 # The brand package: byte for byte as delivered
 brand/** -text
+
+# Project files (stage 7.1): zips, never touched by line-ending conversion
+*.endstate binary

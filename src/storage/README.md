@@ -9,6 +9,9 @@ IndexedDB through Dexie (`docs/phase1/data-model.md` §10.1).
   database is not changed.
 - `projects.ts`: save (one transaction; removes records of deleted sketches), load (reassembles,
   then `parseProject`), list (summary fields only; damaged records are listed as damaged), delete.
+- `projectFile.ts` (stage 7.1): the `.endstate` file (§10.2): write, read with every check,
+  `withNewIds` for an import, and the file name. Pure; `download.ts` hands the bytes to the browser.
+  `fixtures/project-v1.endstate` is the stored version-1 file that later migrations must keep reading.
 - `favorites.ts` (stage 4.6): saved symbols for all projects, in the user's order. Never in a project file.
   Damaged records are listed as such.
 

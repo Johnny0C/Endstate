@@ -32,6 +32,8 @@ import { copyFrameRect, copySketchName, sketchAreaRect } from '../sheet/frames';
 import { duplicateSketch, setTitle } from '../sheet/ops';
 import { SheetView, type Selection } from '../sheet/SheetView';
 import { getDb } from '../storage/db';
+import { downloadBytes } from '../storage/download';
+import { fileNameFor, writeProjectFile } from '../storage/projectFile';
 import { saveProject } from '../storage/projects';
 import {
   LeftPanelBody,
@@ -50,6 +52,20 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
   const [store] = useState(() => createProjectStore(initial));
   const project = useProject(store);
   const [status, setStatus] = useState<SaveStatus>({ state: 'saved' });
+  const [exportError, setExportError] = useState<string | null>(null);
+  // The file is made from the store, so it holds what is on screen, saved to the browser or not.
+  // Text still being typed is committed first.
+  const exportFile = () => {
+    finishSketchTyping();
+    finishPanelTyping();
+    try {
+      const p = store.getState();
+      downloadBytes(writeProjectFile(p, __APP_VERSION__), fileNameFor(p.title));
+      setExportError(null);
+    } catch (e) {
+      setExportError(e instanceof Error ? e.message : String(e));
+    }
+  };
   const [selectionRaw, setSelection] = useState<Selection>(null);
   const [zoom, setZoom] = useState<Zoom>('fit');
   // The drawing tool and the style for new objects: view state, kept while the project is open.
@@ -320,7 +336,15 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
           ))}
         </select>
       </label>
-      <ProjectMenu onRename={inSketchOfSheet ? undefined : () => titleRef.current?.focus()} />
+      {exportError && (
+        <span className="save-status save-status--error" role="alert" data-testid="export-error">
+          {t('menu.project.exportError', { error: exportError })}
+        </span>
+      )}
+      <ProjectMenu
+        onRename={inSketchOfSheet ? undefined : () => titleRef.current?.focus()}
+        onExport={exportFile}
+      />
     </div>
   );
 

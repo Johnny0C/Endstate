@@ -320,9 +320,14 @@ Read this file first in every session.
     - The plot uses `overflow: clip`: `hidden` makes it a scroll container and the axis would no longer stay on top.
     - Ctrl+Z now also works while a radio button has the focus.
     - In jsdom tests, `CommitField` only commits on a `blur` event: fire `change` and then `blur`, not Enter.
-- **Phase 7 (projects, files, recovery, hosting) is IN PROGRESS.** The owner approved the plan on 2026-12-18: `docs/phase7/plan.md`. Seven stages (7.1 to 7.7), one per session, each tested and committed. Decisions 62 to 64 come from the owner's answers; the plan's questions 1 to 4 were accepted as proposed (import always as a new project; backup note after 7 days; password at least 8 characters; keep the old `nato-sketch-tool` database until 1.0). **Next: 7.1 (the project file).**
-  - fflate is not installed yet: add it in 7.1 (MIT; add its licence to `public/licences/`, `brand.test.ts` checks that).
-  - The format is frozen from 7.1: `schemaVersion` stays 1, and every later change to the stored format needs a migration with a test on a stored version-1 file (data model 10.3).
+- **Phase 7 (projects, files, recovery, hosting) is IN PROGRESS.** The owner approved the plan on 2026-12-18: `docs/phase7/plan.md`. Seven stages (7.1 to 7.7), one per session, each tested and committed. Decisions 62 to 64 come from the owner's answers; the plan's questions 1 to 4 were accepted as proposed (import always as a new project; backup note after 7 days; password at least 8 characters; keep the old `nato-sketch-tool` database until 1.0). **Next: 7.2 (password on export).**
+  - **7.1 DONE (2026-12-19).** `src/storage/projectFile.ts` (write, read with every check, `withNewIds`, `fileNameFor`; pure), `download.ts`; "Export project file" in the Project menu; "Import project file…" and dropping a file on the start screen (`importFile` in `StartScreen.tsx`). fflate 0.8.4 with its licence. 683 unit tests and 307/307 e2e checks pass.
+  - Stage 7.1 notes:
+    - **The format is frozen:** `schemaVersion` stays 1, and every later change to the stored format needs a migration with a test on `src/storage/fixtures/project-v1.endstate` (data model 10.3). Never write that file again (`WRITE_V1_FIXTURE=1` only made it).
+    - Export takes the project from the store (what is on screen), after committing text being typed. Import always opens the new project.
+    - `withNewIds` swaps every string equal to an old sketch id anywhere in the project, so later fields that point at a sketch are covered without changes.
+    - A template or an encrypted file is refused for now (`notProject`, `encrypted`); 7.2 and 7.5 make them readable.
+    - The e2e suite exports under vite and imports that file under the launcher (`carried`), in a fresh browser each time. The About check counts 14 licence texts.
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.
   - (b) DONE. Vector PDF export: exact page sizes for ISO 216 and custom sizes, fonts embedded.
@@ -443,6 +448,7 @@ Read this file first in every session.
 64. **Hosting in Phase 7 (owner, 2026-12-18):** the deployment brief (`docs/Endstate deployment brief for Claude Code.md`) is stage 7.6: Cloudflare Workers with static assets, the files and tests only. Refines decisions 7 and 11 (Cloudflare Workers instead of Pages; the zip on 8765 stays the second route; Vite `base` stays `./`). Nothing is deployed until the owner has chosen the domain and asks for it.
 
 ### Noted for later (owner)
+- 2026-12-18, **bug (owner):** the text of the planning sheet does not scale with the ISO paper size, so on A2 (and larger) the labels, block texts and the task table are very small. Sizes are fixed in pt/mm today (labels 8.5 to 7 pt, the task table 10 to 7 pt, Tijdlijn columns 3.5 mm and less). Not fixed yet; propose a fix (e.g. scale by the page's size relative to A4, keeping 7 pt as the minimum on A4) and ask before building it.
 - 2026-12-18: **hosting is stage 7.6 of the Phase 7 plan** (owner, decision 64). Source: `docs/Endstate deployment brief for Claude Code.md` (Cloudflare Workers with static assets, no back end, own domain; not in git yet, the repository is public). It refines decisions 7 and 11 and conflicts with no decision. What Claude found on 2026-12-18:
   - Already met: no back end and no outside requests, prompt updates with a banner (e2e-tested), full precache with `navigateFallback` and `cleanupOutdatedCaches`, hash routes, the version in About and the footer, a migration loader (format still 1), icons in `brand/snippets/manifest-icons.json`.
   - Keep, and say so in the plan: Vite `base: './'` (the brief says `/`; ours also serves the zip launcher, decision 11). Add manifest `id`. The zip on port 8765 stays the second route.

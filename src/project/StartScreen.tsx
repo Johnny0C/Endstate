@@ -1,11 +1,13 @@
-// Start screen (#/): the projects stored in this browser, with New project, Open and Delete.
-import { useEffect, useState } from 'react';
+// Start screen (#/): the projects stored in this browser, with New project, Import, Open and Delete.
+import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { t } from '../i18n/t';
 import { describePaper } from '../model/paper';
+import { uuidv7 } from '../model/ids';
 import { formatDateTime, formatDtg } from '../model/time';
 import { ConfirmDialog } from '../shell/ConfirmDialog';
 import { hrefFor } from '../shell/router';
 import { getDb } from '../storage/db';
+import { FILE_EXTENSION, readProjectFile, withNewIds } from '../storage/projectFile';
 import { savesSettled } from './saveOnChange';
 import { deleteProject, listProjects, saveProject, type ProjectSummary } from '../storage/projects';
 import { createProject } from './factory';
@@ -16,6 +18,35 @@ type ListState =
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const orientationLabel = (o: 'portrait' | 'landscape') => t(`orientation.${o}`);
+const hasFiles = (e: DragEvent) => e.dataTransfer.types.includes('Files');
+
+/**
+ * Reads a project file and stores it as a new project, with new ids (plan 7, choice 4): an import
+ * never replaces a stored project. Gives the new project's id, or the message to show.
+ */
+export async function importFile(file: File): Promise<{ id: string } | { error: string }> {
+  const name = file.name;
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(await file.arrayBuffer());
+  } catch (e) {
+    return { error: t('import.error.read', { name, error: message(e) }) };
+  }
+  const read = readProjectFile(bytes);
+  if (!read.ok) {
+    if (read.reason === 'invalid') {
+      return { error: t('import.error.invalid', { name, issues: read.issues.slice(0, 5).join('; ') }) };
+    }
+    return { error: t(`import.error.${read.reason}`, { name }) };
+  }
+  const project = withNewIds(read.project, () => uuidv7());
+  try {
+    await saveProject(getDb(), project);
+  } catch (e) {
+    return { error: t('import.error.save', { name, error: message(e) }) };
+  }
+  return { id: project.id };
+}
 
 export function StartScreen() {
   const [list, setList] = useState<ListState>({ kind: 'loading' });
@@ -38,6 +69,27 @@ export function StartScreen() {
   }, [reload]);
 
   const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [dropping, setDropping] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
+
+  const onImport = async (files: FileList | null) => {
+    if (!files || files.length === 0 || importing) return;
+    if (files.length > 1) {
+      setActionError(t('import.error.several'));
+      return;
+    }
+    setImporting(true);
+    setActionError(null);
+    const result = await importFile(files[0] as File);
+    setImporting(false);
+    if ('error' in result) {
+      setActionError(result.error);
+      setReload((n) => n + 1);
+    } else {
+      window.location.hash = hrefFor({ name: 'project', projectId: result.id });
+    }
+  };
 
   // Errors are shown inside the dialog, which stays open so nothing typed is lost.
   const onCreate = async ({ title, mode, paper }: NewProjectRequest) => {
@@ -60,15 +112,63 @@ export function StartScreen() {
   };
 
   return (
-    <section className="start" aria-labelledby="start-title">
+    <section
+      className={`start ${dropping ? 'start--dropping' : ''}`}
+      aria-labelledby="start-title"
+      data-testid="start"
+      onDragOver={(e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+        setDropping(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
+      }}
+      onDrop={(e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        setDropping(false);
+        void onImport(e.dataTransfer.files);
+      }}
+    >
       <div className="start__header">
         <h1 id="start-title" className="page-title">
           {t('home.title')}
         </h1>
-        <button type="button" className="btn btn--primary" onClick={() => setCreating(true)}>
-          {t('home.new')}
-        </button>
+        <div className="start__actions">
+          <button
+            type="button"
+            className="btn"
+            data-testid="import-project"
+            disabled={importing}
+            onClick={() => picker.current?.click()}
+          >
+            {importing ? t('home.importing') : t('home.import')}
+          </button>
+          <input
+            ref={picker}
+            type="file"
+            accept={FILE_EXTENSION}
+            hidden
+            data-testid="import-file"
+            onChange={(e) => {
+              const files = e.currentTarget.files;
+              void onImport(files).finally(() => {
+                if (picker.current) picker.current.value = '';
+              });
+            }}
+          />
+          <button type="button" className="btn btn--primary" onClick={() => setCreating(true)}>
+            {t('home.new')}
+          </button>
+        </div>
       </div>
+      {dropping && (
+        <p className="start__drop" aria-hidden="true">
+          {t('home.drop')}
+        </p>
+      )}
       {actionError && (
         <p className="alert" role="alert">
           {actionError}
@@ -127,6 +227,7 @@ export function StartScreen() {
           </tbody>
         </table>
       )}
+      <p className="note note--small">{t('home.importHint')}</p>
       <p className="note note--small">{t('home.storageNote')}</p>
       <NewProjectDialog open={creating} onCreate={onCreate} onCancel={() => setCreating(false)} />
       <ConfirmDialog
