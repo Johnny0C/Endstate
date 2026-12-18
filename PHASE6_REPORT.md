@@ -1,6 +1,6 @@
 # Phase 6 report: phases, tasks and phase lines
 
-Endstate · version 0.6.0 · 2026-12-18 · Status: **waiting for the owner's approval**
+Endstate · version 0.6.0 · 2026-12-18 · Status: **approved by the owner, 2026-12-18**
 
 Written for: the owner, who decides whether Phase 7 (project files, autosave, import and export) can be planned.
 
@@ -73,5 +73,5 @@ Not tested: browsers other than Edge, touch or pen input, and a real install by 
 
 ## 6. Needed from you
 
-1. **Your approval of this report.** Phase 7 then starts with a plan for you to approve. In it I will raise encryption of project files and a classification marking (decision 40), because encryption must be settled before the first `.endstate` files exist.
+1. ~~Your approval of this report.~~ Given on 2026-12-18. Phase 7 then starts with a plan for you to approve. In it I will raise encryption of project files and a classification marking (decision 40), because encryption must be settled before the first `.endstate` files exist.
 2. Still open from Phase 5, nothing waits for them: on the review page (`npm run compare`), mark Block (25:270501) "same" and judge the new Boundary (25:110100).
