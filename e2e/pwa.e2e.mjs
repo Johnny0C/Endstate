@@ -3251,9 +3251,10 @@ async function suite(kind, port) {
     const exportedId = await page.getAttribute('.project-page', 'data-project-id');
     const exportedTitle = await page.locator('.title-field__input').inputValue().catch(() => '');
     await page.getByRole('button', { name: /^Project/ }).click();
+    await page.getByTestId('menu-export').click();
     const [download] = await Promise.all([
       page.waitForEvent('download', { timeout: 8000 }),
-      page.getByTestId('menu-export').click(),
+      page.getByTestId('export-submit').click(),
     ]);
     const exportPath = path.join(repo, `out/e2e-${kind}.endstate`);
     await download.saveAs(exportPath);
@@ -3272,6 +3273,33 @@ async function suite(kind, port) {
         fileProject.sketches.length > 0 &&
         fileProject.sketches.every((sk) => Array.isArray(sk.objects)),
       download.suggestedFilename(),
+    );
+    // With a password (decision 62): asked twice, at least 8 characters.
+    await page.getByRole('button', { name: /^Project/ }).click();
+    await page.getByTestId('menu-export').click();
+    await page.getByTestId('export-protect').check();
+    await page.getByTestId('export-password').fill('kort');
+    await page.getByTestId('export-repeat').fill('kort');
+    await page.getByTestId('export-submit').click();
+    const tooShort = await page.getByText('Use at least 8 characters.').isVisible();
+    await page.getByTestId('export-password').fill('brug noord 1700');
+    await page.getByTestId('export-repeat').fill('brug noord 1700');
+    const [lockedDownload] = await Promise.all([
+      page.waitForEvent('download', { timeout: 15000 }),
+      page.getByTestId('export-submit').click(),
+    ]);
+    const lockedPath = path.join(repo, `out/e2e-${kind}-password.endstate`);
+    await lockedDownload.saveAs(lockedPath);
+    const lockedFiles = unzipSync(new Uint8Array(fs.readFileSync(lockedPath)));
+    const lockedManifest = JSON.parse(strFromU8(lockedFiles['manifest.json']));
+    const dialogClosed = (await page.locator('dialog[open]').count()) === 0;
+    check(
+      'export with a password: too short is refused; the file is encrypted and its manifest names the method',
+      tooShort &&
+        dialogClosed &&
+        lockedManifest.encryption?.method === 'AES-256-GCM/PBKDF2-SHA-256' &&
+        !lockedFiles['project.json'] &&
+        !strFromU8(lockedFiles['project.json.enc'], true).includes(exportedTitle),
     );
     await backToProjects(page);
 
@@ -3341,6 +3369,28 @@ async function suite(kind, port) {
         'import by dropping a file: another new project next to the first',
         droppedId !== importedId && droppedId !== exportedId && (await other.locator('[data-project-id]').count()) === 2,
       );
+      // A protected file asks for its password; a wrong one is refused and the dialog stays.
+      await other.getByTestId('import-file').setInputFiles(lockedPath);
+      await other.getByTestId('import-password').fill('brug noord 1701');
+      await other.getByTestId('import-password-open').click();
+      const wrong = await other
+        .getByText('Wrong password, or the file was changed after it was made.')
+        .waitFor({ timeout: 10000 })
+        .then(
+          () => true,
+          () => false,
+        );
+      const notAdded = (await other.locator('[data-project-id]').count()) === 2;
+      await other.getByTestId('import-password').fill('brug noord 1700');
+      await other.getByTestId('import-password-open').click();
+      await other.waitForSelector('.project-page [data-testid="paper"]', { timeout: 10000 });
+      const unlockedTitle = await other.locator('.title-field__input').inputValue().catch(() => '');
+      check(
+        'import with a password: asked for, a wrong one refused, the right one opens a new project',
+        wrong && notAdded && unlockedTitle === exportedTitle,
+        unlockedTitle,
+      );
+      await backToProjects(other);
       // The file made under the other server (another origin, so other browser storage) opens here.
       if (carried) {
         await other.getByTestId('import-file').setInputFiles(carried.path);

@@ -33,7 +33,7 @@ import { duplicateSketch, setTitle } from '../sheet/ops';
 import { SheetView, type Selection } from '../sheet/SheetView';
 import { getDb } from '../storage/db';
 import { downloadBytes } from '../storage/download';
-import { fileNameFor, writeProjectFile } from '../storage/projectFile';
+import { fileNameFor, writeEncryptedProjectFile, writeProjectFile } from '../storage/projectFile';
 import { saveProject } from '../storage/projects';
 import {
   LeftPanelBody,
@@ -44,6 +44,7 @@ import {
   ToolsSection,
   type PanelSide,
 } from './Panels';
+import { ExportDialog } from './ExportDialog';
 import { ProjectMenu } from './ProjectMenu';
 import { useViewport } from './useViewport';
 import { parseZoom, PX_PER_MM, ZOOM_PRESETS, zoomFactor, type Zoom } from './zoom';
@@ -52,19 +53,22 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
   const [store] = useState(() => createProjectStore(initial));
   const project = useProject(store);
   const [status, setStatus] = useState<SaveStatus>({ state: 'saved' });
-  const [exportError, setExportError] = useState<string | null>(null);
-  // The file is made from the store, so it holds what is on screen, saved to the browser or not.
-  // Text still being typed is committed first.
-  const exportFile = () => {
+  const [exporting, setExporting] = useState(false);
+  // Text still being typed is committed before the dialog takes the focus.
+  const startExport = () => {
     finishSketchTyping();
     finishPanelTyping();
-    try {
-      const p = store.getState();
-      downloadBytes(writeProjectFile(p, __APP_VERSION__), fileNameFor(p.title));
-      setExportError(null);
-    } catch (e) {
-      setExportError(e instanceof Error ? e.message : String(e));
-    }
+    setExporting(true);
+  };
+  // The file is made from the store, so it holds what is on screen, saved to the browser or not.
+  const exportFile = async (password?: string) => {
+    const p = store.getState();
+    const bytes =
+      password === undefined
+        ? writeProjectFile(p, __APP_VERSION__)
+        : await writeEncryptedProjectFile(p, __APP_VERSION__, password);
+    downloadBytes(bytes, fileNameFor(p.title));
+    setExporting(false);
   };
   const [selectionRaw, setSelection] = useState<Selection>(null);
   const [zoom, setZoom] = useState<Zoom>('fit');
@@ -336,15 +340,11 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
           ))}
         </select>
       </label>
-      {exportError && (
-        <span className="save-status save-status--error" role="alert" data-testid="export-error">
-          {t('menu.project.exportError', { error: exportError })}
-        </span>
-      )}
       <ProjectMenu
         onRename={inSketchOfSheet ? undefined : () => titleRef.current?.focus()}
-        onExport={exportFile}
+        onExport={startExport}
       />
+      <ExportDialog open={exporting} onExport={exportFile} onCancel={() => setExporting(false)} />
     </div>
   );
 

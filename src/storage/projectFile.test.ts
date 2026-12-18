@@ -105,7 +105,7 @@ describe('refusals', () => {
     });
   });
 
-  it('refuses templates and encrypted files', () => {
+  it('refuses templates, and files encrypted by a method this app does not know', () => {
     expect(
       readProjectFile(zip({ 'manifest.json': { ...manifest, kind: 'template' }, 'project.json': good() })),
     ).toMatchObject({ ok: false, reason: 'notProject' });
@@ -113,7 +113,7 @@ describe('refusals', () => {
       readProjectFile(
         zip({ 'manifest.json': { ...manifest, encryption: { method: 'x' } }, 'project.json': good() }),
       ),
-    ).toMatchObject({ ok: false, reason: 'encrypted' });
+    ).toMatchObject({ ok: false, reason: 'unknownMethod' });
   });
 
   it('refuses a project that is missing, damaged or breaks a rule, with the problems', () => {

@@ -320,7 +320,13 @@ Read this file first in every session.
     - The plot uses `overflow: clip`: `hidden` makes it a scroll container and the axis would no longer stay on top.
     - Ctrl+Z now also works while a radio button has the focus.
     - In jsdom tests, `CommitField` only commits on a `blur` event: fire `change` and then `blur`, not Enter.
-- **Phase 7 (projects, files, recovery, hosting) is IN PROGRESS.** The owner approved the plan on 2026-12-18: `docs/phase7/plan.md`. Seven stages (7.1 to 7.7), one per session, each tested and committed. Decisions 62 to 64 come from the owner's answers; the plan's questions 1 to 4 were accepted as proposed (import always as a new project; backup note after 7 days; password at least 8 characters; keep the old `nato-sketch-tool` database until 1.0). **Next: 7.2 (password on export).**
+- **Phase 7 (projects, files, recovery, hosting) is IN PROGRESS.** The owner approved the plan on 2026-12-18: `docs/phase7/plan.md`. Seven stages (7.1 to 7.7), one per session, each tested and committed. Decisions 62 to 64 come from the owner's answers; the plan's questions 1 to 4 were accepted as proposed (import always as a new project; backup note after 7 days; password at least 8 characters; keep the old `nato-sketch-tool` database until 1.0). **Next: 7.3 (managing projects).**
+  - **7.2 DONE (2026-12-19).** `src/storage/crypto.ts` (Web Crypto, decision 62), `writeEncryptedProjectFile`/`readEncryptedProjectFile`; `src/workspace/ExportDialog.tsx` (Project menu, optional password asked twice) and `src/project/PasswordDialog.tsx` (import asks for it). 700 unit tests and 311/311 e2e checks pass.
+  - Stage 7.2 notes:
+    - An encrypted file has `project.json.enc` (deflated, then AES-GCM) and a readable manifest whose exact bytes are the GCM additional data. Format: data model §10.2.
+    - A wrong password and a changed file give the same message; nothing tells them apart, by design.
+    - Each key derivation takes about half a second (600,000 rounds); the tests share one encrypted file.
+    - The password lives only in the dialog's form, which is unmounted when the dialog closes.
   - **7.1 DONE (2026-12-19).** `src/storage/projectFile.ts` (write, read with every check, `withNewIds`, `fileNameFor`; pure), `download.ts`; "Export project file" in the Project menu; "Import project file…" and dropping a file on the start screen (`importFile` in `StartScreen.tsx`). fflate 0.8.4 with its licence. 683 unit tests and 307/307 e2e checks pass.
   - Stage 7.1 notes:
     - **The format is frozen:** `schemaVersion` stays 1, and every later change to the stored format needs a migration with a test on `src/storage/fixtures/project-v1.endstate` (data model 10.3). Never write that file again (`WRITE_V1_FIXTURE=1` only made it).

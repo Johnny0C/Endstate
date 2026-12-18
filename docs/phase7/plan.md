@@ -49,7 +49,7 @@ Already there: autosave to the browser 300 ms after each change and on page hide
 - A stored version-1 fixture file for later migration tests.
 - **Tests:** unit (round trip of a rich project with symbols, graphics, layers, phases, tasks; newer version refused; invalid file refused; new ids); e2e (export, import in a fresh profile, between the dev host and the launcher).
 
-### 7.2 Password on export
+### 7.2 Password on export (DONE 2026-12-19)
 - `src/storage/crypto.ts`: encrypt and decrypt with Web Crypto; the export and import dialogs ask for the password (twice on export, 8 characters at least).
 - **Tests:** unit (round trip, wrong password, changed byte, unknown method refused); e2e (export with a password, import asks for it, a wrong one is refused).
 

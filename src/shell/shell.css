@@ -334,6 +334,25 @@ a.btn {
 .start__header .page-title {
   margin: 0;
 }
+/* Export dialog (stage 7.2). */
+.export-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.export-form .field__error {
+  margin-top: calc(-1 * var(--space-2));
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+.alert--warning {
+  color: var(--color-warning);
+  border-color: var(--color-warning);
+}
 .start__actions {
   display: flex;
   gap: var(--space-2);

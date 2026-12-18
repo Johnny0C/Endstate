@@ -1,16 +1,20 @@
 // The project file, `.endstate` (data model §10.2, stage 7.1): a zip with manifest.json and
 // project.json. Pure: the bytes in and out; downloading and picking files are in the screens.
 // Reading checks everything before anything is stored, and refuses rather than repairs.
-import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+// With a password (decision 62, stage 7.2) the project is compressed, encrypted and stored as
+// project.json.enc; the manifest stays readable, names the method and is bound to the content.
+import { deflateSync, inflateSync, strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { t } from '../i18n/t';
 import { parseProject } from '../model/load';
 import { CURRENT_SCHEMA_VERSION, type Project } from '../model/schema';
 import { formatDateTime, isoInAmsterdam } from '../model/time';
+import { decrypt, encrypt, isKnownEncryption, newEncryption, type Encryption } from './crypto';
 
 export const FILE_EXTENSION = '.endstate';
 export const FILE_FORMAT = 'endstate';
 const MANIFEST = 'manifest.json';
 const PROJECT = 'project.json';
+const ENCRYPTED = 'project.json.enc';
 /** Far more than any real project; stops a damaged or hostile file from filling the memory. */
 export const MAX_UNPACKED_BYTES = 256 * 1024 * 1024;
 
@@ -26,10 +30,31 @@ export interface Manifest {
 
 export type ReadFailure = {
   ok: false;
-  reason: 'notEndstate' | 'newerVersion' | 'invalid' | 'notProject' | 'encrypted';
+  reason:
+    | 'notEndstate'
+    | 'newerVersion'
+    | 'invalid'
+    | 'notProject'
+    /** Needs a password: read it with `readEncryptedProjectFile`. */
+    | 'encrypted'
+    | 'unknownMethod'
+    | 'wrongPassword';
   issues: string[];
 };
 export type ReadResult = { ok: true; project: Project; manifest: Manifest } | ReadFailure;
+
+function manifestFor(project: Project, appVersion: string, now: Date, encryption?: Encryption): Manifest {
+  return {
+    format: FILE_FORMAT,
+    kind: 'project',
+    schemaVersion: project.schemaVersion,
+    appVersion,
+    createdAt: isoInAmsterdam(now),
+    ...(encryption ? { encryption } : {}),
+  };
+}
+
+const manifestBytes = (m: Manifest) => strToU8(JSON.stringify(m, null, 2)) as Uint8Array<ArrayBuffer>;
 
 /** The file's bytes for a project. `appVersion` is the app that wrote it. */
 export function writeProjectFile(
@@ -37,36 +62,49 @@ export function writeProjectFile(
   appVersion: string,
   now: Date = new Date(),
 ): Uint8Array<ArrayBuffer> {
-  const manifest: Manifest = {
-    format: FILE_FORMAT,
-    kind: 'project',
-    schemaVersion: project.schemaVersion,
-    appVersion,
-    createdAt: isoInAmsterdam(now),
-  };
   // fflate always makes a fresh ArrayBuffer; its type just does not say so.
   return zipSync(
     {
-      [MANIFEST]: strToU8(JSON.stringify(manifest, null, 2)),
+      [MANIFEST]: manifestBytes(manifestFor(project, appVersion, now)),
       [PROJECT]: strToU8(JSON.stringify(project)),
     },
     { level: 6, mtime: now },
   ) as Uint8Array<ArrayBuffer>;
 }
 
+/** The same, protected with a password. `encryption` (new salt and IV) is only given by tests. */
+export async function writeEncryptedProjectFile(
+  project: Project,
+  appVersion: string,
+  password: string,
+  now: Date = new Date(),
+  encryption: Encryption = newEncryption(),
+): Promise<Uint8Array<ArrayBuffer>> {
+  const manifest = manifestBytes(manifestFor(project, appVersion, now, encryption));
+  // Compressed before encrypting: encrypted bytes do not compress.
+  const plain = deflateSync(strToU8(JSON.stringify(project)), { level: 6 }) as Uint8Array<ArrayBuffer>;
+  const cipher = await encrypt(plain, password, encryption, manifest);
+  return zipSync({ [MANIFEST]: manifest, [ENCRYPTED]: [cipher, { level: 0 }] }, { mtime: now }) as Uint8Array<
+    ArrayBuffer
+  >;
+}
+
 const fail = (reason: ReadFailure['reason'], issues: string[] = []): ReadFailure => ({ ok: false, reason, issues });
 
-/**
- * Reads a file. Refused: not a zip or no Endstate manifest; a newer format than this app knows; a
- * template or an encrypted file (not readable here); a project that does not pass every check.
- */
-export function readProjectFile(bytes: Uint8Array): ReadResult {
+interface Opened {
+  manifest: Manifest;
+  manifestBytes: Uint8Array<ArrayBuffer>;
+  files: Record<string, Uint8Array>;
+}
+
+/** The checks that need no password: the zip, the manifest, the version and the method. */
+function openFile(bytes: Uint8Array): Opened | ReadFailure {
   let files: Record<string, Uint8Array>;
   let tooBig = false;
   try {
     files = unzipSync(bytes, {
       filter: (f) => {
-        if (f.name !== MANIFEST && f.name !== PROJECT) return false;
+        if (f.name !== MANIFEST && f.name !== PROJECT && f.name !== ENCRYPTED) return false;
         if (f.originalSize > MAX_UNPACKED_BYTES) tooBig = true;
         return !tooBig;
       },
@@ -75,29 +113,67 @@ export function readProjectFile(bytes: Uint8Array): ReadResult {
     return fail('notEndstate');
   }
   if (tooBig) return fail('invalid', [t('file.tooBig')]);
-  const manifestBytes = files[MANIFEST];
-  if (!manifestBytes) return fail('notEndstate');
+  const mBytes = files[MANIFEST];
+  if (!mBytes) return fail('notEndstate');
   let manifest: unknown;
   try {
-    manifest = JSON.parse(strFromU8(manifestBytes));
+    manifest = JSON.parse(strFromU8(mBytes));
   } catch {
     return fail('notEndstate');
   }
   if (!isManifest(manifest)) return fail('notEndstate');
   if (manifest.schemaVersion > CURRENT_SCHEMA_VERSION) return fail('newerVersion', [t('load.newerVersion')]);
-  if (manifest.encryption !== undefined) return fail('encrypted');
+  if (manifest.encryption !== undefined && !isKnownEncryption(manifest.encryption)) return fail('unknownMethod');
   if (manifest.kind !== 'project') return fail('notProject');
-  const projectBytes = files[PROJECT];
-  if (!projectBytes) return fail('invalid', [t('file.noProject')]);
+  return { manifest, manifestBytes: mBytes as Uint8Array<ArrayBuffer>, files };
+}
+
+function parseContent(text: string, manifest: Manifest): ReadResult {
   let raw: unknown;
   try {
-    raw = JSON.parse(strFromU8(projectBytes));
+    raw = JSON.parse(text);
   } catch {
     return fail('invalid', [t('file.badJson')]);
   }
   const loaded = parseProject(raw);
   if (!loaded.ok) return loaded;
   return { ok: true, project: loaded.project, manifest };
+}
+
+/**
+ * Reads a file. Refused: not a zip or no Endstate manifest; a newer format than this app knows; a
+ * template (not a project); an unknown encryption method; a project that does not pass every check.
+ * A file with a password gives `encrypted`: ask for it, then use `readEncryptedProjectFile`.
+ */
+export function readProjectFile(bytes: Uint8Array): ReadResult {
+  const opened = openFile(bytes);
+  if ('ok' in opened) return opened;
+  if (opened.manifest.encryption !== undefined) return fail('encrypted');
+  const projectBytes = opened.files[PROJECT];
+  if (!projectBytes) return fail('invalid', [t('file.noProject')]);
+  return parseContent(strFromU8(projectBytes), opened.manifest);
+}
+
+/** Reads a file with a password. A wrong password and a changed file both give `wrongPassword`. */
+export async function readEncryptedProjectFile(bytes: Uint8Array, password: string): Promise<ReadResult> {
+  const opened = openFile(bytes);
+  if ('ok' in opened) return opened;
+  const { manifest } = opened;
+  if (!isKnownEncryption(manifest.encryption)) return readProjectFile(bytes);
+  const cipher = opened.files[ENCRYPTED];
+  if (!cipher) return fail('invalid', [t('file.noProject')]);
+  const plain = await decrypt(cipher as Uint8Array<ArrayBuffer>, password, manifest.encryption, opened.manifestBytes);
+  if (!plain) return fail('wrongPassword');
+  let text: string;
+  try {
+    // Authenticated, so only someone with the password made these bytes; the limit still holds.
+    const inflated = inflateSync(plain);
+    if (inflated.length > MAX_UNPACKED_BYTES) return fail('invalid', [t('file.tooBig')]);
+    text = strFromU8(inflated);
+  } catch {
+    return fail('invalid', [t('file.badJson')]);
+  }
+  return parseContent(text, manifest);
 }
 
 function isManifest(m: unknown): m is Manifest {
