@@ -29,6 +29,7 @@ import { TOOLS, type ToolId } from '../canvas/tools';
 import { GraphicDetails } from '../graphics/GraphicDetails';
 import { LayersPanel } from '../layers/LayersPanel';
 import { SymbolDetails } from '../library/SymbolDetails';
+import { EntryDetails } from '../planning/EntryDetails';
 import { PhaseDetails, SketchPhases } from '../planning/PhaseDetails';
 import { PhasesPanel } from '../planning/PhasesPanel';
 import { TaskDetails } from '../planning/TaskDetails';
@@ -653,6 +654,11 @@ function Properties({
   if (selection?.kind === 'task') {
     const task = project.tasks.find((x) => x.id === selection.id);
     return task ? <TaskDetails key={task.id} project={project} store={store} task={task} /> : null;
+  }
+
+  if (selection?.kind === 'entry') {
+    const entry = project.timeline.entries.find((x) => x.id === selection.id);
+    return entry ? <EntryDetails key={entry.id} project={project} store={store} entry={entry} /> : null;
   }
 
   if (selection?.kind === 'frame') {

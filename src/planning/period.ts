@@ -17,7 +17,7 @@ export interface EdgeDraft {
 }
 export type PeriodDraft = { [K in Edge]?: EdgeDraft | undefined };
 
-export type EdgeError = 'date' | 'time' | 'noDate' | 'skipped';
+export type EdgeError = 'date' | 'time' | 'noDate' | 'skipped' | 'required';
 
 /** Without a time, a start is the beginning of that day and an end the end of it. */
 const DEFAULT_TIME: Record<Edge, string> = { start: '00:00', end: '23:59' };
@@ -58,13 +58,16 @@ export interface ReadPeriod {
   order: boolean;
 }
 
-/** Both edges are read together, so a whole period can be moved: first one edge, then the other. */
-export function readPeriod(stored: Period, draft: PeriodDraft): ReadPeriod {
+/**
+ * Both edges are read together, so a whole period can be moved: first one edge, then the other. A
+ * `required` edge (the time of a milestone or event) cannot be emptied.
+ */
+export function readPeriod(stored: Period, draft: PeriodDraft, required: readonly Edge[] = []): ReadPeriod {
   const errors: ReadPeriod['errors'] = {};
   const read = (edge: Edge) => {
     const r = readEdge(edge, stored[edge], draft[edge]);
-    if ('iso' in r) return r.iso;
-    errors[edge] = r.error;
+    if ('iso' in r && (r.iso !== undefined || !required.includes(edge))) return r.iso;
+    errors[edge] = 'error' in r ? r.error : 'required';
     return stored[edge];
   };
   const next = { start: read('start'), end: read('end') };

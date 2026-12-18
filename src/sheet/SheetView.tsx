@@ -34,7 +34,7 @@ import { fitVerticalLabel } from './labelFit';
 import { setBlockField, setBlockText, setFrameRect, setSplitSizes } from './ops';
 import { TaskTable } from './TaskTable';
 
-export type Selection = { kind: 'block' | 'sketch' | 'frame' | 'phase' | 'task'; id: string } | null;
+export type Selection = { kind: 'block' | 'sketch' | 'frame' | 'phase' | 'task' | 'entry'; id: string } | null;
 
 /**
  * Editing sketches in place. At most one sketch is being edited. With a drawing tool picked, a press

@@ -52,7 +52,7 @@ Already there:
 - The headings as renamable labels.
 - **Tests:** unit (which rows fit, wrapping, numbering); component; e2e (all fields, reorder, links, a full block is marked, reload).
 
-### 6.3 Timeline editor
+### 6.3 Timeline editor (DONE, 2026-12-18)
 - The bottom panel: time axis, rows for phases, milestones and events, tasks and sketches, and "No time yet". Zoom, pan and "Show all".
 - Adding milestones and events, with details in Properties. Clicking an item selects it; double-clicking a sketch opens it.
 - **Tests:** unit (axis steps from minutes to months, rows for overlapping items); component; e2e (add, edit, select, open, reload).

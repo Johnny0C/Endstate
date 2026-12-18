@@ -64,7 +64,7 @@ export function TaskDetails({ project, store, task }: { project: Project; store:
 }
 
 /** One phase or sketch, or none. */
-function LinkField({
+export function LinkField({
   name,
   value,
   options,

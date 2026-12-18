@@ -284,7 +284,7 @@ Read this file first in every session.
     - `select()` in `Workspace` first leaves the panel field being typed in: a press on the sheet removed that field before its text was stored. This also covers the older Properties fields.
     - Focus after a question (`ConfirmDialog`) must be set in an effect, not a layout effect: until the dialog is closed, nothing behind it can take the focus.
     - The second 0230 in the autumn night cannot be typed; the field says that the first is used.
-  - **6.2 DONE (2026-12-17).** Tasks panel, details in Properties, and the table in the Opgedragen deeltaken block. `src/planning`: `PlanList.tsx` (the list that phases and tasks share), `TasksPanel.tsx`, `TaskDetails.tsx`; `src/sheet`: `taskLayout.ts` (pure, in mm), `useTaskTable.ts`, `TaskTable.tsx`. 647 unit tests, 282/282 e2e checks pass. **Next: 6.3 (timeline editor).**
+  - **6.2 DONE (2026-12-17).** Tasks panel, details in Properties, and the table in the Opgedragen deeltaken block. `src/planning`: `PlanList.tsx` (the list that phases and tasks share), `TasksPanel.tsx`, `TaskDetails.tsx`; `src/sheet`: `taskLayout.ts` (pure, in mm), `useTaskTable.ts`, `TaskTable.tsx`. 647 unit tests, 282/282 e2e checks pass.
   - Stage 6.2 notes:
     - The table's text goes from 10 to 8.5 to 7 pt until all tasks fit. After that whole rows are left out, with the number in a mark on the sheet (editor only: exports must leave it out, Phase 8) and in the block's Properties.
     - The headings are sheet labels (`deeltaakNr`, `deeltaakNaam`, `deeltaakWie`, `deeltaakTijd`, `deeltaakFase`). Older projects do not have them stored: `headingOf()` gives the default, and `setLabel` adds one when it is renamed.
@@ -292,6 +292,14 @@ Read this file first in every session.
     - The description of a task and its sketch are not printed (decision 58); the field says so for the description.
     - Windows sees `taskTable.ts` and `TaskTable.tsx` as one name: do not give two files names that differ only in capitals.
     - In e2e, type dates and times with real keys and leave the last field with Tab. `fill()` on the next field comes before React has taken in the blur of the one before it.
+  - **6.3 DONE (2026-12-18).** The timeline editor in the bottom panel (now 200 px high): `src/planning/timeline.ts` (pure: items, "No time yet", rows, axis steps from 1 minute to 12 months in Dutch time, zoom and "Show all"), `TimelinePanel.tsx`, `EntryDetails.tsx` (milestones and events in Properties), entry recipes in `ops.ts`, `PeriodFields` with `single` and `required`. `Selection` has the kind `entry`. 670 unit tests, 294/294 e2e checks pass. **Next: 6.4 (dragging, and the Tijdlijn block).**
+  - Stage 6.3 notes:
+    - The view is view state; `project.timeline.start`/`end` are not used. "Show all" (undefined view) follows the content until the timeline is zoomed or moved.
+    - Rows are packed in px with room for each name, so they change with the zoom but not when moving along.
+    - The arrow keys on a timeline item do nothing yet: they are kept for moving it in 6.4. On the plot itself they move along.
+    - The plot uses `overflow: clip`: `hidden` makes it a scroll container and the axis would no longer stay on top.
+    - Ctrl+Z now also works while a radio button has the focus.
+    - In jsdom tests, `CommitField` only commits on a `blur` event: fire `change` and then `blur`, not Enter.
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.
   - (b) DONE. Vector PDF export: exact page sizes for ISO 216 and custom sizes, fonts embedded.

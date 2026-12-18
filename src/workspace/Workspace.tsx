@@ -42,6 +42,7 @@ import {
   ToolsSection,
   type PanelSide,
 } from './Panels';
+import { TimelinePanel } from '../planning/TimelinePanel';
 import { ProjectMenu } from './ProjectMenu';
 import { useViewport } from './useViewport';
 import { parseZoom, PX_PER_MM, ZOOM_PRESETS, zoomFactor, type Zoom } from './zoom';
@@ -153,7 +154,7 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
   const select = (s: Selection) => {
     finishPanelTyping();
     // A drawing tool would keep the style of new objects in Properties, over these details.
-    if (s?.kind === 'phase' || s?.kind === 'task') pickTool('select');
+    if (s?.kind === 'phase' || s?.kind === 'task' || s?.kind === 'entry') pickTool('select');
     if (inPlaceId !== undefined && sketchOfSelection(project, s)?.id !== inPlaceId) leaveInPlace();
     setSelection(s);
   };
@@ -454,7 +455,14 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
         collapsed={panels.bottom}
         onToggle={() => togglePanel('bottom')}
       >
-        <p className="panel-note">{t('panel.later', { phase: 6 })}</p>
+        <TimelinePanel
+          project={project}
+          store={store}
+          selection={selection}
+          selectedSketchId={sketchOfSelection(project, selection)?.id}
+          onSelect={select}
+          onOpen={openSketch}
+        />
       </Panel>
     </section>
   );
@@ -491,6 +499,7 @@ function stillExists(p: Project, s: Selection): boolean {
   if (s.kind === 'sketch') return p.sketches.some((x) => x.id === s.id);
   if (s.kind === 'phase') return p.phases.some((x) => x.id === s.id);
   if (s.kind === 'task') return p.tasks.some((x) => x.id === s.id);
+  if (s.kind === 'entry') return p.timeline.entries.some((x) => x.id === s.id);
   return p.sheet.frames.some((x) => x.id === s.id);
 }
 
@@ -541,14 +550,14 @@ function useViewSize() {
 
 /**
  * Ctrl+Z undo; Ctrl+Y and Ctrl+Shift+Z redo. Text fields keep their own native undo. Drop-downs,
- * sliders and colour pickers have none and keep the focus after a change: there it undoes that change.
+ * sliders, colour pickers, checkboxes and radio buttons have none and keep the focus after a change: there it undoes that change.
  */
 function useUndoShortcuts(store: ProjectStore) {
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest('input:not([type=range], [type=color], [type=checkbox]), textarea, [contenteditable="true"]')) return;
+      if (target?.closest('input:not([type=range], [type=color], [type=checkbox], [type=radio]), textarea, [contenteditable="true"]')) return;
       const key = e.key.toLowerCase();
       if (key === 'z' && !e.shiftKey) store.undo();
       else if (key === 'y' || (key === 'z' && e.shiftKey)) store.redo();

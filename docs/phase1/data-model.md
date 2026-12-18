@@ -308,6 +308,7 @@ interface TimelineEntry {
 ```
 
 - Phases, tasks and sketches are shown on the timeline from their own data (phase start/end, task start/end, a sketch via its phases). They are not copied into `entries`. This keeps one source of truth.
+- Added in stage 6.3: the part of time shown in the timeline editor is view state, not stored, so zooming is not an undo step. `start` and `end` stay in the format but are not used. A sketch is on the timeline once per stretch of its timed phases (overlapping phases joined). Changing an event into a milestone removes its end.
 
 ## 9. Project template (master prompt §10.3)
 

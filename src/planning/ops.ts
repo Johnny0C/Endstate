@@ -2,7 +2,7 @@
 // keep the project valid (integrity.ts): a deleted phase takes the links to it along, and an end
 // before its start is never stored. Ids come from the caller.
 import { t } from '../i18n/t';
-import type { Phase, Project, Task } from '../model/schema';
+import type { Phase, Project, Task, TimelineEntry } from '../model/schema';
 import type { Recipe } from '../project/store';
 import { endsBeforeStart } from './period';
 
@@ -136,6 +136,57 @@ export function deleteTask(id: string): Recipe {
   return (d) => {
     const i = d.tasks.findIndex((x) => x.id === id);
     if (i >= 0) d.tasks.splice(i, 1);
+  };
+}
+
+// ---- Milestones and events (stage 6.3) ----
+
+export type EntryKind = TimelineEntry['kind'];
+export type EntryPatch = { [K in keyof Omit<TimelineEntry, 'id'>]?: TimelineEntry[K] | undefined };
+
+/** "Milestone 3" or "Event 3": the lowest number not taken by an entry of that kind. */
+export function nextEntryLabel(entries: readonly { label: string }[], kind: EntryKind): string {
+  const taken = new Set(entries.map((x) => x.label));
+  for (let n = 1; ; n++) {
+    const label = t(kind === 'milestone' ? 'timeline.newMilestone' : 'timeline.newEvent', { n });
+    if (!taken.has(label)) return label;
+  }
+}
+
+export function addEntry(id: string, kind: EntryKind, label: string, time: string): Recipe {
+  return (d) => {
+    d.timeline.entries.push({ id, kind, time, label });
+  };
+}
+
+/**
+ * Changes a milestone or event. Refused as a whole: no time, an end before the time, a link to what
+ * does not exist. A milestone has no end (data model §8), so turning an event into one drops its end.
+ */
+export function patchEntry(id: string, patch: EntryPatch): Recipe {
+  return (d) => {
+    const entry = d.timeline.entries.find((x) => x.id === id);
+    if (!entry || ('time' in patch && patch.time === undefined)) return;
+    const kind = patch.kind ?? entry.kind;
+    const end = kind === 'milestone' ? undefined : 'end' in patch ? patch.end : entry.end;
+    if (kind === 'milestone' && patch.end !== undefined) return;
+    if (endsBeforeStart({ start: patch.time ?? entry.time, end })) return;
+    const { sketchId, phaseId } = patch;
+    if (sketchId !== undefined && !d.sketches.some((s) => s.id === sketchId)) return;
+    if (phaseId !== undefined && !d.phases.some((p) => p.id === phaseId)) return;
+    const { label = entry.label, time = entry.time, ...rest } = patch;
+    Object.assign(entry, rest, { label, time, kind, end });
+    if (entry.end === undefined) delete entry.end;
+    if (entry.sketchId === undefined) delete entry.sketchId;
+    if (entry.phaseId === undefined) delete entry.phaseId;
+  };
+}
+
+/** Nothing links to a milestone or event. */
+export function deleteEntry(id: string): Recipe {
+  return (d) => {
+    const i = d.timeline.entries.findIndex((x) => x.id === id);
+    if (i >= 0) d.timeline.entries.splice(i, 1);
   };
 }
 
