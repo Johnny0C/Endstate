@@ -266,8 +266,11 @@ export function copyOfProject(project: Project, newId: () => string, now: Date =
   return { ...copy, title: t('home.copyTitle', { title: project.title }), createdAt: copy.modifiedAt };
 }
 
-/** "Brug Noord 18-12-2026.endstate": the title (characters that file names do not allow left out) and the Dutch date. */
-export function fileNameFor(title: string, now: Date = new Date()): string {
+/**
+ * "Brug Noord 18-12-2026.endstate": the title (characters that file names do not allow left out) and the
+ * Dutch date. Exports of pictures and documents give their own extension (".svg").
+ */
+export function fileNameFor(title: string, now: Date = new Date(), extension = FILE_EXTENSION): string {
   const safe = title
     // eslint-disable-next-line no-control-regex
     .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '')
@@ -276,5 +279,5 @@ export function fileNameFor(title: string, now: Date = new Date()): string {
     .replace(/[. ]+$/, '')
     .slice(0, 100);
   const date = formatDateTime(now.toISOString()).split(' ')[0] ?? '';
-  return `${safe || t('file.defaultName')} ${date}${FILE_EXTENSION}`;
+  return `${safe || t('file.defaultName')} ${date}${extension}`;
 }

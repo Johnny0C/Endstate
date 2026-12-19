@@ -49,6 +49,7 @@ import {
   type PanelSide,
 } from './Panels';
 import { ExportDialog } from './ExportDialog';
+import { PictureExportDialog } from '../export/PictureExportDialog';
 import { SaveTemplateDialog } from './SaveTemplateDialog';
 import { templateFromProject } from '../project/projectTemplate';
 import { saveTemplate } from '../storage/templates';
@@ -74,6 +75,13 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
     finishSketchTyping();
     finishPanelTyping();
     setExporting(true);
+  };
+  // Export sheet or sketch (Phase 8): also made from the store, after committing text being typed.
+  const [picturing, setPicturing] = useState(false);
+  const startPicture = () => {
+    finishSketchTyping();
+    finishPanelTyping();
+    setPicturing(true);
   };
   // The file is made from the store, so it holds what is on screen, saved to the browser or not.
   const exportFile = async (password?: string) => {
@@ -308,6 +316,8 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
   const page = viewSketch ? { w: viewSketch.widthMm, h: viewSketch.heightMm } : pageSizeMm(project.paper);
   const factor = zoomFactor(zoom, page, viewSize);
   const scale = factor * PX_PER_MM;
+  // The sketch that "Export sheet or sketch" offers: the one open, being edited, or selected.
+  const pictureSketch = editedSketch ?? sketchOfSelection(project, selection);
   const { panReady, panning } = useViewport(viewEl, factor, setZoom);
 
   const toolbar = (
@@ -390,9 +400,16 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
       <ProjectMenu
         onRename={inSketchOfSheet ? undefined : () => titleRef.current?.focus()}
         onExport={startExport}
+        onExportPicture={startPicture}
         onSaveTemplate={startSaveTemplate}
       />
       <ExportDialog open={exporting} onExport={exportFile} onCancel={() => setExporting(false)} />
+      <PictureExportDialog
+        open={picturing}
+        project={() => store.getState()}
+        sketch={pictureSketch && { id: pictureSketch.id, name: pictureSketch.name }}
+        onClose={() => setPicturing(false)}
+      />
       <SaveTemplateDialog name={templateName} onSave={saveAsTemplate} onClose={() => setTemplateName(undefined)} />
     </div>
   );

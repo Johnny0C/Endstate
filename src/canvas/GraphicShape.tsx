@@ -1,12 +1,13 @@
 // A stored line or area of the standard as SVG in the sketch's mm (plan 5, stage 5.2). Its points are
 // where the user put them; its texts and marks have the size of `labelMm`. What cannot be drawn gets the
 // same grey placeholder as a symbol (decision 12), and what the standard does not allow the same mark.
-import { memo } from 'react';
+import { memo, useContext } from 'react';
 import { t } from '../i18n/t';
 import type { SketchObject } from '../model/schema';
 import { mmPerUnit } from '../symbols/graphicUnits';
 import { useGraphicEngine } from '../symbols/useGraphicEngine';
 import { UNITS_PER_L } from '../symbols/engine';
+import { ExportMode } from './exportMode';
 import { BOX, InvalidMark, Placeholder, SvgParts } from './SymbolShape';
 
 export type GraphicObject = Extract<SketchObject, { kind: 'tacticalGraphic' }>;
@@ -16,6 +17,7 @@ const MARK_SCALE = 10 / UNITS_PER_L;
 
 export const GraphicShape = memo(function GraphicShape({ o }: { o: GraphicObject }) {
   const graphics = useGraphicEngine();
+  const exporting = useContext(ExportMode);
   const origin = o.points[0] ?? { x: 0, y: 0 };
   const common = {
     'data-object-id': o.id,
@@ -66,7 +68,7 @@ export const GraphicShape = memo(function GraphicShape({ o }: { o: GraphicObject
           <SvgParts parts={drawing.parts} />
         </g>
       )}
-      {drawing.issues.length > 0 && (
+      {drawing.issues.length > 0 && !exporting && (
         <g transform={`scale(${s})`}>
           <InvalidMark bounds={{ x: x / s, y: y / s, w: w / s, h: h / s }} issues={drawing.issues} />
         </g>

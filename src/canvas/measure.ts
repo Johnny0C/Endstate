@@ -36,6 +36,27 @@ export const measureText: TextMeasure = (text, font) => {
   return (ctx.measureText(text).width / 100) * sizeMm;
 };
 
+const boxes = new Map<string, { ascent: number; descent: number }>();
+
+/**
+ * A font's ascent and descent in em, as the browser places text in a CSS line box. Measured on a
+ * canvas once the font has loaded; until then (and in tests) Roboto's values.
+ */
+export function fontBox(family: string, bold: boolean): { ascent: number; descent: number } {
+  const css = cssFont({ family, sizePt: 0, bold, italic: false });
+  const known = boxes.get(css);
+  if (known) return known;
+  const ctx = canvas();
+  const fallback = { ascent: 0.927, descent: 0.244 };
+  if (!ctx || !document.fonts?.check(css)) return fallback;
+  ctx.font = css;
+  const m = ctx.measureText('Hg');
+  if (!(m.fontBoundingBoxAscent > 0)) return fallback;
+  const box = { ascent: m.fontBoundingBoxAscent / 100, descent: m.fontBoundingBoxDescent / 100 };
+  boxes.set(css, box);
+  return box;
+}
+
 /**
  * Loads every text annotation font (bundled, so this works offline). A text box is as wide as its
  * text, so its width must be measured with the real font the moment a font is picked.

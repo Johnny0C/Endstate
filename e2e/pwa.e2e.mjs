@@ -3190,6 +3190,145 @@ async function suite(kind, port) {
       );
       // Let that change be saved before the next project is opened.
       await page.waitForTimeout(1500);
+
+      // ---- Stage 8.1: export the sheet and one sketch as SVG, offline, and compare with the screen. ----
+      // Text that wraps, with a typed line break and a word wider than the block, so the comparison
+      // below also covers wrapping.
+      await page.getByTestId('text-opdracht').fill(
+        'Beveilig de brug over het kanaal bij Noord en houd deze open voor eigen troepen tot de aflossing. ' +
+          'Uiterlijk 1700 gereed.\nVerbindingsofficiersvergaderingsruimtereserveringssysteembeheerder ' +
+          'meldt zich bij de staf. '.repeat(4),
+      );
+      const paperBox = await page.getByTestId('paper').boundingBox();
+      // Nothing selected and no hover: a press on the paper's margin clears the selection.
+      await page.mouse.click(paperBox.x + 3, paperBox.y + 3);
+      const svgExport = async (what) => {
+        await page.getByRole('button', { name: /^Project/ }).click();
+        await page.getByTestId('menu-export-picture').click();
+        if (what) await page.getByTestId(`picture-${what}`).check();
+        const [file] = await Promise.all([
+          page.waitForEvent('download', { timeout: 15000 }),
+          page.getByTestId('picture-submit').click(),
+        ]);
+        const target = path.join(repo, `out/e2e-${kind}-${what ?? 'default'}.svg`);
+        await file.saveAs(target);
+        return { name: file.suggestedFilename(), text: fs.readFileSync(target, 'utf8') };
+      };
+      const sheetSvg = await svgExport('sheet');
+      const paperMm = await page
+        .getByTestId('paper')
+        .evaluate((el) => ({ w: el.dataset.widthMm, h: el.dataset.heightMm }));
+      const sheetHead = sheetSvg.text.slice(0, sheetSvg.text.indexOf('>', sheetSvg.text.indexOf('<svg')) + 1);
+      check(
+        'export SVG (8.1): the sheet, offline, at the paper size in mm, with its fonts embedded and no app attributes',
+        /^.+ \d{2}-\d{2}-\d{4}\.svg$/.test(sheetSvg.name) &&
+          sheetHead.includes(`width="${paperMm.w}mm"`) &&
+          sheetHead.includes(`height="${paperMm.h}mm"`) &&
+          sheetHead.includes(`viewBox="0 0 ${paperMm.w} ${paperMm.h}"`) &&
+          /@font-face\{font-family:'Roboto';font-weight:700/.test(sheetSvg.text) &&
+          sheetSvg.text.includes('data:font/woff2;base64,') &&
+          !/\sdata-[a-z-]+=/.test(sheetSvg.text) &&
+          (await page.locator('dialog[open]').count()) === 0,
+        `${sheetSvg.name} ${sheetHead.slice(0, 200)} ${sheetSvg.text.length} bytes`,
+      );
+
+      // The picture against the screen: editor-only marks hidden, both drawn at the same pixel size.
+      // At 100 %, where lines are drawn at their width (at Fit they are at least 1 px), in a window
+      // large enough to show the whole sheet (a screenshot cannot reach past the scrolling canvas).
+      const viewport = page.viewportSize();
+      await page.setViewportSize({ width: 2600, height: 1600 });
+      await page.getByLabel('Zoom', { exact: true }).selectOption('1');
+      await page.waitForTimeout(300);
+      await page.evaluate(() => {
+        for (const el of document.querySelectorAll('.sheet-frame__name, .sheet-table__missing')) {
+          el.style.visibility = 'hidden';
+        }
+        for (const el of document.querySelectorAll('[data-overflow], .sheet-frame, .sheet-table')) {
+          el.style.outline = 'none';
+        }
+      });
+      const screen = await page.getByTestId('paper').screenshot();
+      const blank = await page.context().newPage();
+      const compared = await blank.evaluate(
+        async ({ shot, svg }) => {
+          const load = (src) =>
+            new Promise((ok, fail) => {
+              const img = new Image();
+              img.onload = () => ok(img);
+              img.onerror = () => fail(new Error('image did not load'));
+              img.src = src;
+            });
+          const a = await load(shot);
+          const b = await load(svg);
+          const [w, h] = [a.naturalWidth, a.naturalHeight];
+          const pixels = (img) => {
+            const c = document.createElement('canvas');
+            [c.width, c.height] = [w, h];
+            const x = c.getContext('2d');
+            x.fillStyle = '#fff';
+            x.fillRect(0, 0, w, h);
+            x.drawImage(img, 0, 0, w, h);
+            return { data: x.getImageData(0, 0, w, h).data, url: c.toDataURL() };
+          };
+          const [pa, pb] = [pixels(a), pixels(b)];
+          // Blocks of 6 × 6 px, by their mean grey: a moved line of text shows, anti-aliasing does not.
+          const B = 6;
+          let sum = 0;
+          let bad = 0;
+          let n = 0;
+          for (let by = 0; by + B <= h; by += B) {
+            for (let bx = 0; bx + B <= w; bx += B) {
+              let d = 0;
+              for (let y = by; y < by + B; y++) {
+                for (let x = bx; x < bx + B; x++) {
+                  const i = (y * w + x) * 4;
+                  const grey = (p) => (p[i] + p[i + 1] + p[i + 2]) / 3;
+                  d += grey(pa.data) - grey(pb.data);
+                }
+              }
+              const diff = Math.abs(d / (B * B));
+              sum += diff;
+              if (diff > 48) bad++;
+              n++;
+            }
+          }
+          return { w, h, mean: sum / n, badShare: bad / n, svgUrl: pb.url };
+        },
+        {
+          shot: `data:image/png;base64,${screen.toString('base64')}`,
+          svg: `data:image/svg+xml;base64,${Buffer.from(sheetSvg.text).toString('base64')}`,
+        },
+      );
+      fs.writeFileSync(path.join(repo, `out/e2e-${kind}-sheet-screen.png`), screen);
+      fs.writeFileSync(
+        path.join(repo, `out/e2e-${kind}-sheet-svg.png`),
+        Buffer.from(compared.svgUrl.split(',')[1], 'base64'),
+      );
+      await blank.close();
+      await page.getByLabel('Zoom', { exact: true }).selectOption('fit');
+      await page.setViewportSize(viewport);
+      check(
+        'export SVG (8.1): the picture matches the sheet on screen (6 px blocks: mean difference and share of different blocks small)',
+        compared.mean < 4 && compared.badShare < 0.01,
+        `${compared.w}×${compared.h} px, mean ${compared.mean.toFixed(2)}, different ${(compared.badShare * 100).toFixed(2)} %`,
+      );
+
+      // One sketch: picked on the sheet, offered first, on a page of its own size.
+      const frameEl = page.locator('[data-frame-id]').first();
+      const frameSketch = await frameEl.getAttribute('data-sketch-id');
+      await frameEl.click();
+      const frameSize = await frameMm(page);
+      const sketchSvg = await svgExport();
+      const sketchHead = sketchSvg.text.slice(0, sketchSvg.text.indexOf('>', sketchSvg.text.indexOf('<svg')) + 1);
+      const mmOf = (attr) => Number(new RegExp(`${attr}="([\\d.]+)mm"`).exec(sketchHead)?.[1]);
+      check(
+        'export SVG (8.1): a selected sketch is offered and exported on a page of its own size, named after it',
+        frameSketch !== null &&
+          near(mmOf('width'), frameSize.w) &&
+          near(mmOf('height'), frameSize.h) &&
+          / - .+ \d{2}-\d{2}-\d{4}\.svg$/.test(sketchSvg.name),
+        `${sketchSvg.name} ${sketchHead.slice(0, 160)}`,
+      );
       await page.context().setOffline(false);
     }
 

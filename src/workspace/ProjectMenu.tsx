@@ -1,4 +1,5 @@
-// The Project menu in the top bar: rename the project, export it as a file, save it as a template,
+// The Project menu in the top bar: rename the project, export it as a file or as a picture, save it
+// as a template,
 // back to the project list.
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n/t';
@@ -8,10 +9,12 @@ import { hrefFor } from '../shell/router';
 export function ProjectMenu({
   onRename,
   onExport,
+  onExportPicture,
   onSaveTemplate,
 }: {
   onRename?: (() => void) | undefined;
   onExport: () => void;
+  onExportPicture: () => void;
   onSaveTemplate: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -70,6 +73,18 @@ export function ProjectMenu({
             }}
           >
             {t('menu.project.export')}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="menu__item"
+            data-testid="menu-export-picture"
+            onClick={() => {
+              setOpen(false);
+              onExportPicture();
+            }}
+          >
+            {t('menu.project.exportPicture')}
           </button>
           <button
             type="button"

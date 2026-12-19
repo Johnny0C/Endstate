@@ -3,7 +3,7 @@
 // - Not drawable (decision 12): a grey dashed box with the code, the official name and "Symbol not
 //   available". It is made to look like nothing in APP-6.
 // - Not allowed by the standard: drawn as stored, with an orange dashed outline and a "!" mark.
-import { createElement, memo } from 'react';
+import { createElement, memo, useContext } from 'react';
 import { t } from '../i18n/t';
 import type { SketchObject } from '../model/schema';
 import { UNITS_PER_L, type SymbolDrawing } from '../symbols/engine';
@@ -11,6 +11,7 @@ import type { SvgPart } from '../symbols/svgParts';
 import { useSymbolEngine } from '../symbols/useSymbolEngine';
 import type { SymbolIssue } from '../symbols/validate';
 import type { Box } from './geometry';
+import { ExportMode } from './exportMode';
 import { measureText } from './measure';
 import { PT_TO_MM, wrapWords } from './render';
 
@@ -153,6 +154,7 @@ export function InvalidMark({ bounds: b, issues }: { bounds: Box; issues: readon
 
 export const SymbolShape = memo(function SymbolShape({ o }: { o: SymbolObject }) {
   const symbols = useSymbolEngine();
+  const exporting = useContext(ExportMode);
   const common = {
     'data-object-id': o.id,
     'data-shape': 'symbol',
@@ -177,7 +179,7 @@ export const SymbolShape = memo(function SymbolShape({ o }: { o: SymbolObject })
       <g transform={turn ? `rotate(${turn})` : undefined}>
         <SymbolGraphic drawing={drawing} />
       </g>
-      {drawing.issues.length > 0 && <InvalidMark bounds={drawingBounds(drawing)} issues={drawing.issues} />}
+      {drawing.issues.length > 0 && !exporting && <InvalidMark bounds={drawingBounds(drawing)} issues={drawing.issues} />}
     </g>
   );
 });

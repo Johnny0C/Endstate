@@ -15,5 +15,6 @@ Modules are added as the phases need them (`docs/phase2/plan.md`).
 | `planning/` | Phases and tasks: store recipes, typed start times, panels |
 | `workspace/` | The project workspace: top-bar controls, breadcrumb, panels, zoom, selection, sheet/sketch views |
 | `storage/` | IndexedDB (Dexie): save, load, list, delete |
+| `export/` | Exports of the sheet and of sketches as pictures and documents (Phase 8): SVG now; PDF, PNG and JPG follow |
 | `templates/` | Built-in sheet templates (the planning sheet JSON and the blank canvas) |
 | `test/` | Test fixtures only |

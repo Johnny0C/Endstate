@@ -372,7 +372,16 @@ Read this file first in every session.
     - `withNewIds` swaps every string equal to an old sketch id anywhere in the project, so later fields that point at a sketch are covered without changes.
     - A template or an encrypted file is refused for now (`notProject`, `encrypted`); 7.2 and 7.5 make them readable.
     - The e2e suite exports under vite and imports that file under the launcher (`carried`), in a fresh browser each time. The About check counts 14 licence texts.
-- **Phase 8 (export and printing): plan approved by the owner on 2026-12-19: `docs/phase8/plan.md`.** Six stages (8.1 to 8.6), one per session, each tested and committed. Decisions 67 to 71 come from the owner's answers; the plan's questions 1 to 4 were accepted as proposed (marking in black bold capitals; not in the file name; PNG/JPG default 300 dpi; "Add each sketch on its own page" off by default). **Next: stage 8.1 (export renderer and SVG).**
+- **Phase 8 (export and printing): plan approved by the owner on 2026-12-19: `docs/phase8/plan.md`.** Six stages (8.1 to 8.6), one per session, each tested and committed. Decisions 67 to 71 come from the owner's answers; the plan's questions 1 to 4 were accepted as proposed (marking in black bold capitals; not in the file name; PNG/JPG default 300 dpi; "Add each sketch on its own page" off by default).
+  - **8.1 DONE (2026-12-19).** `src/export/`: `pictureLayout.ts` (the sheet as items in mm, pure), `SheetPicture.tsx` (SVG; sketches through `SketchScene`), `svgExport.tsx` (load engines and fonts, draw hidden in `ExportMode`, strip `data-`/`aria-`, embed woff2 fonts from `fontFiles.ts`), `PictureExportDialog.tsx` ("Export sheet or sketch…" in the Project menu). `canvas/exportMode.ts` leaves out the rule marks. 771 unit tests and 356/356 e2e checks pass. **Next: stage 8.2 (PDF).**
+  - Stage 8.1 notes:
+    - The e2e check compares the exported SVG with a screenshot of the sheet at 100 % in a 2600 × 1600 window (6 px blocks; mean 2.2, 0 % different). At Fit, screen lines are at least 1 px and do not compare. Images: `out/e2e-<kind>-sheet-screen.png` and `-sheet-svg.png`.
+    - A clip on a rotated `<text>` turns with it: clips go on a wrapping `<g>`.
+    - React's `xmlns` plus XMLSerializer's gave a duplicate attribute: the components leave `xmlns` out.
+    - Choice: frames keep their thin dashed grey outline (under the sketch, as on screen); frame names are left out. The owner may decide otherwise (raise in the Phase 8 report).
+    - Baselines use the font's ascent and descent from the canvas (`fontBox` in `measure.ts`), as CSS places text in a line box.
+    - `fileNameFor` takes an extension; `exportFileName` adds " - <sketch name>" for one sketch.
+    - The screen draws the outer border's top and left lines under the blocks' semi-transparent paper (variant A), so they look grey over a page sketch; the export copies that.
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.
   - (b) DONE. Vector PDF export: exact page sizes for ISO 216 and custom sizes, fonts embedded.

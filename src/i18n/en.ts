@@ -210,6 +210,18 @@ export const en = {
   'menu.project.export': 'Export project file…',
   'menu.project.saveTemplate': 'Save as template…',
   'menu.project.exportError': 'The project file could not be made: {error}',
+  'menu.project.exportPicture': 'Export sheet or sketch…',
+
+  'picture.title': 'Export sheet or sketch',
+  'picture.what': 'What',
+  'picture.sheet': 'The planning sheet',
+  'picture.page': 'The page',
+  'picture.sketch': 'Sketch “{name}”, on a page of its own size (1:1)',
+  'picture.format': 'Format',
+  'picture.format.svg': 'SVG (vector picture, text stays text)',
+  'picture.note': 'As on screen, at true size in mm, with the fonts included. Selection, editor marks and hidden layers are left out, and so is the orange mark on symbols that break a rule. Placeholders stay marked.',
+  'picture.busy': 'Making…',
+  'picture.error': 'The export could not be made: {error}',
 
   'zoom.label': 'Zoom',
   'zoom.fit': 'Fit ({pct}%)',
