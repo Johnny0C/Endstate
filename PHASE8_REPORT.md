@@ -1,6 +1,6 @@
 # Phase 8 report: export and printing
 
-Endstate · version 0.8.0 · 2026-12-19 · Status: **waiting for the owner's approval**
+Endstate · version 0.8.0 · 2026-12-19 · Status: **approved by the owner, 2026-12-19**
 
 Written for: the owner, who decides whether Phase 8 is done and Phase 9 (testing and refinement) can be planned.
 
@@ -145,7 +145,7 @@ New end-to-end checks in this phase, on both the dev build and the zip launcher:
 
 ## 6. Needed from you
 
-1. Your approval of this report. Phase 9 (testing and refinement) then starts with a plan for you to approve.
+1. ~~Your approval of this report.~~ Given on 2026-12-19. Phase 9 (testing and refinement) then starts with a plan for you to approve.
 2. If you can: open one exported PDF in Adobe Acrobat and say whether it looks the same as in Edge. Spike (b) could not test this.
 3. Still open from Phase 5, nothing waits for them: on the review page (`npm run compare`), mark Block (25:270501) "same" and judge the new Boundary (25:110100).
 4. Before any public release: no trademark, domain or app-store search for "Endstate" has been done yet.
