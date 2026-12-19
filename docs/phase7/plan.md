@@ -65,7 +65,7 @@ Already there: autosave to the browser 300 ms after each change and on page hide
 - Save as template (Project menu), templates listed in the New project dialog (`src/project/NewProjectDialog.tsx`), rename, delete, export and import (`kind: "template"`). Built on `ProjectTemplate` (data model 9, decision 19) and `createProject` (`src/project/factory.ts`).
 - **Tests:** unit (a template keeps structure and no content; a project from it has new ids); e2e (save, new project from it, export and import).
 
-### 7.6 Hosting files
+### 7.6 Hosting files (DONE 2026-12-19)
 - `wrangler.jsonc` (assets only, no script), `public/_headers` (CSP, HSTS, nosniff, caching per path), `public/robots.txt`, `scripts/check-deploy.mjs`, `npm run deploy` and `check:deploy`, manifest `id`, the short commit hash next to the version in About, `docs/DEPLOYMENT.md`, a Deployment section in CLAUDE.md. `wrangler` as a pinned dev tool.
 - **Tests:** e2e runs the whole suite with the CSP header on, fails on any CSP violation, and checks that every request goes to the app's own address. Any violation is fixed in the code, never by loosening the policy.
 

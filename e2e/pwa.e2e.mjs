@@ -67,6 +67,32 @@ function stopServer(proc) {
   }
 }
 
+/**
+ * Watches a browser context for the whole run (stage 7.6): every request must go to the app's own
+ * address, and nothing may break the Content-Security-Policy that `vite preview` sends from
+ * public/_headers. A violation is fixed in the code, never by loosening the policy.
+ */
+function guard(context, origin, seen) {
+  context.on('request', (request) => {
+    const url = request.url();
+    // data: and blob: stay in the page; edge:// is the browser's own (its downloads panel after an export).
+    if (!/^(https?|wss?):/.test(url)) return;
+    if (new URL(url).origin !== origin) seen.foreign.push(url);
+  });
+  context.addInitScript(() =>
+    document.addEventListener('securitypolicyviolation', (e) =>
+      console.error(`CSP violation: ${e.effectiveDirective} ${e.blockedURI} at ${e.sourceFile}:${e.lineNumber}`),
+    ),
+  );
+  const listen = (page) =>
+    page.on('console', (m) => {
+      if (m.type() === 'error' && /CSP violation|Content Security Policy/.test(m.text())) seen.csp.push(m.text());
+    });
+  context.pages().forEach(listen);
+  context.on('page', listen);
+  return context;
+}
+
 const appVersion = (page) =>
   page.getAttribute('.app', 'data-app-version', { timeout: 10000 }).catch(() => null);
 
@@ -117,12 +143,14 @@ async function suite(kind, port) {
   };
 
   build(V1);
+  const origin = new URL(base).origin;
+  const seen = { foreign: [], csp: [] };
   const server = startServer(kind, port);
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'endstate-e2e-'));
   let ctx;
   try {
     await waitForUrl(base);
-    ctx = await chromium.launchPersistentContext(profile, { channel: 'msedge', headless: true });
+    ctx = guard(await chromium.launchPersistentContext(profile, { channel: 'msedge', headless: true }), origin, seen);
     const page = ctx.pages()[0] ?? (await ctx.newPage());
 
     // First visit: the service worker installs and precaches; after a reload it controls the page.
@@ -221,6 +249,8 @@ async function suite(kind, port) {
         /acknowledgement to NATO/.test(ack ?? '') &&
         aboutText.includes(V1),
     );
+    const commit = execSync('git rev-parse --short=7 HEAD', { cwd: repo }).toString().trim();
+    check('About shows the build\'s commit hash next to the version (stage 7.6)', aboutText.includes(`(build ${commit})`), commit);
     await page.getByTestId('drawing-counts').waitFor({ timeout: 5000 });
     const limits = await page.locator('dialog[open] .about-list').evaluateAll((l) => l.map((x) => x.children.length));
     const counted = (await page.getByTestId('drawing-counts').textContent()).match(/\d+/g).map(Number);
@@ -3336,7 +3366,7 @@ async function suite(kind, port) {
 
     const fresh = await chromium.launch({ channel: 'msedge', headless: true });
     try {
-      const other = await fresh.newPage();
+      const other = await guard(await fresh.newContext(), origin, seen).newPage();
       await other.goto(base);
       await other.waitForSelector('text=No projects yet', { timeout: 8000 });
       await other.getByTestId('import-file').setInputFiles({
@@ -3836,7 +3866,7 @@ async function suite(kind, port) {
     });
     const other = await chromium.launch({ channel: 'msedge', headless: true });
     try {
-      const oldUser = await other.newPage();
+      const oldUser = await guard(await other.newContext(), origin, seen).newPage();
       await oldUser.goto(base + 'favicon.svg'); // the same origin, without starting the app
       await oldUser.evaluate(async (data) => {
         const db = await new Promise((ok, fail) => {
@@ -3914,6 +3944,19 @@ async function suite(kind, port) {
       serverGone && opens,
       serverGone ? '' : 'server still up',
     );
+    // Stage 7.6: the whole run stayed on the app's own address and inside the host's CSP.
+    check(
+      'no request in the whole run went to another address than the app\'s own',
+      seen.foreign.length === 0,
+      [...new Set(seen.foreign)].slice(0, 5).join(' '),
+    );
+    if (kind === 'vite') {
+      check(
+        'the whole run broke no rule of the Content-Security-Policy in public/_headers',
+        seen.csp.length === 0,
+        [...new Set(seen.csp)].slice(0, 5).join(' | '),
+      );
+    }
   } catch (e) {
     fs.writeFileSync(path.join(repo, `out/e2e-err-${kind}.txt`), String(e));
     check('suite ran without errors', false, String(e).split('\n')[0]);

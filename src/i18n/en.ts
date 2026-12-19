@@ -11,6 +11,7 @@ export const en = {
   'app.descriptor': APP_DESCRIPTOR,
   'app.tagline': APP_TAGLINE,
   'app.version': 'Version {version}',
+  'app.versionCommit': 'Version {version} (build {commit})',
 
   'footer.madeIn': 'Made in NL',
   'footer.flag.nl': 'Flag of the Netherlands',

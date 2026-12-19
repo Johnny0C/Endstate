@@ -1,0 +1,23 @@
+# Response headers for the Cloudflare host (docs/DEPLOYMENT.md). Cloudflare reads this file from the
+# built assets; `vite preview` sends the same headers, so the e2e suite runs under this policy.
+# Rules add up: a request matching several gets the headers of all of them, and a header set twice is
+# joined with a comma. So Cache-Control is set only on single paths, never under /*.
+# Never loosen script-src or connect-src: they make "nothing leaves the device" enforceable.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), payment=()
+  Strict-Transport-Security: max-age=31536000
+  X-Robots-Tag: noindex, nofollow
+
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

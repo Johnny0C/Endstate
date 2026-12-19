@@ -121,7 +121,9 @@ function About() {
     <div className="dialog__body">
       <BrandBlock />
       <p>
-        <strong>{t('app.name')}</strong> · {t('app.version', { version: __APP_VERSION__ })}
+        <strong>{t('app.name')}</strong> · {__APP_COMMIT__
+          ? t('app.versionCommit', { version: __APP_VERSION__, commit: __APP_COMMIT__ })
+          : t('app.version', { version: __APP_VERSION__ })}
       </p>
       <p>{t('about.purpose')}</p>
       <h3>{t('about.symbols.heading')}</h3>

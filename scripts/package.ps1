@@ -7,6 +7,8 @@ $stage = Join-Path $repo 'out\zip-stage'
 Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force (Join-Path $stage 'app') | Out-Null
 Copy-Item -Recurse (Join-Path $repo 'dist\*') (Join-Path $stage 'app')
+# The Cloudflare host's header rules; the launcher does not read them.
+Remove-Item (Join-Path $stage 'app\_headers') -ErrorAction SilentlyContinue
 Copy-Item (Join-Path $repo 'launcher\start.cmd'), (Join-Path $repo 'launcher\start.ps1') $stage
 $zip = Join-Path $repo "out\endstate-$version.zip"
 Remove-Item $zip -ErrorAction SilentlyContinue

@@ -27,3 +27,6 @@ out/
 docs/Endstate brief for Claude Code v2.md
 docs/Endstate-brand-package-v2.zip
 docs/preview.png
+
+# Cloudflare (wrangler) local state
+.wrangler/
