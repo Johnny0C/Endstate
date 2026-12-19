@@ -424,6 +424,19 @@ a.btn {
 .project-list__actions .btn + .btn {
   margin-left: var(--space-2);
 }
+/* Templates on the start screen (stage 7.5) */
+.start__templates {
+  margin-top: var(--space-6);
+}
+.start__subtitle {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  margin: 0 0 var(--space-3);
+}
+.start__note {
+  color: var(--color-text);
+}
 
 /* Project title (in the workspace's top-bar controls) */
 .title-field__input {
@@ -566,6 +579,14 @@ input[type='radio'] {
 }
 .choice-card__thumb {
   grid-column: 2;
+}
+/* Stored templates (stage 7.5): below the two types, scrolling when there are many. */
+.new-project__templates-label {
+  margin: var(--space-3) 0 var(--space-1);
+}
+.choice-cards--templates {
+  max-height: 260px;
+  overflow-y: auto;
 }
 .new-project__paper {
   display: flex;

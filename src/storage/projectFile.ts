@@ -5,8 +5,8 @@
 // project.json.enc; the manifest stays readable, names the method and is bound to the content.
 import { deflateSync, inflateSync, strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { t } from '../i18n/t';
-import { parseProject } from '../model/load';
-import { CURRENT_SCHEMA_VERSION, type Project } from '../model/schema';
+import { parseProject, parseTemplate } from '../model/load';
+import { CURRENT_SCHEMA_VERSION, type Project, type ProjectTemplate } from '../model/schema';
 import { formatDateTime, isoInAmsterdam } from '../model/time';
 import { decrypt, encrypt, isKnownEncryption, newEncryption, type Encryption } from './crypto';
 
@@ -15,6 +15,8 @@ export const FILE_FORMAT = 'endstate';
 const MANIFEST = 'manifest.json';
 const PROJECT = 'project.json';
 const ENCRYPTED = 'project.json.enc';
+/** A template file (stage 7.5) holds this instead of project.json. Never encrypted (decision 62). */
+const TEMPLATE = 'template.json';
 /** Far more than any real project; stops a damaged or hostile file from filling the memory. */
 export const MAX_UNPACKED_BYTES = 256 * 1024 * 1024;
 
@@ -35,6 +37,8 @@ export type ReadFailure = {
     | 'newerVersion'
     | 'invalid'
     | 'notProject'
+    /** A project file where a template was asked for. */
+    | 'notTemplate'
     /** Needs a password: read it with `readEncryptedProjectFile`. */
     | 'encrypted'
     | 'unknownMethod'
@@ -43,11 +47,19 @@ export type ReadFailure = {
 };
 export type ReadResult = { ok: true; project: Project; manifest: Manifest } | ReadFailure;
 
-function manifestFor(project: Project, appVersion: string, now: Date, encryption?: Encryption): Manifest {
+export type TemplateReadResult = { ok: true; template: ProjectTemplate; manifest: Manifest } | ReadFailure;
+
+function manifestFor(
+  content: { schemaVersion: number },
+  appVersion: string,
+  now: Date,
+  encryption?: Encryption,
+  kind: Manifest['kind'] = 'project',
+): Manifest {
   return {
     format: FILE_FORMAT,
-    kind: 'project',
-    schemaVersion: project.schemaVersion,
+    kind,
+    schemaVersion: content.schemaVersion,
     appVersion,
     createdAt: isoInAmsterdam(now),
     ...(encryption ? { encryption } : {}),
@@ -97,14 +109,14 @@ interface Opened {
   files: Record<string, Uint8Array>;
 }
 
-/** The checks that need no password: the zip, the manifest, the version and the method. */
-function openFile(bytes: Uint8Array): Opened | ReadFailure {
+/** The checks that need no password: the zip, the manifest, the version, the method and the kind. */
+function openFile(bytes: Uint8Array, kind: Manifest['kind'] = 'project'): Opened | ReadFailure {
   let files: Record<string, Uint8Array>;
   let tooBig = false;
   try {
     files = unzipSync(bytes, {
       filter: (f) => {
-        if (f.name !== MANIFEST && f.name !== PROJECT && f.name !== ENCRYPTED) return false;
+        if (f.name !== MANIFEST && f.name !== PROJECT && f.name !== ENCRYPTED && f.name !== TEMPLATE) return false;
         if (f.originalSize > MAX_UNPACKED_BYTES) tooBig = true;
         return !tooBig;
       },
@@ -124,7 +136,7 @@ function openFile(bytes: Uint8Array): Opened | ReadFailure {
   if (!isManifest(manifest)) return fail('notEndstate');
   if (manifest.schemaVersion > CURRENT_SCHEMA_VERSION) return fail('newerVersion', [t('load.newerVersion')]);
   if (manifest.encryption !== undefined && !isKnownEncryption(manifest.encryption)) return fail('unknownMethod');
-  if (manifest.kind !== 'project') return fail('notProject');
+  if (manifest.kind !== kind) return fail(kind === 'project' ? 'notProject' : 'notTemplate');
   return { manifest, manifestBytes: mBytes as Uint8Array<ArrayBuffer>, files };
 }
 
@@ -174,6 +186,42 @@ export async function readEncryptedProjectFile(bytes: Uint8Array, password: stri
     return fail('invalid', [t('file.badJson')]);
   }
   return parseContent(text, manifest);
+}
+
+/** The file's bytes for a template. Never encrypted: a template holds no content (decision 62). */
+export function writeTemplateFile(
+  template: ProjectTemplate,
+  appVersion: string,
+  now: Date = new Date(),
+): Uint8Array<ArrayBuffer> {
+  return zipSync(
+    {
+      [MANIFEST]: manifestBytes(manifestFor(template, appVersion, now, undefined, 'template')),
+      [TEMPLATE]: strToU8(JSON.stringify(template)),
+    },
+    { level: 6, mtime: now },
+  ) as Uint8Array<ArrayBuffer>;
+}
+
+/**
+ * Reads a template file, with the same checks as a project file. A project file gives `notTemplate`;
+ * a template with a password is refused, because this app never makes one.
+ */
+export function readTemplateFile(bytes: Uint8Array): TemplateReadResult {
+  const opened = openFile(bytes, 'template');
+  if ('ok' in opened) return opened;
+  if (opened.manifest.encryption !== undefined) return fail('invalid', [t('file.encryptedTemplate')]);
+  const content = opened.files[TEMPLATE];
+  if (!content) return fail('invalid', [t('file.noTemplate')]);
+  let raw: unknown;
+  try {
+    raw = JSON.parse(strFromU8(content));
+  } catch {
+    return fail('invalid', [t('file.badJson')]);
+  }
+  const loaded = parseTemplate(raw);
+  if (!loaded.ok) return loaded;
+  return { ok: true, template: loaded.template, manifest: opened.manifest };
 }
 
 function isManifest(m: unknown): m is Manifest {

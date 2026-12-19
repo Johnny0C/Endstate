@@ -2,7 +2,9 @@
 // Component tests for the new-project form: validation messages and what Create sends.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { idMaker, richProject } from '../test/fixtures';
 import { NewProjectForm, type NewProjectRequest } from './NewProjectDialog';
+import { templateFromProject } from './projectTemplate';
 
 afterEach(cleanup);
 
@@ -116,5 +118,43 @@ describe('new-project form', () => {
     const { onCancel } = setup();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalledOnce();
+  });
+});
+
+describe('new-project form with stored templates (stage 7.5)', () => {
+  const tpl = templateFromProject(richProject(), 'Brigade standaard', idMaker(), new Date('2026-12-19T10:00:00Z'));
+
+  function setupWith(startWith?: string) {
+    const onCreate = vi.fn<(r: NewProjectRequest) => Promise<void>>(() => Promise.resolve());
+    render(<NewProjectForm onCreate={onCreate} onCancel={vi.fn()} templates={[tpl]} startWith={startWith} />);
+    return { onCreate, create: () => fireEvent.click(screen.getByRole('button', { name: 'Create' })) };
+  }
+
+  it('offers the template with its type and paper; picking it shows its paper instead of the fields', () => {
+    setupWith();
+    const radio = screen.getByRole('radio', { name: /Brigade standaard/ }) as HTMLInputElement;
+    expect(radio.checked).toBe(false);
+    expect(screen.getByText('Operational planning sheet · A3 landscape')).toBeTruthy();
+    fireEvent.click(radio);
+    expect(screen.queryByLabelText('Paper')).toBeNull();
+    expect(screen.getByTestId('template-paper').textContent).toBe('The template sets the paper: A3 landscape.');
+    // A type again: the paper fields come back.
+    fireEvent.click(screen.getByRole('radio', { name: /Blank canvas/ }));
+    expect(screen.getByLabelText('Paper')).toBeTruthy();
+    expect(radio.checked).toBe(false);
+  });
+
+  it('creates with the template picked from its row, and sends its paper', async () => {
+    const { onCreate, create } = setupWith(tpl.id);
+    expect((screen.getByRole('radio', { name: /Brigade standaard/ }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole('radio', { name: /^Operational planning sheet/ }) as HTMLInputElement).checked).toBe(false);
+    create();
+    await vi.waitFor(() => expect(onCreate).toHaveBeenCalledOnce());
+    expect(onCreate).toHaveBeenCalledWith({
+      title: '',
+      mode: 'planningSheet',
+      paper: { kind: 'iso', size: 'A3', orientation: 'landscape' },
+      templateId: tpl.id,
+    });
   });
 });

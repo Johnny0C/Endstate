@@ -7,7 +7,16 @@ import { parseProject } from '../model/load';
 import { CURRENT_SCHEMA_VERSION, type Project } from '../model/schema';
 import { createProject } from '../project/factory';
 import { idMaker, richProject } from '../test/fixtures';
-import { fileNameFor, readProjectFile, withNewIds, writeProjectFile } from './projectFile';
+import { templateFromProject } from '../project/projectTemplate';
+import {
+  fileNameFor,
+  readProjectFile,
+  readTemplateFile,
+  withNewIds,
+  writeEncryptedProjectFile,
+  writeProjectFile,
+  writeTemplateFile,
+} from './projectFile';
 
 const V1_FILE = new URL('./fixtures/project-v1.endstate', import.meta.url);
 const NOW = new Date('2026-12-18T09:30:00Z');
@@ -183,5 +192,47 @@ describe('file name', () => {
 
   it('uses the date in the Netherlands', () => {
     expect(fileNameFor('X', new Date('2026-12-18T23:30:00Z'))).toBe('X 19-12-2026.endstate');
+  });
+});
+
+describe('template files (stage 7.5)', () => {
+  const tpl = () => templateFromProject(richProject(), 'Standaard', idMaker(Date.UTC(2027, 0, 1)), NOW);
+
+  it('round-trips a template, with kind "template" and template.json', () => {
+    const t1 = tpl();
+    const bytes = writeTemplateFile(t1, '0.7.0', NOW);
+    expect(Object.keys(unzipSync(bytes)).sort()).toEqual(['manifest.json', 'template.json']);
+    const read = readTemplateFile(bytes);
+    expect(read).toMatchObject({ ok: true, manifest: { format: 'endstate', kind: 'template', schemaVersion: 1 } });
+    if (read.ok) expect(read.template).toEqual(t1);
+  });
+
+  it('a template is not a project, and a project is not a template', () => {
+    expect(readProjectFile(writeTemplateFile(tpl(), '0.7.0', NOW))).toMatchObject({ ok: false, reason: 'notProject' });
+    expect(readTemplateFile(writeProjectFile(richProject(), '0.7.0', NOW))).toMatchObject({
+      ok: false,
+      reason: 'notTemplate',
+    });
+  });
+
+  it('refuses a newer format, a damaged template, a template with content, and a password', async () => {
+    const tm = { ...manifest, kind: 'template' };
+    expect(readTemplateFile(zip({ 'manifest.json': { ...tm, schemaVersion: 2 }, 'template.json': tpl() }))).toMatchObject({
+      ok: false,
+      reason: 'newerVersion',
+    });
+    expect(readTemplateFile(zip({ 'manifest.json': tm, 'template.json': '{' }))).toMatchObject({ ok: false, reason: 'invalid' });
+    expect(readTemplateFile(zip({ 'manifest.json': tm }))).toMatchObject({ ok: false, reason: 'invalid' });
+    const full = tpl();
+    const layer = full.sketches.flatMap((s) => s.layerTree).find((n) => n.kind === 'layer');
+    if (layer?.kind === 'layer') layer.objectIds = ['x'];
+    expect(readTemplateFile(zip({ 'manifest.json': tm, 'template.json': full }))).toMatchObject({ ok: false, reason: 'invalid' });
+    // This app never encrypts a template; a file that claims to be one with a password is refused.
+    const locked = unzipSync(await writeEncryptedProjectFile(richProject(), '0.7.0', 'wachtwoord', NOW));
+    const lockedManifest = { ...JSON.parse(new TextDecoder().decode(locked['manifest.json'])), kind: 'template' };
+    expect(readTemplateFile(zip({ 'manifest.json': lockedManifest, 'template.json': tpl() }))).toMatchObject({
+      ok: false,
+      reason: 'invalid',
+    });
   });
 });

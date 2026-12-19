@@ -13,6 +13,8 @@ export interface NewProjectForm {
   orientationChosen: boolean;
   widthMm: string;
   heightMm: string;
+  /** A stored project template (stage 7.5). It sets the type and the paper; the fields above wait. */
+  templateId?: string;
 }
 
 /** The orientation the template suggests; the blank canvas has no suggestion. */
@@ -35,11 +37,17 @@ export function initialForm(): NewProjectForm {
 
 export function withMode(form: NewProjectForm, mode: ProjectMode): NewProjectForm {
   const suggested = suggestedOrientation(mode);
+  const { templateId: _template, ...rest } = form;
   return {
-    ...form,
+    ...rest,
     mode,
     orientation: !form.orientationChosen && suggested ? suggested : form.orientation,
   };
+}
+
+/** Picks a stored template. The paper fields keep their values, for when a type is picked again. */
+export function withTemplate(form: NewProjectForm, templateId: string, mode: ProjectMode): NewProjectForm {
+  return { ...form, mode, templateId };
 }
 
 export function withOrientation(form: NewProjectForm, orientation: Orientation): NewProjectForm {

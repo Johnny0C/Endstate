@@ -391,7 +391,14 @@ export const ProjectTemplateShapeSchema = z.strictObject({
     ),
     pageSketchIndex: z.number().int().nonnegative().optional(),
   }),
-  phases: z.array(z.strictObject({ name: z.string(), description: z.string().optional() })),
+  // Names, order and where their lines stand (layout, stage 7.5); never times.
+  phases: z.array(
+    z.strictObject({
+      name: z.string(),
+      description: z.string().optional(),
+      lineAt: z.number().min(0).max(1).optional(),
+    }),
+  ),
   sketches: z.array(
     z.strictObject({
       name: z.string(),

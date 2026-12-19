@@ -1,5 +1,6 @@
 // Start screen (#/): the projects stored in this browser, with New project and Import, and per project
-// Open, Rename, Duplicate, Export and Delete (stage 7.3), the last export and the backup note.
+// Open, Rename, Duplicate, Export and Delete (stage 7.3), the last export and the backup note; the
+// stored templates with New project, Rename, Export and Delete (stage 7.5).
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { t } from '../i18n/t';
 import { describePaper } from '../model/paper';
@@ -16,11 +17,21 @@ import {
   fileNameFor,
   readEncryptedProjectFile,
   readProjectFile,
+  readTemplateFile,
   withNewIds,
   writeEncryptedProjectFile,
   writeProjectFile,
+  writeTemplateFile,
   type ReadResult,
 } from '../storage/projectFile';
+import {
+  deleteTemplate,
+  listTemplates,
+  loadTemplate,
+  renameTemplate,
+  saveTemplate,
+  type TemplateSummary,
+} from '../storage/templates';
 import { ExportDialog } from '../workspace/ExportDialog';
 import { savesSettled } from './saveOnChange';
 import {
@@ -34,6 +45,7 @@ import {
 } from '../storage/projects';
 import type { Project } from '../model/schema';
 import { createProject } from './factory';
+import { projectFromTemplate } from './projectTemplate';
 import { NewProjectDialog, type NewProjectRequest } from './NewProjectDialog';
 import { PasswordDialog } from './PasswordDialog';
 import { RenameDialog } from './RenameDialog';
@@ -41,7 +53,12 @@ import { RenameDialog } from './RenameDialog';
 type ListState =
   | { kind: 'loading' }
   | { kind: 'error'; error: string }
-  | { kind: 'ready'; items: ProjectSummary[]; exported: Map<string, string> };
+  | {
+      kind: 'ready';
+      items: ProjectSummary[];
+      exported: Map<string, string>;
+      templates: TemplateSummary[];
+    };
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const orientationLabel = (o: 'portrait' | 'landscape') => t(`orientation.${o}`);
@@ -49,6 +66,8 @@ const hasFiles = (e: DragEvent) => e.dataTransfer.types.includes('Files');
 
 export type ImportOutcome =
   | { id: string }
+  /** A template file: stored under Templates (stage 7.5), with its name. */
+  | { template: string }
   | { error: string }
   /** The file has a password: ask for it and call `importBytes` again with it. */
   | { locked: true }
@@ -56,12 +75,14 @@ export type ImportOutcome =
 
 /**
  * Stores a project file as a new project, with new ids (plan 7, choice 4): an import never replaces
- * a stored project. Without a password, a protected file gives `locked`.
+ * a stored project. Without a password, a protected file gives `locked`. A template file is stored
+ * as a new template, also with a new id.
  */
 export async function importBytes(name: string, bytes: Uint8Array, password?: string): Promise<ImportOutcome> {
   const read: ReadResult =
     password === undefined ? readProjectFile(bytes) : await readEncryptedProjectFile(bytes, password);
   if (!read.ok) {
+    if (read.reason === 'notProject') return importTemplate(name, bytes);
     switch (read.reason) {
       case 'encrypted':
         return { locked: true };
@@ -83,6 +104,23 @@ export async function importBytes(name: string, bytes: Uint8Array, password?: st
   return { id: project.id };
 }
 
+async function importTemplate(name: string, bytes: Uint8Array): Promise<ImportOutcome> {
+  const read = readTemplateFile(bytes);
+  if (!read.ok) {
+    if (read.reason === 'invalid')
+      return { error: t('import.error.template', { name, issues: read.issues.slice(0, 5).join('; ') }) };
+    // A template is never encrypted, so a password is never asked for.
+    const reason = read.reason === 'encrypted' || read.reason === 'wrongPassword' ? 'notEndstate' : read.reason;
+    return { error: t(`import.error.${reason}`, { name }) };
+  }
+  try {
+    await saveTemplate(getDb(), { ...read.template, id: uuidv7() });
+  } catch (e) {
+    return { error: t('import.error.save', { name, error: message(e) }) };
+  }
+  return { template: read.template.name };
+}
+
 export function StartScreen() {
   const [list, setList] = useState<ListState>({ kind: 'loading' });
   const [toDelete, setToDelete] = useState<ProjectSummary | null>(null);
@@ -93,9 +131,11 @@ export function StartScreen() {
 
   useEffect(() => {
     let live = true;
-    const list = savesSettled().then(() => Promise.all([listProjects(getDb()), exportDates(getDb())]));
+    const list = savesSettled().then(() =>
+      Promise.all([listProjects(getDb()), exportDates(getDb()), listTemplates(getDb())]),
+    );
     list.then(
-      ([items, exported]) => live && setList({ kind: 'ready', items, exported }),
+      ([items, exported, templates]) => live && setList({ kind: 'ready', items, exported, templates }),
       (e: unknown) => live && setList({ kind: 'error', error: message(e) }),
     );
     return () => {
@@ -113,6 +153,11 @@ export function StartScreen() {
   }, [reload]);
 
   const [creating, setCreating] = useState(false);
+  /** The template picked when New project was started from a template's row. */
+  const [startWith, setStartWith] = useState<string | undefined>();
+  const [actionNote, setActionNote] = useState<string | null>(null);
+  const [templateToRename, setTemplateToRename] = useState<TemplateSummary | null>(null);
+  const [templateToDelete, setTemplateToDelete] = useState<TemplateSummary | null>(null);
   const [busy, setBusy] = useState(false);
   const [toRename, setToRename] = useState<ProjectSummary | null>(null);
   const [toExport, setToExport] = useState<Project | null>(null);
@@ -134,6 +179,7 @@ export function StartScreen() {
     const file = files[0] as File;
     setImporting(true);
     setActionError(null);
+    setActionNote(null);
     let bytes: Uint8Array;
     try {
       bytes = new Uint8Array(await file.arrayBuffer());
@@ -145,6 +191,10 @@ export function StartScreen() {
     const result = await importBytes(file.name, bytes);
     setImporting(false);
     if ('id' in result) opened(result.id);
+    else if ('template' in result) {
+      setActionNote(t('templates.imported', { name: result.template || t('templates.untitled') }));
+      setReload((n) => n + 1);
+    }
     else if ('locked' in result) setLocked({ name: file.name, bytes });
     else setActionError('error' in result ? result.error : result.wrongPassword);
   };
@@ -161,8 +211,15 @@ export function StartScreen() {
   };
 
   // Errors are shown inside the dialog, which stays open so nothing typed is lost.
-  const onCreate = async ({ title, mode, paper }: NewProjectRequest) => {
-    const project = createProject({ title, mode, paper });
+  const onCreate = async ({ title, mode, paper, templateId }: NewProjectRequest) => {
+    let project: Project;
+    if (templateId === undefined) project = createProject({ title, mode, paper });
+    else {
+      const template = await loadTemplate(getDb(), templateId);
+      const name = list.kind === 'ready' ? list.templates.find((x) => x.id === templateId)?.name : undefined;
+      if (!template) throw new Error(t('templates.error.missing', { name: name ?? '' }));
+      project = projectFromTemplate(template, { title, newId: () => uuidv7() });
+    }
     await saveProject(getDb(), project);
     void requestPersistence(); // plan 7, choice 9: asked once a project exists
     setCreating(false);
@@ -174,6 +231,7 @@ export function StartScreen() {
     if (busy) return;
     setBusy(true);
     setActionError(null);
+    setActionNote(null);
     try {
       const problem = await work();
       if (problem) setActionError(problem);
@@ -232,6 +290,45 @@ export function StartScreen() {
     await recordExport(getDb(), p.id, isoInAmsterdam(new Date())).catch(() => {});
     setReload((n) => n + 1);
   };
+
+  // Templates (stage 7.5)
+  const nameOf = (x: { name: string }) => x.name || t('templates.untitled');
+  const newFromTemplate = (x: TemplateSummary) => {
+    setStartWith(x.id);
+    setCreating(true);
+  };
+  const onRenameTemplate = async (name: string): Promise<string | undefined> => {
+    const target = templateToRename;
+    if (!target) return undefined;
+    try {
+      if (!(await renameTemplate(getDb(), target.id, name)))
+        return t('templates.error.missing', { name: nameOf(target) });
+    } catch (e) {
+      return t('templates.error.rename', { name: nameOf(target), error: message(e) });
+    }
+    setTemplateToRename(null);
+    setReload((n) => n + 1);
+    return undefined;
+  };
+  const onExportTemplate = (x: TemplateSummary) =>
+    void rowAction(async () => {
+      const template = await loadTemplate(getDb(), x.id);
+      if (!template) return t('templates.error.missing', { name: nameOf(x) });
+      downloadBytes(writeTemplateFile(template, __APP_VERSION__), fileNameFor(t('templates.fileTitle', { name: nameOf(x) })));
+      return undefined;
+    });
+  const onConfirmDeleteTemplate = async () => {
+    const target = templateToDelete;
+    setTemplateToDelete(null);
+    if (!target) return;
+    try {
+      await deleteTemplate(getDb(), target.id);
+    } catch (e) {
+      setActionError(message(e));
+    }
+    setReload((n) => n + 1);
+  };
+  const usable = list.kind === 'ready' ? list.templates.flatMap((x) => (x.template ? [x.template] : [])) : [];
 
   const now = new Date();
   const backupDue = (p: ProjectSummary, exported: Map<string, string>) =>
@@ -297,7 +394,14 @@ export function StartScreen() {
               });
             }}
           />
-          <button type="button" className="btn btn--primary" onClick={() => setCreating(true)}>
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => {
+              setStartWith(undefined);
+              setCreating(true);
+            }}
+          >
             {t('home.new')}
           </button>
         </div>
@@ -310,6 +414,11 @@ export function StartScreen() {
       {actionError && (
         <p className="alert" role="alert">
           {actionError}
+        </p>
+      )}
+      {actionNote && (
+        <p className="note start__note" role="status" data-testid="action-note">
+          {actionNote}
         </p>
       )}
       {list.kind === 'loading' && <p className="note">{t('home.loading')}</p>}
@@ -412,6 +521,88 @@ export function StartScreen() {
           </tbody>
         </table>
       )}
+      {list.kind === 'ready' && (
+        <section className="start__templates" aria-labelledby="templates-title" data-testid="templates">
+          <h2 id="templates-title" className="start__subtitle">
+            {t('templates.title')}
+          </h2>
+          {list.templates.length === 0 ? (
+            <p className="note">{t('templates.empty')}</p>
+          ) : (
+            <table className="project-list" data-testid="template-list">
+              <thead>
+                <tr>
+                  <th scope="col">{t('templates.col.name')}</th>
+                  <th scope="col">{t('templates.col.type')}</th>
+                  <th scope="col">{t('templates.col.paper')}</th>
+                  <th scope="col">{t('templates.col.created')}</th>
+                  <th scope="col">
+                    <span className="visually-hidden">{t('templates.use')}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.templates.map((x) => (
+                  <tr key={x.id} data-template-id={x.id}>
+                    <td className="project-list__title">
+                      {nameOf(x)}
+                      {!x.template && (
+                        <>
+                          {' '}
+                          <span className="badge badge--danger">{t('templates.damaged')}</span>
+                        </>
+                      )}
+                    </td>
+                    <td>{x.template ? t(`project.mode.${x.template.mode}`) : ''}</td>
+                    <td>{x.template ? describePaper(x.template.paper, orientationLabel) : ''}</td>
+                    <td className="project-list__time">{x.template ? formatDateTime(x.template.createdAt) : ''}</td>
+                    <td className="project-list__actions">
+                      {x.template && (
+                        <>
+                          <button
+                            type="button"
+                            className="btn"
+                            data-testid="template-use"
+                            onClick={() => newFromTemplate(x)}
+                          >
+                            {t('templates.use')}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn--ghost"
+                            data-testid="template-rename"
+                            disabled={busy}
+                            onClick={() => setTemplateToRename(x)}
+                          >
+                            {t('templates.rename')}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn--ghost"
+                            data-testid="template-export"
+                            disabled={busy}
+                            onClick={() => onExportTemplate(x)}
+                          >
+                            {t('templates.export')}
+                          </button>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn--ghost"
+                        data-testid="template-delete"
+                        onClick={() => setTemplateToDelete(x)}
+                      >
+                        {t('templates.delete')}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      )}
       <p className="note note--small">{t('home.importHint')}</p>
       <p className="note note--small">
         {t('home.storageNote')}
@@ -424,7 +615,32 @@ export function StartScreen() {
       />
       <RenameDialog title={toRename ? toRename.title : undefined} onRename={onRename} onCancel={() => setToRename(null)} />
       <ExportDialog open={toExport !== null} onExport={exportFile} onCancel={() => setToExport(null)} />
-      <NewProjectDialog open={creating} onCreate={onCreate} onCancel={() => setCreating(false)} />
+      <RenameDialog
+        title={templateToRename ? templateToRename.name : undefined}
+        texts={{ title: 'templates.rename.title', label: 'templates.rename.label', empty: 'templates.rename.empty' }}
+        onRename={onRenameTemplate}
+        onCancel={() => setTemplateToRename(null)}
+      />
+      <NewProjectDialog
+        open={creating}
+        templates={usable}
+        startWith={startWith}
+        onCreate={onCreate}
+        onCancel={() => {
+          setCreating(false);
+          setStartWith(undefined);
+        }}
+      />
+      <ConfirmDialog
+        open={templateToDelete !== null}
+        title={t('templates.delete.title')}
+        body={t('templates.delete.body', { name: templateToDelete ? nameOf(templateToDelete) : '' })}
+        confirmLabel={t('templates.delete.confirm')}
+        cancelLabel={t('templates.delete.cancel')}
+        danger
+        onConfirm={() => void onConfirmDeleteTemplate()}
+        onCancel={() => setTemplateToDelete(null)}
+      />
       <ConfirmDialog
         open={toDelete !== null}
         title={t('home.delete.title')}

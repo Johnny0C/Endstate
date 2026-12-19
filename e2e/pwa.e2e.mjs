@@ -3536,6 +3536,116 @@ async function suite(kind, port) {
         JSON.stringify({ dueNow, ...dueLater }),
       );
       if (process.env.E2E_SHOTS) await other.screenshot({ path: path.join(repo, `out/${kind}-project-list.png`) });
+
+      // Templates (stage 7.5), in this fresh browser: save the imported project as a template, make a
+      // new project from it, export the template, delete it and import the file again.
+      const readStored = (id) =>
+        other.evaluate(async (projectId) => {
+          const db = await new Promise((ok, fail) => {
+            const r = indexedDB.open('endstate-db');
+            r.onsuccess = () => ok(r.result);
+            r.onerror = () => fail(r.error);
+          });
+          const get = (store, fn) =>
+            new Promise((ok) => {
+              const r = fn(db.transaction(store).objectStore(store));
+              r.onsuccess = () => ok(r.result);
+            });
+          const project = await get('projects', (s) => s.get(projectId));
+          const sketches = await get('sketches', (s) => s.index('projectId').getAll(projectId));
+          db.close();
+          return { project, sketches };
+        }, id);
+      await row(importedId).locator('.project-list__title a').click();
+      await other.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
+      await other.getByRole('button', { name: /^Project/ }).click();
+      await other.getByTestId('menu-save-template').click();
+      const suggested = await other.getByTestId('save-template-name').inputValue();
+      await other.getByTestId('save-template-name').fill('Sjabloon Noord');
+      await other.getByTestId('save-template-submit').click();
+      const savedNote = await other
+        .getByTestId('save-template-done')
+        .waitFor({ timeout: 5000 })
+        .then(() => true, () => false);
+      await other.locator('dialog[open]').getByRole('button', { name: 'Close' }).click();
+      await backToProjects(other);
+      const templateRow = other.locator('tr[data-template-id]').filter({ hasText: 'Sjabloon Noord' });
+      check(
+        'save as template: named after the project by default, saved, and listed under Templates',
+        suggested === exportedTitle && savedNote && (await templateRow.count()) === 1,
+        suggested,
+      );
+      await templateRow.getByTestId('template-use').click();
+      const pickedInDialog = await other.locator('dialog[open] [data-template-id]').isChecked();
+      await other.locator('dialog[open]').getByLabel('Title').fill('Uit sjabloon');
+      await other.locator('dialog[open]').getByRole('button', { name: 'Create' }).click();
+      await other.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
+      const fromTemplateId = await other.getAttribute('.project-page', 'data-project-id');
+      const made = await readStored(fromTemplateId);
+      const layerNames = (nodes) =>
+        nodes.flatMap((n) => [n.name, ...(n.kind === 'folder' ? layerNames(n.children) : [])]);
+      const madeObjects = made.sketches.reduce((n, sk) => n + sk.objects.length, 0);
+      const blockTexts = Object.values(made.project.sheet.blocks).flatMap((b) =>
+        b.kind === 'text' ? [b.text] : b.kind === 'fields' ? Object.values(b.fields) : [],
+      );
+      check(
+        'a project from the template: same paper, frames, sketches, layers and phases; new ids; nothing drawn or written',
+        pickedInDialog &&
+          made.project.title === 'Uit sjabloon' &&
+          JSON.stringify(made.project.paper) === JSON.stringify(fileProject.paper) &&
+          made.project.sheet.frames.length === fileProject.sheet.frames.length &&
+          JSON.stringify(made.project.sheet.labels) === JSON.stringify(fileProject.sheet.labels) &&
+          made.project.sketches.length === fileProject.sketches.length &&
+          made.project.sketches.length > 0 &&
+          JSON.stringify(made.project.sketches.map((sk) => layerNames(sk.layerTree))) ===
+            JSON.stringify(fileProject.sketches.map((sk) => layerNames(sk.layerTree))) &&
+          JSON.stringify(made.project.phases.map((p) => p.name)) === JSON.stringify(fileProject.phases.map((p) => p.name)) &&
+          made.project.sketches.every((sk) => !fileProject.sketches.some((o) => o.id === sk.id)) &&
+          madeObjects === 0 &&
+          made.project.tasks.length === 0 &&
+          blockTexts.every((x) => x === '') &&
+          (await other.locator('[data-testid="paper"] [data-object-id]').count()) === 0,
+        `${made.project.sketches.length} sketches, ${made.project.sheet.frames.length} frames, ${made.project.phases.length} phases, ${madeObjects} objects`,
+      );
+      await backToProjects(other);
+      const [templateDownload] = await Promise.all([
+        other.waitForEvent('download', { timeout: 8000 }),
+        templateRow.getByTestId('template-export').click(),
+      ]);
+      const templatePath = path.join(repo, `out/e2e-${kind}-template.endstate`);
+      await templateDownload.saveAs(templatePath);
+      const templateFiles = unzipSync(new Uint8Array(fs.readFileSync(templatePath)));
+      const templateManifest = JSON.parse(strFromU8(templateFiles['manifest.json']));
+      const templateJson = JSON.parse(strFromU8(templateFiles['template.json']));
+      check(
+        'export a template: "<name> (template) <date>.endstate", kind "template", no project content',
+        /^Sjabloon Noord \(template\) \d{2}-\d{2}-\d{4}\.endstate$/.test(templateDownload.suggestedFilename()) &&
+          templateManifest.kind === 'template' &&
+          !templateFiles['project.json'] &&
+          templateJson.name === 'Sjabloon Noord' &&
+          !('tasks' in templateJson),
+        templateDownload.suggestedFilename(),
+      );
+      await templateRow.getByTestId('template-delete').click();
+      await other.locator('dialog[open]').getByRole('button', { name: 'Delete' }).click();
+      await other.waitForFunction(() => !document.querySelector('tr[data-template-id]'), null, { timeout: 5000 });
+      const projectsBefore = await other.locator('tr[data-project-id]').count();
+      await other.getByTestId('import-file').setInputFiles(templatePath);
+      const importedNote = await other
+        .getByTestId('action-note')
+        .filter({ hasText: 'Template "Sjabloon Noord" was added' })
+        .waitFor({ timeout: 5000 })
+        .then(() => true, () => false);
+      await other.waitForSelector('tr[data-template-id]', { timeout: 5000 }).catch(() => {});
+      const back = other.locator('tr[data-template-id]').filter({ hasText: 'Sjabloon Noord' });
+      check(
+        'import a template file: added under Templates with a note, no project added, and it can be used again',
+        importedNote &&
+          (await back.count()) === 1 &&
+          (await back.getAttribute('data-template-id')) !== templateJson.id &&
+          (await other.locator('tr[data-project-id]').count()) === projectsBefore,
+      );
+      if (process.env.E2E_SHOTS) await other.screenshot({ path: path.join(repo, `out/${kind}-templates.png`) });
     } finally {
       await fresh.close();
     }

@@ -49,6 +49,9 @@ import {
   type PanelSide,
 } from './Panels';
 import { ExportDialog } from './ExportDialog';
+import { SaveTemplateDialog } from './SaveTemplateDialog';
+import { templateFromProject } from '../project/projectTemplate';
+import { saveTemplate } from '../storage/templates';
 import { ProjectMenu } from './ProjectMenu';
 import { useViewport } from './useViewport';
 import { parseZoom, PX_PER_MM, ZOOM_PRESETS, zoomFactor, type Zoom } from './zoom';
@@ -83,6 +86,21 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
     setExporting(false);
     // For the backup note on the start screen; a failure here does not undo the download.
     await recordExport(getDb(), p.id, isoInAmsterdam(new Date())).catch(() => {});
+  };
+  // Save as template (stage 7.5): from the store as well, after committing text being typed.
+  const [templateName, setTemplateName] = useState<string | undefined>();
+  const startSaveTemplate = () => {
+    finishSketchTyping();
+    finishPanelTyping();
+    setTemplateName(store.getState().title);
+  };
+  const saveAsTemplate = async (name: string): Promise<string | undefined> => {
+    try {
+      await saveTemplate(getDb(), templateFromProject(store.getState(), name, () => uuidv7()));
+      return undefined;
+    } catch (e) {
+      return t('saveTemplate.error', { error: e instanceof Error ? e.message : String(e) });
+    }
   };
   const [selectionRaw, setSelection] = useState<Selection>(null);
   const [zoom, setZoom] = useState<Zoom>('fit');
@@ -372,8 +390,10 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
       <ProjectMenu
         onRename={inSketchOfSheet ? undefined : () => titleRef.current?.focus()}
         onExport={startExport}
+        onSaveTemplate={startSaveTemplate}
       />
       <ExportDialog open={exporting} onExport={exportFile} onCancel={() => setExporting(false)} />
+      <SaveTemplateDialog name={templateName} onSave={saveAsTemplate} onClose={() => setTemplateName(undefined)} />
     </div>
   );
 

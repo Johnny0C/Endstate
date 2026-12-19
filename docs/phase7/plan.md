@@ -61,7 +61,7 @@ Already there: autosave to the browser 300 ms after each change and on page hide
 - Dexie version 4 with `journal` (and `templates` for 7.5). Restore offer; read-only open with a report for a damaged project; "Reload" waits for saves.
 - **Tests:** unit (journal replays onto the saved project; cleared after save); e2e (close the tab during the save delay, reopen, restore; the update banner with a pending change; a damaged stored project opens read-only); a test that a database from version 1 to 3 still opens.
 
-### 7.5 Templates
+### 7.5 Templates (DONE 2026-12-19)
 - Save as template (Project menu), templates listed in the New project dialog (`src/project/NewProjectDialog.tsx`), rename, delete, export and import (`kind: "template"`). Built on `ProjectTemplate` (data model 9, decision 19) and `createProject` (`src/project/factory.ts`).
 - **Tests:** unit (a template keeps structure and no content; a project from it has new ids); e2e (save, new project from it, export and import).
 

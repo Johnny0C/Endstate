@@ -23,7 +23,8 @@ export interface NewProjectOptions {
   newId?: () => string;
 }
 
-function emptyContent(template: SheetTemplate): Record<string, BlockContent> {
+/** Every block of the sheet template, empty. Also used for projects from a project template. */
+export function emptyContent(template: SheetTemplate): Record<string, BlockContent> {
   const out: Record<string, BlockContent> = {};
   for (const block of blocksOf(template)) {
     switch (block.kind) {

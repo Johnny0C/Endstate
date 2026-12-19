@@ -4,7 +4,7 @@ IndexedDB through Dexie (`docs/phase1/data-model.md` §10.1).
 
 - `db.ts`: tables `projects` (project without objects) and `sketches` (one sketch's objects, with
   `projectId`) and `meta`. `favorites` came with Dexie version 2. `templates` and `journal`
-  come in Phase 7 as another Dexie version. On first
+  came with version 4 (stage 7.4). On first
   use, the projects of the old database `nato-sketch-tool` are copied in, once (decision 39); the old
   database is not changed.
 - `projects.ts`: save (one transaction; removes records of deleted sketches), load (reassembles,
@@ -21,6 +21,9 @@ IndexedDB through Dexie (`docs/phase1/data-model.md` §10.1).
 - `exportDates.ts` (stage 7.3): when each project was last exported, in `meta`
   (`lastExport:<id>`), and `needsBackup`, the rule for the start screen's backup note.
 - `persist.ts` (stage 7.3): asks the browser for persistent storage and reads whether it was granted.
+- `templates.ts` (stage 7.5): project templates in this browser: save (checked first), list by name
+  (damaged records listed without a template), load, rename, delete. `writeTemplateFile` and
+  `readTemplateFile` in `projectFile.ts` make and read their files (`kind: "template"`, never encrypted).
 - `favorites.ts` (stage 4.6): saved symbols for all projects, in the user's order. Never in a project file.
   Damaged records are listed as such.
 

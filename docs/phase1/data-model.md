@@ -323,7 +323,7 @@ interface ProjectTemplate {
   mode: Project["mode"];
   paper: Paper;
   sheet: { template: SheetTemplate; splitSizes: Sheet["splitSizes"]; labels: Sheet["labels"]; frames: Omit<SketchFrame, "id">[] };
-  phases: { name: string; description?: string }[];         // names and order, no times
+  phases: { name: string; description?: string; lineAt?: number }[];  // names, order and line places, no times
   sketches: { name: string; widthMm: number; heightMm: number; layerTree: LayerNode[] }[];  // structure only
 }
 ```
@@ -332,6 +332,12 @@ interface ProjectTemplate {
 - A template keeps the structure: mode, paper, sheet layout and labels, frame positions, phase names, and each sketch's layer and folder structure.
 - It never keeps content: no objects, no block text, no tasks, no timeline entries, no times. In stored layers, `objectIds` is empty.
 - Templates are stored in the browser next to projects and can be exported as an `.endstate` file with `"kind": "template"` in the manifest.
+- **Built in stage 7.5 (2026-12-19).** `src/project/projectTemplate.ts` (pure: `templateFromProject`, `projectFromTemplate`), `src/storage/templates.ts` (the `templates` table of Dexie version 4, one whole record per template, checked with `parseTemplate` when read back; a record that fails is listed as damaged and can only be deleted).
+  - `lineAt` (decision 60) was added to template phases in 7.5, before any template was stored: where the phase lines stand is layout, not content. Phase descriptions are kept too.
+  - Not kept: the phase links of sketches (`phaseIds`), because template phases have no ids. Layer ids stay as they are; they only need to be unique in their sketch.
+  - A project from a template gets new ids for itself, its sketches, frames and phases, empty blocks and the template's paper (the paper cannot be changed in the New project dialog, because frames and the page sketch are measured in mm). `templateId` stays the sheet template's id.
+  - Saved from the Project menu ("Save as template…", from what is on screen). Listed on the start screen under Templates (New project, Rename, Export, Delete) and as choices in the New project dialog. Importing a template file adds it as a new template with a new id; it is never encrypted.
+  - Template file: `manifest.json` with `"kind": "template"` and `template.json`. File name `<name> (template) <dd-mm-yyyy>.endstate`. Template migrations are kept apart from project migrations (`TEMPLATE_MIGRATIONS` in `src/model/load.ts`).
 
 ## 10. Storage, file format and versioning
 

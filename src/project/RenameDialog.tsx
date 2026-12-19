@@ -1,6 +1,16 @@
-// Rename a project from the start screen (stage 7.3). The workspace renames in its title field.
+// Rename a project from the start screen (stage 7.3), or a template (stage 7.5). The workspace
+// renames the project in its title field.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import type { StringKey } from '../i18n/en';
 import { t } from '../i18n/t';
+
+/** The dialog's heading, field label and the message for an empty name. */
+export interface RenameTexts {
+  title: StringKey;
+  label: StringKey;
+  empty: StringKey;
+}
+const PROJECT_TEXTS: RenameTexts = { title: 'rename.title', label: 'rename.label', empty: 'rename.empty' };
 
 interface Props {
   /** The current title while renaming; undefined when closed. */
@@ -8,9 +18,11 @@ interface Props {
   /** Stores the new title: resolves to an error to show, or undefined when it worked. */
   onRename: (title: string) => Promise<string | undefined>;
   onCancel: () => void;
+  /** Left out: the texts for a project. */
+  texts?: RenameTexts;
 }
 
-export function RenameDialog({ title, onRename, onCancel }: Props) {
+export function RenameDialog({ title, onRename, onCancel, texts = PROJECT_TEXTS }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const open = title !== undefined;
 
@@ -23,13 +35,13 @@ export function RenameDialog({ title, onRename, onCancel }: Props) {
 
   return (
     <dialog ref={ref} className="dialog dialog--small" aria-labelledby="rename-title" onClose={onCancel}>
-      {open && <RenameForm title={title} onRename={onRename} onCancel={onCancel} />}
+      {open && <RenameForm title={title} onRename={onRename} onCancel={onCancel} texts={texts} />}
     </dialog>
   );
 }
 
 /** The form inside the dialog. Exported for component tests (jsdom has no modal dialogs). */
-export function RenameForm({ title, onRename, onCancel }: Props & { title: string }) {
+export function RenameForm({ title, onRename, onCancel, texts = PROJECT_TEXTS }: Props & { title: string }) {
   const [value, setValue] = useState(title);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
@@ -42,7 +54,7 @@ export function RenameForm({ title, onRename, onCancel }: Props & { title: strin
     if (busy) return;
     const next = value.trim();
     if (!next) {
-      setError(t('rename.empty'));
+      setError(t(texts.empty));
       input.current?.focus();
       return;
     }
@@ -61,12 +73,12 @@ export function RenameForm({ title, onRename, onCancel }: Props & { title: strin
     <form onSubmit={(e) => void submit(e)} data-testid="rename-form">
       <div className="dialog__header">
         <h2 id="rename-title" className="dialog__title">
-          {t('rename.title')}
+          {t(texts.title)}
         </h2>
       </div>
       <div className="dialog__body">
         <label className="field">
-          <span className="field__label">{t('rename.label')}</span>
+          <span className="field__label">{t(texts.label)}</span>
           <input
             ref={input}
             className="input"

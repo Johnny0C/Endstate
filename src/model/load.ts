@@ -1,7 +1,13 @@
 // Loading stored or imported project data (data model §10.3): check the version, run migrations,
 // validate with Zod. Invalid data is refused and reported, never repaired.
 import { t } from '../i18n/t';
-import { CURRENT_SCHEMA_VERSION, ProjectSchema, type Project } from './schema';
+import {
+  CURRENT_SCHEMA_VERSION,
+  ProjectSchema,
+  ProjectTemplateSchema,
+  type Project,
+  type ProjectTemplate,
+} from './schema';
 import { formatIssues } from './template';
 
 /** A migration turns version n into n + 1. Pure. Each one gets a test with a stored fixture. */
@@ -10,14 +16,19 @@ export type Migration = (data: Record<string, unknown>) => Record<string, unknow
 /** Keyed by the version they migrate FROM. None yet: the format stays at 1 until the first release. */
 export const MIGRATIONS: Readonly<Record<number, Migration>> = {};
 
+/** Template migrations, keyed the same way. Templates have their own, because their shape differs. */
+export const TEMPLATE_MIGRATIONS: Readonly<Record<number, Migration>> = {};
+
 export type LoadFailure = { ok: false; reason: 'newerVersion' | 'invalid'; issues: string[] };
 export type LoadResult = { ok: true; project: Project } | LoadFailure;
+export type TemplateLoadResult = { ok: true; template: ProjectTemplate } | LoadFailure;
 
-export function parseProject(
+/** The version check and the migrations, shared by projects and templates. */
+function migrate(
   raw: unknown,
-  migrations: Readonly<Record<number, Migration>> = MIGRATIONS,
-  current: number = CURRENT_SCHEMA_VERSION,
-): LoadResult {
+  migrations: Readonly<Record<number, Migration>>,
+  current: number,
+): { ok: true; data: Record<string, unknown> } | LoadFailure {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { ok: false, reason: 'invalid', issues: [t('validation.notAnObject')] };
   }
@@ -32,8 +43,32 @@ export function parseProject(
     if (!step) return { ok: false, reason: 'invalid', issues: [t('validation.noMigration', { from: v })] };
     data = { ...step(data), schemaVersion: v + 1 };
   }
-  const parsed = ProjectSchema.safeParse(data);
+  return { ok: true, data };
+}
+
+export function parseProject(
+  raw: unknown,
+  migrations: Readonly<Record<number, Migration>> = MIGRATIONS,
+  current: number = CURRENT_SCHEMA_VERSION,
+): LoadResult {
+  const migrated = migrate(raw, migrations, current);
+  if (!migrated.ok) return migrated;
+  const parsed = ProjectSchema.safeParse(migrated.data);
   if (!parsed.success)
-    return { ok: false, reason: 'invalid', issues: formatIssues(parsed.error.issues, data) };
+    return { ok: false, reason: 'invalid', issues: formatIssues(parsed.error.issues, migrated.data) };
   return { ok: true, project: parsed.data };
+}
+
+/** As parseProject, for a project template (data model §9, stage 7.5). */
+export function parseTemplate(
+  raw: unknown,
+  migrations: Readonly<Record<number, Migration>> = TEMPLATE_MIGRATIONS,
+  current: number = CURRENT_SCHEMA_VERSION,
+): TemplateLoadResult {
+  const migrated = migrate(raw, migrations, current);
+  if (!migrated.ok) return migrated;
+  const parsed = ProjectTemplateSchema.safeParse(migrated.data);
+  if (!parsed.success)
+    return { ok: false, reason: 'invalid', issues: formatIssues(parsed.error.issues, migrated.data) };
+  return { ok: true, template: parsed.data };
 }
