@@ -345,12 +345,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Room around text uses --tmm: a mm that grows with the sheet's text on larger paper (textScale.ts). */
 .sheet-label--top {
-  padding: calc(var(--mm) * 1) calc(var(--mm) * 1.5) 0;
+  padding: calc(var(--tmm) * 1) calc(var(--tmm) * 1.5) 0;
 }
 .sheet-label--inline {
-  padding: calc(var(--mm) * 1) 0 0 calc(var(--mm) * 1.5);
-  min-width: calc(var(--mm) * 16);
+  padding: calc(var(--tmm) * 1) 0 0 calc(var(--tmm) * 1.5);
+  min-width: calc(var(--tmm) * 16);
 }
 .sheet-label--left-vertical {
   position: absolute;
@@ -392,14 +393,14 @@
   flex-direction: column;
 }
 .sheet-field--top .sheet-text {
-  padding-top: calc(var(--mm) * 0.5);
+  padding-top: calc(var(--tmm) * 0.5);
 }
 .sheet-text {
   flex: 1;
   min-height: 0;
   width: 100%;
   margin: 0;
-  padding: calc(var(--mm) * 1) calc(var(--mm) * 1.5);
+  padding: calc(var(--tmm) * 1) calc(var(--tmm) * 1.5);
   font: inherit;
   line-height: inherit;
   color: inherit;

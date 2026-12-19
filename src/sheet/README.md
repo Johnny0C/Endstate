@@ -8,8 +8,13 @@ The planning sheet: where its blocks go, how they are edited, how they are drawn
   the others' fractions), unless the paper is too small for all minimums together (`tooSmall`, then
   shrunk proportionally). Invalid stored sizes fall back to the template's.
   `dragDivider()` moves one divider: only its two neighbours change, each clamped at its minimum,
-  and the result is fractions that sum to 1. `contentRect()` takes off the 6 mm strip of a
+  and the result is fractions that sum to 1. `contentRect()` takes off the strip (6 mm on A4, scaled by decision 65) of a
   left-vertical label; sketch frame positions are measured from that content rectangle's top-left.
+- `textScale.ts`: the sheet's text grows with the paper (decision 65): every text size and the room
+  around text (paddings, the label strip, the label above the task table) is multiplied by
+  `max(1, short side / 210 mm)`. The sizes in `labelFit.ts`, `taskLayout.ts`, `lineLayout.ts` and
+  `SheetView.tsx` are the A4 values; the CSS uses `--tmm` (a mm times the factor) for room around
+  text, and `--mm` for lines and layout, which do not scale.
 - `frames.ts`: frame geometry, pure: the sketch area's rectangle, where a new frame goes (100 × 70
   mm, smaller to fit, cascaded 5 mm), the clipped test, and move/resize by a drag. A drag keeps a
   frame inside the area and each side at least 10 mm; a frame already outside may stay or come

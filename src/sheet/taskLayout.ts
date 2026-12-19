@@ -29,7 +29,8 @@ export const defaultHeading = (column: TaskColumn): string => defaultTemplate.la
 export const headingOf = (labels: Sheet['labels'], column: TaskColumn): string =>
   labels[HEADING_KEYS[column]] ?? defaultHeading(column);
 
-/** Text sizes, largest first: the sheet's normal text (10 pt), 8.5 pt, and 7 pt. */
+/** Text sizes on A4, largest first: the sheet's normal text (10 pt), 8.5 pt, and 7 pt. Sizes and
+ * paddings are multiplied by the sheet's text scale (textScale.ts). */
 export const TABLE_SIZES_MM = [3.5, 3, MINIMUM_LABEL_MM] as const;
 export const TABLE_LINE_HEIGHT = 1.25;
 export const CELL_PAD_X_MM = 1;
@@ -60,9 +61,9 @@ export interface TaskTableLayout {
 }
 
 /** Where the table goes inside its block. */
-export function tableRect(block: BlockNode, rect: Rect): Rect {
-  const area = contentRect(block, rect);
-  const top = block.labelPosition === 'left-vertical' ? 0 : TOP_LABEL_MM;
+export function tableRect(block: BlockNode, rect: Rect, scale = 1): Rect {
+  const area = contentRect(block, rect, scale);
+  const top = block.labelPosition === 'left-vertical' ? 0 : TOP_LABEL_MM * scale;
   return {
     x: area.x,
     y: area.y + top,
@@ -97,6 +98,7 @@ export function layoutTaskTable(
   labels: Sheet['labels'],
   size: { w: number; h: number },
   measure: TextMeasure,
+  scale = 1,
 ): TaskTableLayout {
   const phaseNames = new Map(phases.map((p) => [p.id, p.name]));
   const texts = tasks.map((x, i): Record<TaskColumn, string> => ({
@@ -111,7 +113,7 @@ export function layoutTaskTable(
     const sizePt = (sizeMm * 72) / 25.4;
     const plain = (s: string) => measure(s, { family: 'Roboto', sizePt, bold: false, italic: false });
     const strong = (s: string) => measure(s, { family: 'Roboto', sizePt, bold: true, italic: false });
-    const pad = 2 * CELL_PAD_X_MM + SLACK_MM;
+    const pad = 2 * CELL_PAD_X_MM * scale + SLACK_MM;
     const wrapColumn = (c: TaskColumn, maxMm: number) => ({
       head: wrapCell(headingOf(labels, c), maxMm, strong),
       body: texts.map((row) => wrapCell(row[c], maxMm, plain)),
@@ -138,7 +140,7 @@ export function layoutTaskTable(
         phase: of(columns.phase),
       };
       const lines = Math.max(...TASK_COLUMNS.map((c) => cells[c].length));
-      return { cells, heightMm: lines * sizeMm * TABLE_LINE_HEIGHT + 2 * CELL_PAD_Y_MM };
+      return { cells, heightMm: lines * sizeMm * TABLE_LINE_HEIGHT + 2 * CELL_PAD_Y_MM * scale };
     };
     const header = row((c) => c.head);
     const rows: TaskTableLayout['rows'] = [];
@@ -158,10 +160,10 @@ export function layoutTaskTable(
     };
   };
 
-  let layout = layoutAt(TABLE_SIZES_MM[0]);
+  let layout = layoutAt(TABLE_SIZES_MM[0] * scale);
   for (const sizeMm of TABLE_SIZES_MM.slice(1)) {
     if (layout.missing === 0) break;
-    layout = layoutAt(sizeMm);
+    layout = layoutAt(sizeMm * scale);
   }
   return layout;
 }

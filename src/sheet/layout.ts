@@ -12,7 +12,7 @@ export interface Rect {
   h: number;
 }
 
-/** Width of the strip that holds a "left-vertical" label, in mm. */
+/** Width of the strip that holds a "left-vertical" label, in mm on A4; it grows with the text (textScale.ts). */
 export const LABEL_STRIP_MM = 6;
 
 export interface BlockBox {
@@ -181,9 +181,12 @@ export function dragDivider(
   return sizes.map((s) => s / total);
 }
 
-/** Where a block's content goes: its rect minus the label strip of a left-vertical label. */
-export function contentRect(block: BlockNode, rect: Rect): Rect {
+/**
+ * Where a block's content goes: its rect minus the label strip of a left-vertical label. `scale` is
+ * the sheet's text scale (textScale.ts): a larger label needs a wider strip.
+ */
+export function contentRect(block: BlockNode, rect: Rect, scale = 1): Rect {
   if (block.labelPosition !== 'left-vertical') return rect;
-  const strip = Math.min(LABEL_STRIP_MM, rect.w);
+  const strip = Math.min(LABEL_STRIP_MM * scale, rect.w);
   return { x: rect.x + strip, y: rect.y, w: rect.w - strip, h: rect.h };
 }

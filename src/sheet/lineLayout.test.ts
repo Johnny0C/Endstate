@@ -27,7 +27,8 @@ describe('where the phase lines run', () => {
     const g = projectLineGeometry(project)!;
     const layout = layoutSheet(project.sheet.template, project.sheet.splitSizes, pageSizeMm(project.paper));
     const box = (id: string) => layout.blocks.find((b) => b.block.id === id)!;
-    expect(g.timeline).toEqual(contentRect(box('tijdlijn').block, box('tijdlijn').rect));
+    expect(g.scale).toBeCloseTo(297 / 210, 9); // A3
+    expect(g.timeline).toEqual(contentRect(box('tijdlijn').block, box('tijdlijn').rect, g.scale));
     expect(g.bottom).toBeCloseTo(box('deeltaken').rect.y, 9);
     expect(g.bottom).toBeCloseTo(box('operatieschets').rect.y + box('operatieschets').rect.h, 9);
     expect(lineShare(lineMm(0.4, g), g)).toBeCloseTo(0.4, 9);
@@ -51,7 +52,7 @@ describe('where the phase lines run', () => {
 
 describe('the phase columns', () => {
   it('start at the left edge or the line before, and end at their own line', () => {
-    const g = { timeline: { x: 10, y: 20, w: 200, h: 15 }, bottom: 120 };
+    const g = { timeline: { x: 10, y: 20, w: 200, h: 15 }, bottom: 120, scale: 1 };
     const cols = layoutPhaseColumns(
       [
         { id: 'a', name: 'Fase 1', start: '2026-12-17T06:00:00+01:00', lineAt: 0.25 },

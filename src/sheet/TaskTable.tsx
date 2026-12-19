@@ -19,7 +19,7 @@ interface Props {
 }
 
 export function TaskTable({ project, block, rect, label, scale, selectedId, onSelect }: Props) {
-  const { area, table } = useTaskTable(project, block, rect);
+  const { area, table, scale: k } = useTaskTable(project, block, rect);
   const px = (mm: number) => mm * scale;
   const cells = (row: TableRow, role: 'columnheader' | 'cell') =>
     TASK_COLUMNS.map((c) => (
@@ -27,7 +27,7 @@ export function TaskTable({ project, block, rect, label, scale, selectedId, onSe
         key={c}
         role={role}
         className="sheet-table__cell"
-        style={{ width: px(table.widthsMm[c]), padding: `${px(CELL_PAD_Y_MM)}px ${px(CELL_PAD_X_MM)}px` }}
+        style={{ width: px(table.widthsMm[c]), padding: `${px(CELL_PAD_Y_MM * k)}px ${px(CELL_PAD_X_MM * k)}px` }}
       >
         {row.cells[c].map((line, i) => (
           <span key={i} className="sheet-table__line">

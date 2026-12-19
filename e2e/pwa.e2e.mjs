@@ -254,6 +254,7 @@ async function suite(kind, port) {
     // Projects (stages 2.2, 2.3), still offline: create through the dialog, check the page shape,
     // rename, undo/redo, persist, list, delete.
     const created = [];
+    const sizes = [];
     for (const c of [
       { title: 'A4 staand', paper: 'A4', orientation: 'Portrait', w: 210, h: 297, label: 'A4 portrait' },
       { title: 'A3 liggend', paper: 'A3', orientation: 'Landscape', w: 420, h: 297, label: 'A3 landscape' },
@@ -292,7 +293,14 @@ async function suite(kind, port) {
       const shape = await page.evaluate(() => {
         const sheet = document.querySelector('.project-page [data-testid="paper"]');
         const r = sheet?.getBoundingClientRect();
+        // Sheet text in mm on paper (owner, 2026-12-19: it grows with the page).
+        const k = (r?.width ?? 1) / Number(sheet?.dataset.widthMm ?? 1);
+        const mm = (el) => (el ? parseFloat(getComputedStyle(el).fontSize) / k : 0);
+        const strip = document.querySelector('.sheet-label--left-vertical');
         return {
+          textMm: mm(sheet),
+          labelMm: mm(document.querySelector('.sheet-label--top, .sheet-label--inline')),
+          stripMm: strip ? strip.getBoundingClientRect().width / k : 0,
           text: document.querySelector('[data-testid="paper-info"]')?.textContent ?? '',
           blocks: document.querySelectorAll('.project-page [data-block-id]').length,
           w: r?.width ?? 0,
@@ -309,7 +317,23 @@ async function suite(kind, port) {
         `${Math.round(shape.w)}×${Math.round(shape.h)} px, ${shape.blocks} blocks`,
       );
       created.push(page.url());
+      sizes.push(shape);
       await backToProjects(page);
+    }
+    {
+      const [a4, a3] = sizes;
+      const k = 297 / 210;
+      const ratio = (x, y) => Math.abs(y / x - k) < 0.02;
+      check(
+        'sheet text grows with the paper: A3 text, labels and label strip are 1.41 times A4',
+        Math.abs(a4.textMm - 3.5) < 0.05 &&
+          Math.abs(a4.labelMm - 3) < 0.05 &&
+          Math.abs(a4.stripMm - 6) < 0.1 &&
+          ratio(a4.textMm, a3.textMm) &&
+          ratio(a4.labelMm, a3.labelMm) &&
+          ratio(a4.stripMm, a3.stripMm),
+        JSON.stringify(sizes.slice(0, 2).map(({ textMm, labelMm, stripMm }) => ({ textMm, labelMm, stripMm }))),
+      );
     }
     // The rest works on the first project.
     await page.goto(created[0]);
@@ -2937,6 +2961,11 @@ async function suite(kind, port) {
       const shown = (await cells()).length;
       const mark = (await page.getByTestId('tasks-missing').textContent()) ?? '';
       const size = Number(await table.getAttribute('data-size-mm'));
+      // 7 pt on A4; larger paper scales it by its short side over 210 mm (decision 65).
+      const textK = await page.evaluate(() => {
+        const p = document.querySelector('[data-testid="paper"]');
+        return Math.max(1, Math.min(Number(p.dataset.widthMm), Number(p.dataset.heightMm)) / 210);
+      });
       const inside = await table.evaluate((el) => {
         const bottom = el.getBoundingClientRect().bottom;
         return [...el.querySelectorAll('[data-task-id]')].every((r) => r.getBoundingClientRect().bottom <= bottom + 0.5);
@@ -2951,14 +2980,14 @@ async function suite(kind, port) {
         await page.getByLabel('Zoom').selectOption('fit');
       }
       check(
-        'tasks: a heading is renamed; a full block uses 7 pt text, leaves out whole rows and says how many',
+        'tasks: a heading is renamed; a full block uses its smallest text (7 pt on A4, scaled with the paper), leaves out whole rows and says how many',
         heading.join() === 'Nr,Deeltaak,Eenheid,Tijd,Fase' &&
           shown > 0 &&
           inside &&
-          Math.abs(size * (72 / 25.4) - 7) < 0.01 &&
+          Math.abs(size * (72 / 25.4) - 7 * textK) < 0.01 &&
           mark === `${15 - shown} tasks do not fit` &&
           inProps.startsWith(`${15 - shown} tasks`),
-        JSON.stringify({ heading, shown, size, mark, inProps, inside }),
+        JSON.stringify({ heading, shown, size, textK, mark, inProps, inside }),
       );
 
       await page.waitForTimeout(1500);

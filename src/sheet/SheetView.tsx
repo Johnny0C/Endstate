@@ -7,6 +7,7 @@
 import { useMemo, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { t } from '../i18n/t';
 import { pageSizeMm } from '../model/paper';
+import { textScale } from './textScale';
 import type { Project, Sketch, SketchFrame } from '../model/schema';
 import type { BlockNode } from '../model/template';
 import type { ProjectStore } from '../project/store';
@@ -53,7 +54,8 @@ export interface SheetEditing {
   onMiss: () => void;
 }
 
-/** Sheet type sizes in mm: about 10 pt text and 8.5 pt bold labels. */
+/** Sheet type sizes in mm on A4: about 10 pt text and 8.5 pt bold labels. Larger paper multiplies
+ * them by textScale(), and the CSS multiplies the room around text with `--tmm`. */
 const TEXT_MM = 3.5;
 const LABEL_MM = 3;
 /** One arrow-key press on a focused divider or frame moves it this far. */
@@ -75,6 +77,7 @@ interface Props {
 
 export function SheetView({ project, store, scale, selection, onSelect, onOpen, editing }: Props) {
   const page = pageSizeMm(project.paper);
+  const k = textScale(page);
   const layout = layoutSheet(project.sheet.template, project.sheet.splitSizes, page);
   const { template, splitSizes } = project.sheet;
   const { paper } = project;
@@ -109,9 +112,10 @@ export function SheetView({ project, store, scale, selection, onSelect, onOpen, 
         {
           width: px(page.w),
           height: px(page.h),
-          fontSize: px(TEXT_MM),
+          fontSize: px(TEXT_MM * k),
           '--mm': `${scale}px`,
-          '--strip': `${px(LABEL_STRIP_MM)}px`,
+          '--tmm': `${scale * k}px`,
+          '--strip': `${px(LABEL_STRIP_MM * k)}px`,
         } as CSSProperties
       }
       onPointerDown={(e) => {
@@ -231,13 +235,16 @@ function Label({
   text,
   position,
   scale,
+  k,
 }: {
   text: string;
   position: BlockNode['labelPosition'];
   scale: number;
+  /** The sheet's text scale (textScale.ts). */
+  k: number;
 }) {
   return (
-    <span className={`sheet-label sheet-label--${position}`} style={{ fontSize: LABEL_MM * scale }}>
+    <span className={`sheet-label sheet-label--${position}`} style={{ fontSize: LABEL_MM * k * scale }}>
       {text}
     </span>
   );
@@ -247,8 +254,8 @@ function Label({
  * A left-strip label: wraps onto several lines to fit the block's height (decision 22). Each line
  * is its own block, so the lines are the ones that were measured. Clipped text is marked.
  */
-function VerticalLabel({ text, lengthMm, scale }: { text: string; lengthMm: number; scale: number }) {
-  const fit = fitVerticalLabel(text, lengthMm, LABEL_STRIP_MM);
+function VerticalLabel({ text, lengthMm, scale, k }: { text: string; lengthMm: number; scale: number; k: number }) {
+  const fit = fitVerticalLabel(text, lengthMm, LABEL_STRIP_MM * k, undefined, k);
   return (
     <span
       className={`sheet-label sheet-label--left-vertical${fit.overflow ? ' sheet-label--overflow' : ''}`}
@@ -288,6 +295,7 @@ function BlockBody({
   const labels = project.sheet.labels;
   const label = block.labelKey !== undefined ? (labels[block.labelKey] ?? '') : '';
   const content = project.sheet.blocks[block.id];
+  const k = textScale(pageSizeMm(project.paper));
 
   if (block.kind === 'fields' && content?.kind === 'fields') {
     // Each field has its own label: above its text ("top") or beside it (any other position).
@@ -296,7 +304,7 @@ function BlockBody({
       <div className="sheet-fields">
         {(block.fields ?? []).map((f) => (
           <label key={f.id} className={`sheet-field sheet-field--${fieldLabels}`}>
-            <Label text={labels[f.labelKey] ?? ''} position={fieldLabels} scale={scale} />
+            <Label text={labels[f.labelKey] ?? ''} position={fieldLabels} scale={scale} k={k} />
             <CommitField
               multiline
               className="sheet-text"
@@ -315,9 +323,9 @@ function BlockBody({
   return (
     <>
       {strip ? (
-        <VerticalLabel text={label} lengthMm={rect.h - 2} scale={scale} />
+        <VerticalLabel text={label} lengthMm={rect.h - 2 * k} scale={scale} k={k} />
       ) : (
-        <Label text={label} position={block.labelPosition} scale={scale} />
+        <Label text={label} position={block.labelPosition} scale={scale} k={k} />
       )}
       {block.kind === 'text' && content?.kind === 'text' && (
         <CommitField
@@ -342,7 +350,7 @@ function BlockBody({
       )}
       {block.kind === 'sketchArea' && (
         <SketchArea
-          area={contentRect(block, rect)}
+          area={contentRect(block, rect, k)}
           origin={rect}
           project={project}
           store={store}

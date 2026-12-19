@@ -9,6 +9,7 @@ import { sheetStart } from '../planning/period';
 import { MINIMUM_LABEL_MM } from './labelFit';
 import { contentRect, layoutSheet, type Rect } from './layout';
 import { pageSizeMm } from '../model/paper';
+import { textScale } from './textScale';
 
 /** Lines stay at least this far from each other and from the Tijdlijn's left edge. */
 export const LINE_GAP_MM = 2;
@@ -16,7 +17,8 @@ export const LINE_GAP_MM = 2;
 export const LINE_KEY_STEP_MM = 1;
 export const LINE_KEY_STEP_BIG_MM = 10;
 
-/** Text sizes, largest first: the sheet's normal text (10 pt), 8.5 pt, and never below 7 pt. */
+/** Text sizes on A4, largest first: the sheet's normal text (10 pt), 8.5 pt, and never below 7 pt.
+ * Sizes and paddings are multiplied by the sheet's text scale (LineGeometry.scale). */
 export const COLUMN_SIZES_MM = [3.5, 3, MINIMUM_LABEL_MM] as const;
 export const COLUMN_LINE_HEIGHT = 1.2;
 export const COLUMN_PAD_X_MM = 1;
@@ -31,6 +33,8 @@ export interface LineGeometry {
   timeline: Rect;
   /** Where the lines end: the bottom of the sketch area below the Tijdlijn, or of the Tijdlijn. */
   bottom: number;
+  /** The sheet's text scale for this page (textScale.ts). */
+  scale: number;
 }
 
 /** Where the lines go, or undefined when the sheet has no Tijdlijn (a blank canvas). */
@@ -42,7 +46,8 @@ export function lineGeometry(
   const layout = layoutSheet(template, splitSizes, page);
   const box = layout.blocks.find((b) => b.block.kind === 'timeline');
   if (!box) return undefined;
-  const timeline = contentRect(box.block, box.rect);
+  const scale = textScale(page);
+  const timeline = contentRect(box.block, box.rect, scale);
   const end = timeline.y + timeline.h;
   // The sketch area that the lines run down through: below the Tijdlijn, and under its width.
   const below = layout.blocks.filter(
@@ -53,7 +58,7 @@ export function lineGeometry(
       rect.x + rect.w > timeline.x,
   );
   const bottom = Math.max(end, ...below.map(({ rect }) => rect.y + rect.h));
-  return { timeline, bottom };
+  return { timeline, bottom, scale };
 }
 
 export const projectLineGeometry = (project: Project) =>
@@ -93,6 +98,7 @@ export function fitColumnText(
   maxW: number,
   maxH: number,
   measure: TextMeasure,
+  scale = 1,
 ): Pick<PhaseColumn, 'sizeMm' | 'lines' | 'overflow'> {
   const at = (sizeMm: number) => {
     const sizePt = (sizeMm * 72) / 25.4;
@@ -117,11 +123,12 @@ export function fitColumnText(
     }
     return { fit: candidates.find(fits), fallback: candidates[start ? 1 : 0] ?? [[nameRun]] };
   };
-  for (const sizeMm of COLUMN_SIZES_MM) {
+  for (const base of COLUMN_SIZES_MM) {
+    const sizeMm = base * scale;
     const { fit } = at(sizeMm);
     if (fit) return { sizeMm, lines: fit, overflow: false };
   }
-  const sizeMm = MINIMUM_LABEL_MM;
+  const sizeMm = MINIMUM_LABEL_MM * scale;
   return { sizeMm, lines: at(sizeMm).fallback, overflow: true };
 }
 
@@ -132,12 +139,12 @@ export function layoutPhaseColumns(
   measure: TextMeasure,
 ): PhaseColumn[] {
   const columns = phaseColumns(linePositions(phases));
-  const maxH = g.timeline.h - 2 * COLUMN_PAD_Y_MM;
+  const maxH = g.timeline.h - 2 * COLUMN_PAD_Y_MM * g.scale;
   return phases.map((p, i) => {
     const { from, to } = columns[i] ?? { from: 0, to: 0 };
     const x = g.timeline.x + lineMm(from, g);
     const lineX = g.timeline.x + lineMm(to, g);
-    const maxW = lineX - x - 2 * COLUMN_PAD_X_MM;
-    return { phaseId: p.id, x, lineX, ...fitColumnText(p.name, sheetStart(p), maxW, maxH, measure) };
+    const maxW = lineX - x - 2 * COLUMN_PAD_X_MM * g.scale;
+    return { phaseId: p.id, x, lineX, ...fitColumnText(p.name, sheetStart(p), maxW, maxH, measure, g.scale) };
   });
 }

@@ -92,7 +92,7 @@ export function PhaseLines({ phases, geometry: g, store, scale, selectedId, onSe
         if (!phase) return null;
         const at = positions[i] ?? 0;
         const selected = phase.id === selectedId;
-        const width = c.lineX - c.x - 2 * COLUMN_PAD_X_MM;
+        const width = c.lineX - c.x - 2 * COLUMN_PAD_X_MM * g.scale;
         return (
           <div key={phase.id}>
             <div
@@ -105,10 +105,10 @@ export function PhaseLines({ phases, geometry: g, store, scale, selectedId, onSe
               data-overflow={c.overflow || undefined}
               title={t('sheet.phaseColumn', { name: phase.name })}
               style={{
-                left: px(c.x + COLUMN_PAD_X_MM),
-                top: px(g.timeline.y + COLUMN_PAD_Y_MM),
+                left: px(c.x + COLUMN_PAD_X_MM * g.scale),
+                top: px(g.timeline.y + COLUMN_PAD_Y_MM * g.scale),
                 width: px(Math.max(0, width)),
-                height: px(Math.max(0, g.timeline.h - 2 * COLUMN_PAD_Y_MM)),
+                height: px(Math.max(0, g.timeline.h - 2 * COLUMN_PAD_Y_MM * g.scale)),
                 fontSize: px(c.sizeMm),
                 lineHeight: COLUMN_LINE_HEIGHT,
               }}

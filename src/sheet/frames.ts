@@ -4,6 +4,7 @@ import { t } from '../i18n/t';
 import { pageSizeMm } from '../model/paper';
 import type { Project, Sketch } from '../model/schema';
 import { contentRect, layoutSheet, type Rect } from './layout';
+import { textScale } from './textScale';
 
 /** A new frame's size when the area has room for it. */
 export const DEFAULT_FRAME_MM = { w: 100, h: 70 } as const;
@@ -26,9 +27,10 @@ export function sketchAreaRect(project: Project): Rect | undefined {
     const page = pageSizeMm(project.paper);
     return { x: 0, y: 0, w: page.w, h: page.h };
   }
-  const layout = layoutSheet(project.sheet.template, project.sheet.splitSizes, pageSizeMm(project.paper));
+  const page = pageSizeMm(project.paper);
+  const layout = layoutSheet(project.sheet.template, project.sheet.splitSizes, page);
   const placed = layout.blocks.find((b) => b.block.kind === 'sketchArea');
-  return placed && contentRect(placed.block, placed.rect);
+  return placed && contentRect(placed.block, placed.rect, textScale(page));
 }
 
 /**

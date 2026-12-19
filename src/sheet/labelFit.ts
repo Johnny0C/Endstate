@@ -2,7 +2,7 @@
 // lines; if it does not fit at the normal size it drops to the minimum; if it still does not fit it
 // is clipped and flagged. Pure apart from the default measure, so it is unit-tested with a fake one.
 
-/** Label sizes in mm, largest first: 8.5 pt (the sheet's normal label), then 7 pt (the minimum). */
+/** Label sizes in mm on A4, largest first: 8.5 pt (the sheet's normal label), then 7 pt (the minimum). */
 export const NORMAL_LABEL_MM = 3;
 /** 7 pt, the smallest a label may be set (decision 22). */
 export const MINIMUM_LABEL_MM = (7 * 25.4) / 72;
@@ -43,21 +43,24 @@ function wrap(text: string, maxMm: number, sizeMm: number, measure: Measure): st
 
 /**
  * Fits `text` into a strip `stripMm` wide and `lengthMm` long (the block's height, minus padding).
- * The first size whose wrapped lines fit the strip is used.
+ * The first size whose wrapped lines fit the strip is used. The sizes are multiplied by `scale`,
+ * the sheet's text scale (textScale.ts).
  */
 export function fitVerticalLabel(
   text: string,
   lengthMm: number,
   stripMm: number,
   measure: Measure = canvasMeasure,
+  scale = 1,
 ): LabelFit {
-  for (const sizeMm of LABEL_SIZES_MM) {
+  for (const base of LABEL_SIZES_MM) {
+    const sizeMm = base * scale;
     const lines = wrap(text, lengthMm, sizeMm, measure);
     if (lines && lines.length * sizeMm * LABEL_LINE_HEIGHT <= stripMm) {
       return { sizeMm, lines, overflow: false };
     }
   }
-  const minimum = MINIMUM_LABEL_MM;
+  const minimum = MINIMUM_LABEL_MM * scale;
   return { sizeMm: minimum, lines: wrap(text, lengthMm, minimum, measure) ?? [text], overflow: true };
 }
 
