@@ -213,7 +213,13 @@ export function Favorites<T>(props: Props<T>) {
         <p className="panel-note">{t(texts.empty)}</p>
       )}
       {favorites.length > 0 && (
-        <ul ref={listRef} className="lib-favorites" aria-label={t(texts.list)}>
+        <ul
+          ref={listRef}
+          className="lib-favorites"
+          aria-label={t(texts.list)}
+          // Firefox makes a scrolling box a Tab stop of its own (stage 9.2).
+          tabIndex={-1}
+        >
           {favorites.map(row)}
         </ul>
       )}

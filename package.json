@@ -16,6 +16,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "e2e": "node e2e/pwa.e2e.mjs",
+    "e2e:chrome": "node e2e/pwa.e2e.mjs --browser=chrome",
+    "e2e:firefox": "node e2e/pwa.e2e.mjs --browser=firefox",
     "perf": "node e2e/perf.mjs",
     "compare": "node tools/app6_compare/serve.mjs",
     "abbreviations": "node tools/aap15/serve.mjs",

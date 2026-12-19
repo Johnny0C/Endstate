@@ -154,6 +154,8 @@ function About() {
       <p>{t('about.export.marking')}</p>
       <h3>{t('about.storage.heading')}</h3>
       <p>{t('about.storage.body')}</p>
+      <h3>{t('about.browsers.heading')}</h3>
+      <p data-testid="about-browsers">{t('about.browsers.body')}</p>
       <KeptNote />
       <BrandLine />
     </div>

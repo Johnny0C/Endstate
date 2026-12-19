@@ -7,7 +7,7 @@ Written for: the owner, and for whoever adds a test later.
 This file maps every item of the master prompt's Phase 9 test list and of its definition of done (§17) to the tests that cover it. Three kinds:
 
 - **Unit:** Vitest, `npm test` (file names under `src/`; the code list tests run in `tools/app6_codelist`).
-- **e2e:** the Playwright suite, `npm run e2e`. Each check runs twice: once under `vite preview` with the hosting headers, once under the zip launcher on port 8765. Names are quoted as the suite prints them (shortened).
+- **e2e:** the Playwright suite, `npm run e2e` (Edge), `npm run e2e:chrome` and `npm run e2e:firefox` (stage 9.2). Each check runs twice: once under `vite preview` with the hosting headers, once under the zip launcher on port 8765. Names are quoted as the suite prints them (shortened).
 - **Owner:** a check by you, by hand. Only where a machine cannot judge.
 
 An empty cell needs a test or a reason. The reason is in the last column.
@@ -75,12 +75,19 @@ All well within use: a file of this size can be mailed, and the file limit (256 
 
 ## 4. Known gaps
 
-- **Browsers:** everything above runs in Edge only. Chrome and Firefox follow in stage 9.2 (decision 74); Safari cannot be tested on Windows.
+- **Browsers (stage 9.2, decision 74):** the whole suite runs in Edge and Chrome, and in Firefox with three checks skipped by name in each half:
+  - "installable": Firefox has no PWA install on desktop.
+  - "a symbol … dropped elsewhere: nothing happens": Playwright's Firefox sends no `dragend` for a drop outside a drop target (the browser itself must, by the HTML standard).
+  - "print: the new tab shows the PDF": Playwright's Firefox turns PDFs into downloads in a kept profile. A script showed once, in a fresh profile, online and offline, that the tab shows the PDF in Firefox's viewer. The rest of the print check (tab opened at the click, exact paper size, marking) runs.
+  - The recovery check uses a tab closed with its pagehide save stopped instead of a CDP crash.
+  - Safari cannot be tested on Windows; About says so.
 - **Touch:** not tested; the mobile phase comes after Phase 9 (decision 71).
 - **Block text that does not fit** is cut off without a mark: stage 9.5.
 - **Symbols not checked:** see Symbol accuracy; stages 9.3 and 9.4.
 
-## 5. Found and fixed in stage 9.1
+## 5. Found and fixed in stages 9.1 and 9.2
 
 - A save that fell during a drag stored the drag's preview; Esc then put the project back on screen, but nothing saved it until the next change. Now a cancelled gesture saves again when a save stored one of its previews (`saveOnChange.ts`, store change kind `restore`).
 - The read-only view of a damaged project (`salvage.ts`) crashed when one round of checks named both a part and something inside it. Found by the damaged-file test; now the part already removed is skipped.
+- Firefox (9.2): Tab from the symbol search landed on the scrolling results list itself, not on the first tile, so the arrow keys only scrolled. The list and the favourites are out of the Tab order now (`tabIndex={-1}`).
+- Tests (9.2): drags that ended outside the page (Firefox delivers no release there), and SVG boxes measured with getBoundingClientRect (Firefox includes the stroke): fixed in the tests, not app faults.

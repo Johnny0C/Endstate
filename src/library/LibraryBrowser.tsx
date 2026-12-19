@@ -270,6 +270,8 @@ export function LibraryBrowser(props: Props) {
         role="group"
         aria-label={t(result ? words.resultsLabel : words.tree)}
         data-own-keys
+        // Firefox makes a scrolling box a Tab stop of its own; Tab must go straight to the item (stage 9.2).
+        tabIndex={-1}
         data-testid={`${words.id}-list`}
         onKeyDown={onKeyDown}
         onFocus={(e) => setLastKey((e.target as HTMLElement).dataset.nav ?? lastKey)}

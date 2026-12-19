@@ -60,6 +60,7 @@
 - **Dark, tactical interface** around a print-accurate white sheet.
 - **Offline and private:**
   - installs as an app (PWA) and runs without a network connection
+  - tested in Microsoft Edge and Google Chrome on Windows; Firefox too, apart from installing (Firefox cannot install apps on a computer; it runs the app as a page, offline too); Safari, Macs, phones and tablets not yet
   - project data never leaves the browser
   - projects are saved and shared as `.endstate` files
 
@@ -77,7 +78,7 @@ Symbol codes and names: NATO APP-6 Edition E Version 1. Abbreviations in the sea
 
 ## Developing
 
-Needs Node 22 or later and Microsoft Edge (used by the end-to-end tests; nothing is downloaded).
+Needs Node 22 or later and Microsoft Edge (used by the end-to-end tests; nothing is downloaded). For the other browsers: Google Chrome installed, and for Firefox once `npx playwright-core install firefox` (Playwright's test build; never part of the app).
 
 ```
 npm ci
@@ -85,6 +86,8 @@ npm run dev           # development server
 npm test              # unit tests (Vitest)
 npm run lint          # ESLint; npm run typecheck; npm run format:check
 npm run e2e           # offline, install and update checks in Edge, against `vite preview` and the zip launcher
+npm run e2e:chrome    # the same in Chrome
+npm run e2e:firefox   # the same in Firefox; the few checks it cannot do are skipped by name, with the reason
 npm run perf          # frame rates with 2,000 and 5,000 objects in Edge (takes a few minutes; PERF_KIND=symbols, graphics or mix for other objects)
 npm run package       # builds out/endstate-<version>.zip (app/ + start.cmd)
 npm run check:deploy -- <hostname>   # checks a hosted copy: HTTPS, headers, caching, icons (read-only)

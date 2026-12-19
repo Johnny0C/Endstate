@@ -1,5 +1,9 @@
-// End-to-end: offline operation, install, deep links, About and the update prompt, in Microsoft
-// Edge (playwright-core, no browser download). Adapted from spikes/c-pwa/test.mjs.
+// End-to-end: offline operation, install, deep links, About and the update prompt. Adapted from
+// spikes/c-pwa/test.mjs. The browser (stage 9.2, decision 74), with BROWSER=:
+//   msedge  (default) the installed Microsoft Edge
+//   chrome  the installed Google Chrome          (npm run e2e:chrome)
+//   firefox Playwright's Firefox, downloaded once (npm run e2e:firefox; a test tool, never shipped)
+// Checks a browser cannot do are skipped by name, with the reason, and listed at the end.
 // Runs every check against both ways of serving the build:
 //   vite    = `vite preview`, standing in for the static HTTPS host
 //   launcher = launcher/start.ps1 on the fixed port 8765, the zip fallback
@@ -11,7 +15,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { unzipSync, strFromU8 } from 'fflate';
 import { inflateSync } from 'node:zlib';
-import { chromium } from 'playwright-core';
+import { chromium, firefox } from 'playwright-core';
+
+// npm scripts pass --browser=<name>: Windows' cmd cannot set a variable in front of a command.
+const BROWSER = process.argv.find((a) => a.startsWith('--browser='))?.slice(10) ?? process.env.BROWSER ?? 'msedge';
+if (!['msedge', 'chrome', 'firefox'].includes(BROWSER)) throw new Error(`BROWSER=${BROWSER}?`);
+const FIREFOX = BROWSER === 'firefox';
+const engine = FIREFOX ? firefox : chromium;
+const launchOptions = FIREFOX ? { headless: true } : { channel: BROWSER, headless: true };
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const V1 = '0.0.0-e2e.1';
@@ -261,6 +272,11 @@ async function suite(kind, port) {
     results.push({ kind, name, ok: !!ok, detail });
     console.log(`${ok ? 'PASS' : 'FAIL'} [${kind}] ${name}${detail ? ' (' + detail + ')' : ''}`);
   };
+  /** A check this browser cannot do: not run, but listed with the reason. */
+  const skip = (name, why) => {
+    results.push({ kind, name, ok: true, skipped: why });
+    console.log(`SKIP [${kind}] ${name} (${why})`);
+  };
 
   build(V1);
   const origin = new URL(base).origin;
@@ -270,7 +286,7 @@ async function suite(kind, port) {
   let ctx;
   try {
     await waitForUrl(base);
-    ctx = guard(await chromium.launchPersistentContext(profile, { channel: 'msedge', headless: true }), origin, seen);
+    ctx = guard(await engine.launchPersistentContext(profile, launchOptions), origin, seen);
     const page = ctx.pages()[0] ?? (await ctx.newPage());
 
     // First visit: the service worker installs and precaches; after a reload it controls the page.
@@ -284,13 +300,17 @@ async function suite(kind, port) {
       await page.evaluate(() => !!navigator.serviceWorker.controller),
     );
 
-    const cdp = await ctx.newCDPSession(page);
-    const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
-    check(
-      'installable (no Chromium installability errors)',
-      installabilityErrors.length === 0,
-      installabilityErrors.map((e) => e.errorId).join(', '),
-    );
+    if (FIREFOX) {
+      skip('installable (no Chromium installability errors)', 'Firefox has no PWA install on desktop');
+    } else {
+      const cdp = await ctx.newCDPSession(page);
+      const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
+      check(
+        'installable (no Chromium installability errors)',
+        installabilityErrors.length === 0,
+        installabilityErrors.map((e) => e.errorId).join(', '),
+      );
+    }
 
     // The name and the icons (decision 38).
     const branding = await page.evaluate(async () => {
@@ -387,6 +407,12 @@ async function suite(kind, port) {
     );
     const kept = (await page.getByTestId('about-persistence').textContent({ timeout: 5000 }).catch(() => '')) ?? '';
     check('About says whether the browser promised to keep the data (stage 7.3)', /promised to keep your data|cannot promise/.test(kept), kept);
+    const browsers = (await page.getByTestId('about-browsers').textContent()) ?? '';
+    check(
+      'About says which browsers are tested, and that Safari is not (stage 9.2)',
+      ['Edge', 'Chrome', 'Firefox', 'Safari'].every((name) => browsers.includes(name)),
+      browsers,
+    );
     if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(repo, 'out/about.png') });
     await page.getByRole('button', { name: 'Licences' }).click();
     const licences = await page.evaluate(() =>
@@ -517,7 +543,8 @@ async function suite(kind, port) {
     const handle = await page.locator('[data-divider="rows:1"]').boundingBox();
     await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
     await page.mouse.down();
-    await page.mouse.move(handle.x + handle.width / 2, handle.y - 400, { steps: 8 });
+    // To the top of the page, not past it: Firefox does not deliver a release outside the page.
+    await page.mouse.move(handle.x + handle.width / 2, 2, { steps: 8 });
     await page.mouse.up();
     const tijdlijnDragged = await blockHeightMm(page, 'tijdlijn');
     check(
@@ -631,7 +658,8 @@ async function suite(kind, port) {
     const dv = await page.locator('[data-divider="rows:2"]').boundingBox();
     await page.mouse.move(dv.x + dv.width / 2, dv.y + dv.height / 2);
     await page.mouse.down();
-    await page.mouse.move(dv.x + dv.width / 2, dv.y - 1000, { steps: 8 });
+    // To the top of the page, not past it (Firefox does not deliver a release outside the page).
+    await page.mouse.move(dv.x + dv.width / 2, 2, { steps: 8 });
     await page.mouse.up();
     const clipped = await frameMm(page);
     check(
@@ -899,11 +927,20 @@ async function suite(kind, port) {
     await page.reload();
     await page.waitForSelector('[data-symbol-state="drawn"]', { timeout: 8000 });
     const symbolInfo = await fullPaper.evaluate((el) => {
+      // The shape's own box on screen, without its stroke: Firefox counts the stroke in
+      // getBoundingClientRect of SVG shapes, Chrome does not (stage 9.2).
+      const shapeBox = (shape) => {
+        const b = shape.getBBox();
+        const m = shape.getScreenCTM();
+        const [p, q] = [new DOMPoint(b.x, b.y), new DOMPoint(b.x + b.width, b.y + b.height)].map((pt) => pt.matrixTransform(m));
+        const [left, right, top, bottom] = [Math.min(p.x, q.x), Math.max(p.x, q.x), Math.min(p.y, q.y), Math.max(p.y, q.y)];
+        return { x: left, y: top, left, right, top, bottom, width: right - left, height: bottom - top };
+      };
       const paper = el.getBoundingClientRect();
       const k = paper.width / Number(el.dataset.widthMm);
       const all = [...el.querySelectorAll('[data-shape="symbol"]')];
-      const frame = all[0].querySelector('path').getBoundingClientRect();
-      const rifle = all[4].querySelector('g[transform^="scale"] path').getBoundingClientRect();
+      const frame = shapeBox(all[0].querySelector('path'));
+      const rifle = shapeBox(all[4].querySelector('g[transform^="scale"] path'));
       return {
         states: all.map((s) => s.dataset.symbolState).join(' '),
         marks: all.map((s) => s.querySelectorAll('[data-testid="symbol-invalid"]').length).join(' '),
@@ -932,13 +969,17 @@ async function suite(kind, port) {
         Math.abs(symbolInfo.yMm - 60) < 0.2,
       JSON.stringify(symbolInfo),
     );
+    // Its size is read from the cached file: Firefox gives no body size for what the service worker serves.
     const library = await page
       .waitForFunction(
-        () => performance.getEntriesByType('resource').find((r) => /C5Ren/.test(r.name) && r.responseEnd > 0)?.decodedBodySize,
+        () => performance.getEntriesByType('resource').find((r) => /C5Ren/.test(r.name) && r.responseEnd > 0)?.name,
         undefined,
         { timeout: 8000 },
       )
-      .then((h) => h.jsonValue(), () => 0);
+      .then(
+        (h) => h.jsonValue().then((url) => page.evaluate(async (u) => (await (await fetch(u)).arrayBuffer()).byteLength, url)),
+        () => 0,
+      );
     check(
       'offline, a sketch with a line or area loads the library that draws them',
       library > 4_000_000,
@@ -950,10 +991,19 @@ async function suite(kind, port) {
       { timeout: 8000 },
     );
     const graphicInfo = await fullPaper.evaluate((el) => {
+      // The shape's own box on screen, without its stroke: Firefox counts the stroke in
+      // getBoundingClientRect of SVG shapes, Chrome does not (stage 9.2).
+      const shapeBox = (shape) => {
+        const b = shape.getBBox();
+        const m = shape.getScreenCTM();
+        const [p, q] = [new DOMPoint(b.x, b.y), new DOMPoint(b.x + b.width, b.y + b.height)].map((pt) => pt.matrixTransform(m));
+        const [left, right, top, bottom] = [Math.min(p.x, q.x), Math.max(p.x, q.x), Math.min(p.y, q.y), Math.max(p.y, q.y)];
+        return { x: left, y: top, left, right, top, bottom, width: right - left, height: bottom - top };
+      };
       const paper = el.getBoundingClientRect();
       const k = paper.width / Number(el.dataset.widthMm);
       const all = [...el.querySelectorAll('[data-shape="graphic"]')];
-      const line = all[0].querySelector('path').getBoundingClientRect();
+      const line = shapeBox(all[0].querySelector('path'));
       const text = all[0].querySelector('text').getBoundingClientRect();
       const inks = (g) => [...new Set([...g.querySelectorAll('path')].map((p) => p.getAttribute('stroke')))].join();
       return {
@@ -2312,18 +2362,26 @@ async function suite(kind, port) {
       const droppedSelected = (await selectedIds()).join() === droppedId;
       const outside = await page.getByTestId('tools').boundingBox();
       const n43 = (await placed()).length;
-      await dragTile({ x: outside.x + 10, y: outside.y + 5 });
+      // Playwright's Firefox sends no dragend for a drop outside a drop target (the browser itself
+      // must), so the tool would stay on: that half is only run in Chromium.
+      if (!FIREFOX) await dragTile({ x: outside.x + 10, y: outside.y + 5 });
       const toolKept = (await page.getByTestId('symbol-placer').count()) === 0;
-      check(
-        'a symbol dragged from the library drops at the pointer and is selected; dropped elsewhere, nothing happens',
-        ghostFull === 1 &&
-          near(dropped?.x, 60, 0.5) &&
-          near(dropped?.y, 40, 0.5) &&
-          droppedSelected &&
-          toolKept &&
-          (await placed()).length === n43,
-        JSON.stringify({ ghostFull, x: dropped?.x, y: dropped?.y, droppedSelected, toolKept }),
-      );
+      const droppedAtPointer =
+        ghostFull === 1 && near(dropped?.x, 60, 0.5) && near(dropped?.y, 40, 0.5) && droppedSelected;
+      if (FIREFOX) {
+        check(
+          'a symbol dragged from the library drops at the pointer and is selected',
+          droppedAtPointer,
+          JSON.stringify({ ghostFull, x: dropped?.x, y: dropped?.y, droppedSelected }),
+        );
+        skip('a symbol dragged from the library and dropped elsewhere: nothing happens', 'Playwright\'s Firefox sends no dragend there');
+      } else {
+        check(
+          'a symbol dragged from the library drops at the pointer and is selected; dropped elsewhere, nothing happens',
+          droppedAtPointer && toolKept && (await placed()).length === n43,
+          JSON.stringify({ ghostFull, x: dropped?.x, y: dropped?.y, droppedSelected, toolKept }),
+        );
+      }
 
       // Stage 4.5: the builder and the card over a placed symbol, still offline.
       const placedCard = page.getByTestId('placed-card');
@@ -2611,7 +2669,8 @@ async function suite(kind, port) {
       const line_bent = await points(lineId);
       await page.keyboard.press('Control+z');
       const unbent = await points(lineId);
-      await press(lp(32.5, 30), lp(32.5, 20));
+      // To 33, not 32.5: Firefox rounds the pointer to whole pixels, so a half lands either way.
+      await press(lp(32.5, 30), lp(33, 20));
       const line_added = await points(lineId);
       await page.keyboard.press('Delete'); // the point that was just line_added
       const line_removed = await points(lineId);
@@ -3262,7 +3321,8 @@ async function suite(kind, port) {
       const c = await line(1).boundingBox();
       await page.mouse.move(c.x + c.width / 2, c.y + 10);
       await page.mouse.down();
-      await page.mouse.move(c.x + 3000, c.y + 10, { steps: 5 });
+      // To the right edge of the page, not past it (Firefox).
+      await page.mouse.move(page.viewportSize().width - 2, c.y + 10, { steps: 5 });
       await page.mouse.up();
       const stopped = await ats();
       check(
@@ -3657,14 +3717,18 @@ async function suite(kind, port) {
         page.context().waitForEvent('page', { timeout: 10000 }),
         page.getByTestId('picture-submit').click(),
       ]);
-      await printTab.waitForURL(/^blob:/, { timeout: 30000 });
+      await printTab.waitForURL(/^blob:/, { waitUntil: 'commit', timeout: 30000 }).catch(() => {}); // checked below
       const printed = await lastPdf();
       const printedBoxes = boxes(printed.toString('latin1'));
       await page.locator('dialog[open]').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+      // Playwright's Firefox turns every PDF into a download in a kept profile (its own setting, which
+      // it does not let us change there), so its tab stays blank. Checked once by a script in a fresh
+      // Firefox profile in stage 9.2, online and offline: the tab shows the PDF in Firefox's viewer.
+      if (FIREFOX) skip('print (8.5): the new tab shows the PDF', "Playwright's Firefox downloads PDFs in a kept profile");
       check(
-        'print (8.5): the PDF of the sheet opens in a new tab, at the exact paper size, with the marking',
+        `print (8.5): the PDF of the sheet opens in a new tab${FIREFOX ? ' (made for it)' : ''}, at the exact paper size, with the marking`,
         printFormatShown === 0 &&
-          printTab.url().startsWith('blob:') &&
+          (FIREFOX || printTab.url().startsWith('blob:')) &&
           printedBoxes.length === 1 &&
           exact(printedBoxes[0], Number(paperMm.w), Number(paperMm.h)) &&
           pdfPageTexts(printed)[0].filter((t) => t === MARK).length === 2 &&
@@ -3958,7 +4022,7 @@ async function suite(kind, port) {
     );
     await backToProjects(page);
 
-    const fresh = await chromium.launch({ channel: 'msedge', headless: true });
+    const fresh = await engine.launch(launchOptions);
     try {
       const other = await guard(await fresh.newContext(), origin, seen).newPage();
       await other.goto(base);
@@ -4340,6 +4404,11 @@ async function suite(kind, port) {
       const tab = await ctx.newPage();
       await tab.goto(projectHref);
       await tab.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
+      if (FIREFOX) {
+        // Firefox has no CDP tab crash: the tab is closed instead, with the app's pagehide save
+        // stopped first (a capturing listener at the window runs before the app's own).
+        await tab.evaluate(() => window.addEventListener('pagehide', (e) => e.stopImmediatePropagation(), true));
+      }
       await tab.locator('.title-field__input').fill(title);
       await tab.locator('.title-field__input').press('Enter');
       // Wait for the journal entry (written at once), then crash before the save (300 ms later).
@@ -4362,9 +4431,11 @@ async function suite(kind, port) {
           { timeout: 2000, polling: 10 },
         )
         .then(() => true, () => false);
-      const tabCdp = await ctx.newCDPSession(tab);
-      // The renderer dies before it can answer, so neither call may be waited for without a limit.
-      await Promise.race([tabCdp.send('Page.crash').catch(() => {}), wait(1500)]);
+      if (!FIREFOX) {
+        const tabCdp = await ctx.newCDPSession(tab);
+        // The renderer dies before it can answer, so neither call may be waited for without a limit.
+        await Promise.race([tabCdp.send('Page.crash').catch(() => {}), wait(1500)]);
+      }
       await Promise.race([tab.close().catch(() => {}), wait(1500)]);
       return journaled;
     };
@@ -4516,7 +4587,7 @@ async function suite(kind, port) {
       db.close();
       return result;
     });
-    const other = await chromium.launch({ channel: 'msedge', headless: true });
+    const other = await engine.launch(launchOptions);
     try {
       const oldUser = await guard(await other.newContext(), origin, seen).newPage();
       await oldUser.goto(base + 'favicon.svg'); // the same origin, without starting the app
@@ -4620,11 +4691,18 @@ async function suite(kind, port) {
   return results;
 }
 
-const all = [...(await suite('vite', 4173)), ...(await suite('launcher', 8765))];
+// --only=vite or --only=launcher runs one half (while fixing a browser).
+const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
+const all = [
+  ...(only === 'launcher' ? [] : await suite('vite', 4173)),
+  ...(only === 'vite' ? [] : await suite('launcher', 8765)),
+];
 // Leave a normal build behind, not the e2e "newer version" one.
 build(JSON.parse(fs.readFileSync(path.join(repo, 'package.json'), 'utf8')).version);
 fs.mkdirSync(path.join(repo, 'out'), { recursive: true });
-fs.writeFileSync(path.join(repo, 'out/e2e-pwa.json'), JSON.stringify(all, null, 1));
+fs.writeFileSync(path.join(repo, `out/e2e-pwa-${BROWSER}.json`), JSON.stringify(all, null, 1));
 const failed = all.filter((r) => !r.ok).length;
-console.log(`\n${all.length - failed}/${all.length} checks passed`);
+const skips = all.filter((r) => r.skipped);
+const ran = all.length - skips.length;
+console.log(`\n${BROWSER}: ${ran - failed}/${ran} checks passed${skips.length ? `, ${skips.length} skipped` : ''}`);
 process.exit(failed ? 1 : 0);

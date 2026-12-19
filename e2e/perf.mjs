@@ -8,6 +8,7 @@
 //   PERF_KIND=mix           drawings, symbols, and lines and areas, a third each (stage 5.7)
 //   PERF_ONLY=export        only the export timings (stage 8.6), without the gestures
 //   PERF_ONLY=file          only the project file timings (stage 9.1): export, open, import
+//   --browser=chrome|firefox another browser than Edge (stage 9.2; also BROWSER=)
 // After the gestures on the sheet, each size is exported as PDF, SVG, PNG and JPG (150 dpi): time from
 // pressing Export to the download, and the file size (stage 8.6). The files are kept in out/.
 // Then the project file (stage 9.1): its export time and size, opening the project from the list, and
@@ -20,13 +21,19 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright-core';
+import { chromium, firefox } from 'playwright-core';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = 4174;
 const base = `http://localhost:${PORT}/`;
-const sizes = process.argv.slice(2).map(Number).filter(Boolean);
+const sizes = process.argv
+  .slice(2)
+  .filter((a) => !a.startsWith('--'))
+  .map(Number)
+  .filter(Boolean);
 const results = [];
+const BROWSER = process.argv.find((a) => a.startsWith('--browser='))?.slice(10) ?? process.env.BROWSER ?? 'msedge';
+if (!['msedge', 'chrome', 'firefox'].includes(BROWSER)) throw new Error(`BROWSER=${BROWSER}?`);
 const ONLY_FILE = process.env.PERF_ONLY === 'file';
 // Both leave out the gestures.
 const ONLY_EXPORT = process.env.PERF_ONLY === 'export' || ONLY_FILE;
@@ -489,8 +496,8 @@ try {
       break;
     await new Promise((r) => setTimeout(r, 200));
   }
-  ctx = await chromium.launchPersistentContext(profile, {
-    channel: 'msedge',
+  ctx = await (BROWSER === 'firefox' ? firefox : chromium).launchPersistentContext(profile, {
+    ...(BROWSER === 'firefox' ? {} : { channel: BROWSER }),
     headless: !process.env.PERF_HEADED,
     viewport: { width: 1600, height: 900 },
   });

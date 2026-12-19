@@ -870,6 +870,9 @@ export const en = {
   'about.storage.heading': 'Your data',
   'about.storage.body':
     'Projects are stored only in this browser, on this computer. Nothing is sent anywhere. Browser storage is not encrypted. Export a project from its Project menu or from the project list to keep a backup file, or to move it to another computer or browser; a file can be protected with a password.',
+  'about.browsers.heading': 'Browsers',
+  'about.browsers.body':
+    'Tested on Windows in Microsoft Edge and Google Chrome, which can also install the app. Firefox passes the same tests, apart from the few it cannot do: Firefox on a computer cannot install the app, so open it as a page (it still works offline once opened). Safari, Macs, phones and tablets are not tested yet.',
   'about.symbols.heading': 'Symbol drawings',
   'about.symbols.body':
     'Single symbols are drawn with milsymbol, © Måns Beckman (spatialillusions.com), MIT License. Lines and areas are drawn by this app, many of them with shapes from mil-sym-ts, Apache License 2.0. The drawings are not yet checked one by one against the standard, so this app does not claim full APP-6(E) compliance.',
