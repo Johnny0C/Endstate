@@ -7,7 +7,7 @@
 
 *Operational sketching with APP-6(E) symbology.* A browser app for drawing military operational sketches with **APP-6(E)** symbols, and for building an operational planning sheet around them. It works fully offline and keeps all project data in your own browser.
 
-> **Status: in development (version 0.7.0).** You can make planning sheets, draw on them, find, fill in and place single APP-6(E) symbols, save your own as favourites, draw the lines and areas of the standard, plan phases and tasks on the sheet, and save projects and templates as files. **PDF and picture export are not built yet, and not every drawing has been checked against the standard** (see the [roadmap](#roadmap)), so do not rely on the app for real work yet. The app is not hosted online yet; the zip version runs it on your own computer.
+> **Status: in development (version 0.8.0).** You can make planning sheets, draw on them, find, fill in and place single APP-6(E) symbols, save your own as favourites, draw the lines and areas of the standard, plan phases and tasks on the sheet, save projects and templates as files, and export or print the sheet and its sketches. **Not every drawing has been checked against the standard** (see the [roadmap](#roadmap)), so do not rely on the app for real work yet. The app is not hosted online yet; the zip version runs it on your own computer.
 
 ![A planning sheet with a sketch of friendly and hostile units](docs/phase4/screenshots/02-sheet.png)
 
@@ -27,6 +27,9 @@
 - **Symbol library:** browse the standard's own categories, or search by name, code or military abbreviation ("APC", "CIMIC", "MSR"). A card shows each symbol's official name, code, category and possible modifiers, and whether its drawing has been checked.
 - **Lines and areas (tactical graphics):** boundaries, phase lines, areas, attack arrows, obstacles and more, all 302 in the standard's control measures. Find one by name, code or abbreviation, fill in its fields and click its points; move, add and delete points afterwards, or draw it smooth. A person has checked **only part** of their drawings against the standard (95 of 302), and one still shows a grey "Symbol not available" box.
 - **Layers and folders:** up to 10 layers per sketch; show, hide, lock, reorder, set transparency and tag with a colour.
+- **Export:** the planning sheet, one sketch, or the whole project (the sheet, then every sketch) as PDF, SVG, PNG or JPG. PDF pages have the exact paper size, with the fonts included and the drawings as vectors; PNG and JPG at 150, 300 or 600 dpi. A sketch goes on a page of its own size at 1:1, or fitted to the project's paper with the scale in a corner. Selection, editor marks and hidden layers are left out.
+- **Print:** builds the same PDF and opens it in the browser's PDF viewer; print it at "Actual size" for the true scale.
+- **Classification marking:** a NATO level and optional text such as "REL TO NLD", stored with the project, shown on the sheet and printed at the top and bottom of every exported page.
 - **Undo and redo** for every change.
 - **Offline:** installs as an app and runs without a network connection. A new version is offered, never forced, and waits until your changes are stored.
 
@@ -39,6 +42,10 @@
 ![Three phases on a planning sheet, each with its column in the Tijdlijn and a dotted phase line through the sketch area](docs/phase6/screenshots/01-phase-lines.png)
 
 ![The start screen with projects, their last export and a backup note, and a template](docs/phase7/screenshots/01-start-screen.png)
+
+![A planning sheet with the classification marking at the top and bottom](docs/phase8/screenshots/02-marked-sheet.png)
+
+![The export dialog: a sketch fitted to the project's paper, as PDF, with the marking](docs/phase8/screenshots/03-export-dialog.png)
 
 ## What it will do when finished
 
@@ -93,11 +100,12 @@ npm run check:deploy -- <hostname>   # checks a hosted copy: HTTPS, headers, cac
 |---|---|
 | `docs/master-prompt.md` | Full product requirements |
 | `CLAUDE.md` | Decisions made since the requirements, and current status |
-| `PHASE0_REPORT.md` to `PHASE7_REPORT.md` | Phase reports: feasibility, design, interface, drawing, symbols, lines and areas, phases and tasks, project files |
+| `PHASE0_REPORT.md` to `PHASE8_REPORT.md` | Phase reports: feasibility, design, interface, drawing, symbols, lines and areas, phases and tasks, project files, export and printing |
 | `brand/` | Endstate logo, icons, fonts and colours; rules in `brand/docs/BRAND.md`, report in `docs/endstate-report.md` |
 | `src/` | The app, one folder per module, each with a README |
 | `e2e/`, `launcher/`, `scripts/` | End-to-end tests, the zip launcher, build helpers |
 | `docs/phase2/`, `docs/phase3/` | Plans and screenshots of those phases |
+| `docs/phase8/` | Plan and screenshots of export, printing and the classification marking |
 | `docs/phase7/` | Plan and screenshots of project files, templates and recovery |
 | `docs/DEPLOYMENT.md`, `wrangler.jsonc`, `public/_headers` | Hosting on Cloudflare: the steps, the configuration, and the security policy |
 | `docs/phase6/` | Plans and screenshots of phases, tasks and phase lines |
@@ -112,7 +120,7 @@ npm run check:deploy -- <hostname>   # checks a hosted copy: HTTPS, headers, cac
 
 ## Technology
 
-TypeScript, React and Vite; the planning sheet in HTML at mm scale, and sketches in SVG; IndexedDB storage (Dexie), with data checked by Zod; project files are zipped with fflate and encrypted with the browser's own Web Crypto. Planned: jsPDF and svg2pdf for export. Hosting is prepared as a static site on Cloudflare with a strict Content-Security-Policy, with the zip-and-launcher version as the second route.
+TypeScript, React and Vite; the planning sheet in HTML at mm scale, and sketches in SVG; IndexedDB storage (Dexie), with data checked by Zod; project files are zipped with fflate and encrypted with the browser's own Web Crypto. PDF export uses jsPDF and svg2pdf.js; PNG and JPG are drawn from the same SVG in the browser. Hosting is prepared as a static site on Cloudflare with a strict Content-Security-Policy, with the zip-and-launcher version as the second route.
 
 ## Roadmap
 
@@ -126,5 +134,5 @@ TypeScript, React and Vite; the planning sheet in HTML at mm scale, and sketches
 | 5 | Tactical graphics | Done |
 | 6 | Phases, tasks, phase lines on the sheet | Done (`PHASE6_REPORT.md`; plan `docs/phase6/plan.md` and `plan-rework.md`) |
 | 7 | Projects, autosave, import/export, installation | Done and approved (`PHASE7_REPORT.md`; plan `docs/phase7/plan.md`) |
-| 8 | Export and printing | |
+| 8 | Export and printing | Done, waiting for approval (`PHASE8_REPORT.md`; plan `docs/phase8/plan.md`) |
 | 9 | Testing and refinement | |

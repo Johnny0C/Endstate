@@ -66,3 +66,8 @@ page, the print tab). The e2e suite exports offline, compares the SVG with a
 screenshot of the sheet, and checks the PDFs' page sizes and that their text is set only in embedded
 fonts (a custom 1500 × 600 mm page with a symbol too); a PNG is compared with the screen too, and its
 and a JPG's pixel size and dpi are read from the files.
+
+Speed: `PERF_ONLY=export PERF_KIND=mix npm run perf -- 2000` exports a blank A0 canvas with that
+many objects in each format and writes the time and file size (stage 8.6, 2,000 mixed objects:
+PDF 1.3 s and 492 kB, SVG 0.3 s, PNG and JPG at 150 dpi about 1 s). The files are kept in
+`out/perf-export-<kind>.<ext>`.

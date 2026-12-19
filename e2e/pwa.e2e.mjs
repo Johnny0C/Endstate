@@ -376,7 +376,7 @@ async function suite(kind, port) {
     const counted = (await page.getByTestId('drawing-counts').textContent()).match(/\d+/g).map(Number);
     check(
       'offline, About lists what is checked, not checked and not possible yet, with counts that add up',
-      limits.length === 3 && limits.every((n) => n >= 6) && counted[0] === counted[1] + counted[2] + counted[3],
+      limits.length === 3 && limits.every((n) => n >= 5) && counted[0] === counted[1] + counted[2] + counted[3],
       JSON.stringify({ limits, counted }),
     );
     const graphics = (await page.getByTestId('graphic-counts').textContent()).match(/\d+/g).map(Number);

@@ -41,6 +41,7 @@ const LIMITS = [
       'about.cannot.graphicSense',
       'about.cannot.graphicOwn',
       'about.cannot.planning',
+      'about.cannot.marking',
     ],
   },
   {
@@ -50,7 +51,6 @@ const LIMITS = [
       'about.missing.attach',
       'about.missing.planning',
       'about.missing.files',
-      'about.missing.export',
       'about.missing.domains',
       'about.missing.fields',
     ],
@@ -149,6 +149,9 @@ function About() {
       <p data-testid="nato-acknowledgement">{t('about.nato.body')}</p>
       <h3>{t('about.print.heading')}</h3>
       <p>{t('about.print.body')}</p>
+      <h3>{t('about.export.heading')}</h3>
+      <p>{t('about.export.body')}</p>
+      <p>{t('about.export.marking')}</p>
       <h3>{t('about.storage.heading')}</h3>
       <p>{t('about.storage.body')}</p>
       <KeptNote />

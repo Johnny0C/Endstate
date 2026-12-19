@@ -861,7 +861,12 @@ export const en = {
     'Symbol codes, names and short meanings are derived from NATO APP-6(E) Version 1, NATO Joint Military Symbology (October 2023), STANAG 2019, published by the NATO Standardization Office. The abbreviations understood by the symbol search are derived from AAP-15(2013), NATO Glossary of Abbreviations. Reproduced with acknowledgement to NATO.',
   'about.print.heading': 'Printing',
   'about.print.body':
-    'For exact paper size and scale, export to PDF and print the PDF, once export is built (Phase 8). Printing from the browser cannot guarantee paper size or scale.',
+    'Print from the Project menu: the app makes a PDF of the exact paper size and opens it in the browser\'s own PDF viewer. Print it from there at "Actual size" or 100 %, not "Fit to page". Printing the app page itself is not offered, because a browser cannot guarantee its paper size or scale.',
+  'about.export.heading': 'Exports',
+  'about.export.body':
+    'The planning sheet, one sketch or the whole project can be exported as PDF, SVG, PNG or JPG, with the fonts included. A sketch is exported at 1:1 on a page of its own size, or fitted to the project\'s paper with its scale printed in a corner. Exports leave out the selection, the editor\'s marks, hidden layers and the orange "!" on symbols that break a rule (the export dialog says how many first); placeholders stay marked. PNG and JPG are limited by the browser to 16,384 pixels a side, so a large page cannot get a high resolution; PDF and SVG have no such limit.',
+  'about.export.marking':
+    'The classification marking is printed top and bottom of every page. It is a marking only: it does not protect the file or the data in this browser.',
   'about.storage.heading': 'Your data',
   'about.storage.body':
     'Projects are stored only in this browser, on this computer. Nothing is sent anywhere. Browser storage is not encrypted. Export a project from its Project menu or from the project list to keep a backup file, or to move it to another computer or browser; a file can be protected with a password.',
@@ -909,6 +914,8 @@ export const en = {
     'Not from the standard: the exact curve of a "Smooth" line, the angle at which boundary names become level, and the text "TAA" for a tactical assembly area.',
   'about.cannot.planning':
     'Phases and tasks: a task that starts outside its phase gets a note but is allowed. A start of only a time is not compared with other starts, and where a phase line stands on the sheet does not follow from the times.',
+  'about.cannot.marking':
+    'The classification marking is yours to choose: the app does not check it against what the plan holds.',
   'about.missing.heading': 'What the app cannot do yet',
   'about.missing.attach':
     'Attaching a symbol to a line or area, such as a unit on an attack arrow, so that they move together (to be considered in Phase 9).',
@@ -916,7 +923,6 @@ export const en = {
     'A planning timeline with milestones, events and zoom (planned as a separate feature after the current plan).',
   'about.missing.files':
     'Saving back to the same file on disk, working on one project together, or templates with sketch content: projects move as exported files, and templates hold only the structure (not planned now).',
-  'about.missing.export': 'Export to PDF or pictures (planned for Phase 8).',
   'about.missing.domains':
     'Symbols outside the land domain, such as air, sea, space and cyberspace (not planned now).',
   'about.missing.fields': 'The geographical entity in the symbol code, and areas of uncertainty (not planned now).',

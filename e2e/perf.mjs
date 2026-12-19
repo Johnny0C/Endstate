@@ -6,6 +6,9 @@
 //   PERF_KIND=symbols       only APP-6 symbols, 12 kinds in 4 identities (stage 4.3)
 //   PERF_KIND=graphics      only lines and areas of the standard, 10 kinds, each with its own points (stage 5.7)
 //   PERF_KIND=mix           drawings, symbols, and lines and areas, a third each (stage 5.7)
+//   PERF_ONLY=export        only the export timings (stage 8.6), without the gestures
+// After the gestures on the sheet, each size is exported as PDF, SVG, PNG and JPG (150 dpi): time from
+// pressing Export to the download, and the file size (stage 8.6). The files are kept in out/.
 // Prints one line per scenario; details go to out/perf.json (git-ignored). Headless Edge may draw
 // without the graphics card, so read the numbers as conservative. Not part of `npm run e2e`:
 // timings depend on the computer, so they are judged by a person, not by pass/fail.
@@ -21,6 +24,7 @@ const PORT = 4174;
 const base = `http://localhost:${PORT}/`;
 const sizes = process.argv.slice(2).map(Number).filter(Boolean);
 const results = [];
+const ONLY_EXPORT = process.env.PERF_ONLY === 'export';
 const KIND = process.env.PERF_KIND ?? (process.env.PERF_SYMBOLS ? 'symbols' : 'drawings');
 if (!['drawings', 'symbols', 'graphics', 'mix'].includes(KIND)) throw new Error(`PERF_KIND=${KIND}?`);
 
@@ -141,7 +145,13 @@ const fill = (page, projectId, sketchIds, n) =>
             // fire support line, area of operations. Own points for each, so that no drawing is reused.
             const j = () => rnd() * 4;
             const line = [p(j(), 12 + j()), p(10 + j(), j()), p(22 + j(), 12 + j()), p(30 + j(), 4 + j())];
-            const area = [p(j(), 3 + j()), p(15 + j(), j()), p(30 + j(), 4 + j()), p(26 + j(), 18 + j()), p(5 + j(), 16 + j())];
+            const area = [
+              p(j(), 3 + j()),
+              p(15 + j(), j()),
+              p(30 + j(), 4 + j()),
+              p(26 + j(), 18 + j()),
+              p(5 + j(), 16 + j()),
+            ];
             const axis = [p(30, 5 + j()), p(15 + j(), 12 + j()), p(0, 10 + j()), p(25, 14 + j())];
             const [entity, points, text] = [
               ['110100', line, { T: '1', T1: '2' }],
@@ -249,6 +259,24 @@ const line = (what, name, r) => {
   const parts = Object.entries(r).map(([k, v]) => `${k}=${v}`);
   console.log(`${what.padEnd(24)} ${name.padEnd(32)} ${parts.join('  ')}`);
 };
+
+/** Exports the open sheet through the dialog: seconds until the download, and its size in kB. */
+async function exportTiming(page, format) {
+  await page.getByRole('button', { name: /^Project/ }).click();
+  await page.getByTestId('menu-export-picture').click();
+  await page.getByTestId('picture-format').selectOption(format);
+  await page.getByTestId('picture-sheet').check();
+  if (format === 'png' || format === 'jpg') await page.getByTestId('picture-dpi').selectOption('150');
+  const start = Date.now();
+  const [file] = await Promise.all([
+    page.waitForEvent('download', { timeout: 300_000 }),
+    page.getByTestId('picture-submit').click(),
+  ]);
+  const kept = path.join(repo, `out/perf-export-${KIND}.${format}`);
+  await file.saveAs(kept);
+  const size = fs.statSync(kept).size;
+  return { seconds: ((Date.now() - start) / 1000).toFixed(1), kB: Math.round(size / 1024) };
+}
 
 /** Drags from a to b and back in small steps, as a hand would. */
 async function dragPath(page, a, d, steps = 60) {
@@ -475,69 +503,85 @@ try {
     const states = await page.evaluate(() => {
       const of = (a) => [...document.querySelectorAll(`[data-${a}]`)].map((e) => e.getAttribute(`data-${a}`));
       const all = [...of('graphic-state'), ...of('symbol-state')];
-      return { drawn: all.filter((s) => s === 'drawn').length, other: all.filter((s) => s !== 'drawn').length };
+      return {
+        drawn: all.filter((s) => s === 'drawn').length,
+        other: all.filter((s) => s !== 'drawn').length,
+      };
     });
     const invalid = await page.getByTestId('symbol-invalid').count();
     if (KIND !== 'drawings') line(`${n} full-size`, 'symbols and graphics', { ...states, invalid });
     if (states.other || invalid) throw new Error('not everything was drawn');
-    await scenarios(page, `${n} full-size`);
-    await page.waitForTimeout(1000);
+    if (!ONLY_EXPORT) {
+      await scenarios(page, `${n} full-size`);
+      await page.waitForTimeout(1000);
+    }
 
     await page.goto(url);
     await page.waitForSelector('[data-testid="page-sketch"]');
     await page.waitForTimeout(1000);
-    const c = await centre(page.getByTestId('page-sketch'));
-    line(
-      `${n} on the sheet`,
-      'double-click to edit',
-      await settle(page, () => page.mouse.dblclick(c.x, c.y)),
-    );
-    await scenarios(page, `${n} on the sheet`);
-    await page.waitForTimeout(1000);
+    if (!ONLY_EXPORT) {
+      const c = await centre(page.getByTestId('page-sketch'));
+      line(
+        `${n} on the sheet`,
+        'double-click to edit',
+        await settle(page, () => page.mouse.dblclick(c.x, c.y)),
+      );
+      await scenarios(page, `${n} on the sheet`);
+      await page.waitForTimeout(1000);
+      await page.keyboard.press('Escape');
+    }
+    // Export (stage 8.6): the A0 page with all its objects.
+    for (const format of ['pdf', 'svg', 'png', 'jpg']) {
+      line(`${n} export (A0)`, format.toUpperCase(), await exportTiming(page, format));
+    }
   }
-
-  // Many frames on one sheet (plan risk 2): 20 sketches of 100 objects each.
-  const url = await newProject(page, 'Perf frames', { blank: true, paper: 'A0', orientation: 'Landscape' });
-  for (let i = 0; i < 20; i++) await page.getByRole('button', { name: '+ New sketch' }).click();
-  await page.waitForTimeout(1000);
-  const projectId = await page.locator('.project-page').getAttribute('data-project-id');
-  const ids = await page.locator('[data-frame-id]').evaluateAll((els) => els.map((e) => e.dataset.sketchId));
-  await page.goto(base);
-  await page.waitForSelector('[data-testid="project-list"]');
-  await fill(page, projectId, ids, 100);
-  await page.goto(url);
-  await page.waitForSelector('[data-frame-id]');
-  await page.waitForTimeout(1000);
-  const top = await centre(page.locator('[data-frame-id]').last());
-  line(
-    '20 frames × 100',
-    'drag a frame',
-    await frames(page, async () => {
-      await page.mouse.move(top.x, top.y);
-      await page.mouse.down();
-      await dragPath(page, top, { x: 150, y: 80 });
-      await page.mouse.up();
-    }),
-  );
-  await page.keyboard.press('Escape');
-  const last = await centre(page.locator('[data-frame-id]').last());
-  line(
-    '20 frames × 100',
-    'double-click to edit',
-    await settle(page, () => page.mouse.dblclick(last.x, last.y)),
-  );
-  const canvas = await centre(page.getByTestId('canvas'));
-  line(
-    '20 frames × 100',
-    'wheel zoom',
-    await frames(page, async () => {
-      await page.mouse.move(canvas.x, canvas.y);
-      for (let i = 0; i < 40; i++) {
-        await page.mouse.wheel(0, i < 25 ? -60 : 60);
-        await page.waitForTimeout(12);
-      }
-    }),
-  );
+  // The rest is gestures only.
+  if (!ONLY_EXPORT) {
+    // Many frames on one sheet (plan risk 2): 20 sketches of 100 objects each.
+    const url = await newProject(page, 'Perf frames', { blank: true, paper: 'A0', orientation: 'Landscape' });
+    for (let i = 0; i < 20; i++) await page.getByRole('button', { name: '+ New sketch' }).click();
+    await page.waitForTimeout(1000);
+    const projectId = await page.locator('.project-page').getAttribute('data-project-id');
+    const ids = await page
+      .locator('[data-frame-id]')
+      .evaluateAll((els) => els.map((e) => e.dataset.sketchId));
+    await page.goto(base);
+    await page.waitForSelector('[data-testid="project-list"]');
+    await fill(page, projectId, ids, 100);
+    await page.goto(url);
+    await page.waitForSelector('[data-frame-id]');
+    await page.waitForTimeout(1000);
+    const top = await centre(page.locator('[data-frame-id]').last());
+    line(
+      '20 frames × 100',
+      'drag a frame',
+      await frames(page, async () => {
+        await page.mouse.move(top.x, top.y);
+        await page.mouse.down();
+        await dragPath(page, top, { x: 150, y: 80 });
+        await page.mouse.up();
+      }),
+    );
+    await page.keyboard.press('Escape');
+    const last = await centre(page.locator('[data-frame-id]').last());
+    line(
+      '20 frames × 100',
+      'double-click to edit',
+      await settle(page, () => page.mouse.dblclick(last.x, last.y)),
+    );
+    const canvas = await centre(page.getByTestId('canvas'));
+    line(
+      '20 frames × 100',
+      'wheel zoom',
+      await frames(page, async () => {
+        await page.mouse.move(canvas.x, canvas.y);
+        for (let i = 0; i < 40; i++) {
+          await page.mouse.wheel(0, i < 25 ? -60 : 60);
+          await page.waitForTimeout(12);
+        }
+      }),
+    );
+  }
 } catch (e) {
   console.error(String(e).split('\n').slice(0, 3).join('\n'));
   process.exitCode = 1;
