@@ -236,6 +236,39 @@ describe('saving after each change (Phase 2)', () => {
     expect(statuses.at(-1)).toEqual({ state: 'saved', at: '2026-12-19T13:32:00.000Z' });
     saver.dispose();
   });
+
+  // Stage 9.1: a save that fell during a drag stored the drag's preview; Esc then put the project
+  // back, and nothing saved it until the next change.
+  it('saves the restored project when a save during a cancelled drag stored a preview', async () => {
+    const store = createProjectStore(richProject());
+    const x0 = store.getState().sheet.frames[0]!.x;
+    const saves: number[] = [];
+    const saver = saveOnChange(store, async (p) => void saves.push(p.sheet.frames[0]!.x), () => {}, 10_000);
+    store.commit((d) => void (d.title = 'A'));
+    store.preview((d) => void (d.sheet.frames[0]!.x = x0 + 40));
+    await saver.flush(); // the debounce falls in the middle of the drag
+    expect(saves).toEqual([x0 + 40]);
+    store.cancelGesture();
+    expect(saver.pending()).toBe(true);
+    await saver.flush();
+    expect(saves).toEqual([x0 + 40, x0]);
+    saver.dispose();
+  });
+
+  it('does not save again for a cancelled drag when no save fell during it', async () => {
+    const store = createProjectStore(richProject());
+    const saves: number[] = [];
+    const saver = saveOnChange(store, async (p) => void saves.push(p.sheet.frames[0]!.x), () => {}, 10_000);
+    store.preview((d) => void (d.sheet.frames[0]!.x += 40));
+    store.cancelGesture();
+    expect(saver.pending()).toBe(false);
+    store.commit((d) => void (d.title = 'A'));
+    store.preview((d) => void (d.sheet.frames[0]!.x += 40));
+    store.cancelGesture(); // the title change is still waiting and saves the restored state
+    await saver.flush();
+    expect(saves).toHaveLength(1);
+    saver.dispose();
+  });
 });
 
 describe('duplicate and rename (stage 7.3)', () => {

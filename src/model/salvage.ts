@@ -77,8 +77,12 @@ export function salvageProject(raw: unknown): Salvaged | undefined {
       if (field === undefined || cleared.has(key) || !isObject(owner) || Array.isArray(owner) || !(field in owner)) return undefined;
       fields.set(key, issue.path);
     }
+    // One round can name a field and a part inside it (stage 9.1, damaged-file test): what is already
+    // gone with its parent is skipped.
     for (const [key, p] of fields) {
-      Reflect.deleteProperty(at(data, p.slice(0, -1)) as object, p.at(-1) as PropertyKey);
+      const owner = at(data, p.slice(0, -1));
+      if (!isObject(owner)) continue;
+      Reflect.deleteProperty(owner, p.at(-1) as PropertyKey);
       cleared.add(key);
       leftOut += 1;
     }
@@ -90,7 +94,8 @@ export function salvageProject(raw: unknown): Salvaged | undefined {
       return b.length - a.length;
     });
     for (const p of ordered) {
-      const list = at(data, p.slice(0, -1)) as unknown[];
+      const list = at(data, p.slice(0, -1));
+      if (!Array.isArray(list)) continue;
       list.splice(p.at(-1) as number, 1);
       leftOut += 1;
     }

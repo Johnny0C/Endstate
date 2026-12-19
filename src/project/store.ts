@@ -9,8 +9,12 @@ import { isoInAmsterdam } from '../model/time';
 enablePatches();
 
 export type Recipe = (draft: Draft<Project>) => void;
-/** "change" = a committed, undo or redo change, which should be saved. "preview" = during a gesture. */
-export type ChangeKind = 'change' | 'preview';
+/**
+ * "change" = a committed, undo or redo change, which should be saved. "preview" = during a gesture.
+ * "restore" = a cancelled gesture put the project back as it was before it: no undo step, but a save
+ * that fell during the gesture stored a preview, which must be written over (stage 9.1).
+ */
+export type ChangeKind = 'change' | 'preview' | 'restore';
 /**
  * `patches` (with "change" only): what the change did, from the state before it. Applied in order
  * to the project as it was, they give the project as it is, apart from modifiedAt (the recovery
@@ -129,7 +133,7 @@ export function createProjectStore(initial: Project, options: StoreOptions = {})
       gesture = null;
       if (!g || g.inverse.length === 0) return;
       state = applyPatches(state, g.inverse);
-      emit('preview');
+      emit('restore');
     },
     undo() {
       endGesture();

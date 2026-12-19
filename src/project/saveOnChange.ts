@@ -50,6 +50,10 @@ export function saveOnChange(
   let timer: ReturnType<typeof setTimeout> | undefined;
   let dirty = false;
   let last: Promise<void> = Promise.resolve();
+  /** Previews are on screen that no committed change or restore has followed yet. */
+  let inGesture = false;
+  /** A save took the state during a gesture, so what is stored may be a preview. */
+  let savedPreview = false;
 
   const run = (): Promise<void> => {
     if (timer !== undefined) clearTimeout(timer);
@@ -57,6 +61,7 @@ export function saveOnChange(
     if (!dirty) return last;
     dirty = false;
     const saving = last.then(async () => {
+      if (inGesture) savedPreview = true;
       try {
         await save(store.getState());
         onStatus(dirty ? { state: 'pending' } : { state: 'saved', at: now().toISOString() });
@@ -72,7 +77,14 @@ export function saveOnChange(
   };
 
   const unsubscribe = store.subscribe((kind) => {
-    if (kind !== 'change') return;
+    if (kind === 'preview') {
+      inGesture = true;
+      return;
+    }
+    inGesture = false;
+    // A cancelled gesture needs a save only when a save stored one of its previews.
+    if (kind === 'restore' && !savedPreview) return;
+    savedPreview = false;
     dirty = true;
     onStatus({ state: 'pending' });
     if (timer !== undefined) clearTimeout(timer);

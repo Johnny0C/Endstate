@@ -7,8 +7,11 @@
 //   PERF_KIND=graphics      only lines and areas of the standard, 10 kinds, each with its own points (stage 5.7)
 //   PERF_KIND=mix           drawings, symbols, and lines and areas, a third each (stage 5.7)
 //   PERF_ONLY=export        only the export timings (stage 8.6), without the gestures
+//   PERF_ONLY=file          only the project file timings (stage 9.1): export, open, import
 // After the gestures on the sheet, each size is exported as PDF, SVG, PNG and JPG (150 dpi): time from
 // pressing Export to the download, and the file size (stage 8.6). The files are kept in out/.
+// Then the project file (stage 9.1): its export time and size, opening the project from the list, and
+// importing the file, each until every object is on the page.
 // Prints one line per scenario; details go to out/perf.json (git-ignored). Headless Edge may draw
 // without the graphics card, so read the numbers as conservative. Not part of `npm run e2e`:
 // timings depend on the computer, so they are judged by a person, not by pass/fail.
@@ -24,7 +27,9 @@ const PORT = 4174;
 const base = `http://localhost:${PORT}/`;
 const sizes = process.argv.slice(2).map(Number).filter(Boolean);
 const results = [];
-const ONLY_EXPORT = process.env.PERF_ONLY === 'export';
+const ONLY_FILE = process.env.PERF_ONLY === 'file';
+// Both leave out the gestures.
+const ONLY_EXPORT = process.env.PERF_ONLY === 'export' || ONLY_FILE;
 const KIND = process.env.PERF_KIND ?? (process.env.PERF_SYMBOLS ? 'symbols' : 'drawings');
 if (!['drawings', 'symbols', 'graphics', 'mix'].includes(KIND)) throw new Error(`PERF_KIND=${KIND}?`);
 
@@ -277,6 +282,30 @@ async function exportTiming(page, format) {
   const size = fs.statSync(kept).size;
   return { seconds: ((Date.now() - start) / 1000).toFixed(1), kB: Math.round(size / 1024) };
 }
+
+/** Exports the open project as a project file: seconds until the download, and its size in kB. */
+async function projectFileTiming(page, n) {
+  await page.getByRole('button', { name: /^Project/ }).click();
+  await page.getByTestId('menu-export').click();
+  const start = Date.now();
+  const [file] = await Promise.all([
+    page.waitForEvent('download', { timeout: 300_000 }),
+    page.getByTestId('export-submit').click(),
+  ]);
+  const kept = path.join(repo, `out/perf-project-${KIND}-${n}.endstate`);
+  await file.saveAs(kept);
+  const seconds = ((Date.now() - start) / 1000).toFixed(1);
+  await page.keyboard.press('Escape');
+  return { seconds, kB: Math.round(fs.statSync(kept).size / 1024), path: kept };
+}
+
+/** Waits until the sheet shows all `n` objects. */
+const allOnPage = (page, n) =>
+  page.waitForFunction(
+    (count) => document.querySelectorAll('[data-testid="paper"] [data-object-id]').length >= count,
+    n,
+    { timeout: 300_000 },
+  );
 
 /** Drags from a to b and back in small steps, as a hand would. */
 async function dragPath(page, a, d, steps = 60) {
@@ -531,9 +560,35 @@ try {
       await page.keyboard.press('Escape');
     }
     // Export (stage 8.6): the A0 page with all its objects.
-    for (const format of ['pdf', 'svg', 'png', 'jpg']) {
-      line(`${n} export (A0)`, format.toUpperCase(), await exportTiming(page, format));
+    if (!ONLY_FILE) {
+      for (const format of ['pdf', 'svg', 'png', 'jpg']) {
+        line(`${n} export (A0)`, format.toUpperCase(), await exportTiming(page, format));
+      }
     }
+    // The project file (stage 9.1).
+    const exported = await projectFileTiming(page, n);
+    line(`${n} project file`, 'export', { seconds: exported.seconds, kB: exported.kB });
+    await page.goto(base);
+    await page.waitForSelector('[data-testid="project-list"]');
+    line(
+      `${n} project file`,
+      'open from the list',
+      await settle(page, async () => {
+        await page.locator(`tr[data-project-id="${projectId}"] .project-list__title a`).click();
+        await allOnPage(page, n);
+      }),
+    );
+    await page.goto(base);
+    await page.waitForSelector('[data-testid="project-list"]');
+    line(
+      `${n} project file`,
+      'import',
+      await settle(page, async () => {
+        await page.getByTestId('import-file').setInputFiles(exported.path);
+        await page.waitForSelector('.project-page');
+        await allOnPage(page, n);
+      }),
+    );
   }
   // The rest is gestures only.
   if (!ONLY_EXPORT) {

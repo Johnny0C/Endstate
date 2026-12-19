@@ -4276,6 +4276,58 @@ async function suite(kind, port) {
           (await other.locator('tr[data-project-id]').count()) === projectsBefore,
       );
       if (process.env.E2E_SHOTS) await other.screenshot({ path: path.join(repo, `out/${kind}-templates.png`) });
+
+      // Stage 9.1: a template with phases. A planning sheet gets three phases, one line moved; a
+      // project made from its template has the same phases (new ids, no sketch links), lines in place.
+      await other.getByRole('button', { name: 'New project' }).first().click();
+      await other.locator('dialog[open]').getByLabel('Title').fill('Fasen bron');
+      await other.locator('dialog[open]').getByRole('button', { name: 'Create' }).click();
+      await other.waitForSelector('.project-page [data-block-id="tijdlijn"]', { timeout: 8000 });
+      const sourceId = await other.getAttribute('.project-page', 'data-project-id');
+      const phasesPanel = other.getByTestId('phases');
+      for (let i = 0; i < 3; i++) await phasesPanel.getByRole('button', { name: '+ Phase' }).click();
+      await phasesPanel.getByRole('button', { name: /^Phase 1/ }).first().click();
+      const endLine = other.getByTestId('phase-line').getByLabel('End line (mm from the left)');
+      await endLine.fill('40');
+      await endLine.press('Enter');
+      const lineAtsOnPage = () =>
+        other.locator('[data-phase-line]').evaluateAll((els) => els.map((e) => Number(e.dataset.at)));
+      const sourceAts = await lineAtsOnPage();
+      await other.waitForTimeout(1500); // the save
+      const source = (await readStored(sourceId)).project;
+      await other.getByRole('button', { name: /^Project/ }).click();
+      await other.getByTestId('menu-save-template').click();
+      await other.getByTestId('save-template-name').fill('Sjabloon Fasen');
+      await other.getByTestId('save-template-submit').click();
+      await other.getByTestId('save-template-done').waitFor({ timeout: 5000 });
+      await other.locator('dialog[open]').getByRole('button', { name: 'Close' }).click();
+      await backToProjects(other);
+      await other
+        .locator('tr[data-template-id]')
+        .filter({ hasText: 'Sjabloon Fasen' })
+        .getByTestId('template-use')
+        .click();
+      await other.locator('dialog[open]').getByLabel('Title').fill('Uit fasen');
+      await other.locator('dialog[open]').getByRole('button', { name: 'Create' }).click();
+      await other.waitForSelector('.project-page [data-phase-line]', { timeout: 8000 });
+      const phased = (await readStored(await other.getAttribute('.project-page', 'data-project-id'))).project;
+      const madeAts = await lineAtsOnPage();
+      const lineAts = (phases) => JSON.stringify(phases.map((p) => p.lineAt));
+      check(
+        'a template with phases: the new project has the same phases with new ids, the moved line in the same place, no sketch links',
+        source.phases.length === 3 &&
+          phased.phases.length === 3 &&
+          JSON.stringify(phased.phases.map((p) => p.name)) === JSON.stringify(source.phases.map((p) => p.name)) &&
+          source.phases.every((p) => typeof p.lineAt === 'number') &&
+          lineAts(phased.phases) === lineAts(source.phases) &&
+          phased.phases.every((p) => !source.phases.some((o) => o.id === p.id)) &&
+          phased.sketches.every((sk) => sk.phaseIds.length === 0) &&
+          madeAts.length === 3 &&
+          madeAts.join() === sourceAts.join() &&
+          sourceAts[0] < 0.5,
+        JSON.stringify({ sourceAts, madeAts, stored: phased.phases.map((p) => p.lineAt) }),
+      );
+      await backToProjects(other);
     } finally {
       await fresh.close();
     }
