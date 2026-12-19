@@ -36,10 +36,18 @@ Exports of the planning sheet (or a blank canvas page) and of single sketches (P
 - `warnings.ts`: what the export dialog says first: symbols, lines and areas that break a rule (their
   mark is left out, decision 70) and in which sketches, placeholders, and tasks the table has no room
   for. Counted over what the export shows (no hidden objects or layers).
+- `fit.ts` (stage 8.5, pure): "Fit to the project's paper" (decision 69): the sketch enlarged or
+  reduced to fill the paper inside 8 mm margins, centred, on the paper turned when that gives a larger
+  scale; `scaleText` writes "Schaal 1:0,45". `layoutSketchPage` in `pictureLayout.ts` puts the scale
+  small in the bottom right margin and the marking in the margins.
+- `print.ts`: Print (decision 68) opens a tab at the click itself (opened after the PDF is made, a
+  browser may block it as a pop-up), then shows the PDF there in the browser's own viewer; with no tab,
+  the PDF is downloaded and the dialog says so. The app page itself is never printed (decision 8).
 - `unusedPdfFeature.ts`: what jsPDF's optional parts (html2canvas, DOMPurify, canvg) resolve to
   (`vite.config.ts`); we never call them, so they are not bundled.
 - `PictureExportDialog.tsx`: "Export sheet or sketch…" in the Project menu: PDF, SVG, PNG or JPG;
-  the sheet, one sketch, or (PDF) the whole project. For PNG and JPG it lists the dpi choices with
+  the sheet, one sketch, or (PDF) the whole project. Sketch pages can be fitted to the project's paper.
+  "Print…" in the Project menu is the same dialog in print mode (PDF only). For PNG and JPG it lists the dpi choices with
   their pixel sizes; those too large for the page are disabled, and the most that fits is added.
 
 What every export leaves out: selection, handles, dividers, the dim layer, hover cards, the
@@ -53,7 +61,8 @@ Tests: `pictureLayout.test.ts` (layout, wrapping, what is left out), `svgExport.
 the SVG document, hidden layers, rule marks, file names), `pdf.test.ts` (page sizes within 0.01 pt,
 font mapping, what a whole project holds), `raster.test.ts` (pixel sizes, the canvas limit, the dpi
 bytes in PNG and JPEG), `marking.test.ts` (text, places, sizes, the recipe, not in templates),
-`warnings.test.ts` (counts over what is shown). The e2e suite exports offline, compares the SVG with a
+`warnings.test.ts` (counts over what is shown), `fit.test.ts` (fit, the scale text, the sketch
+page, the print tab). The e2e suite exports offline, compares the SVG with a
 screenshot of the sheet, and checks the PDFs' page sizes and that their text is set only in embedded
 fonts (a custom 1500 × 600 mm page with a symbol too); a PNG is compared with the screen too, and its
 and a JPG's pixel size and dpi are read from the files.

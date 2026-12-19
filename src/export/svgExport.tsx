@@ -11,18 +11,18 @@ import { createRoot } from 'react-dom/client';
 import { ExportMode } from '../canvas/exportMode';
 import { fontBox, measureText } from '../canvas/measure';
 import { pageSizeMm } from '../model/paper';
+import { fitToPaper } from './fit';
 import type { Project, Sketch } from '../model/schema';
 import { fileNameFor } from '../storage/projectFile';
 import { loadGraphicEngine } from '../symbols/useGraphicEngine';
 import { loadSymbolEngine } from '../symbols/useSymbolEngine';
 import { FONT_FACES, UNICODE_RANGE, type FontFace } from './fontFiles';
-import { layoutSheetPicture } from './pictureLayout';
+import { layoutSheetPicture, layoutSketchPage } from './pictureLayout';
 import { SheetPicture, SketchPicture } from './SheetPicture';
-import { markingItems, markingText } from './marking';
-import { textScale } from '../sheet/textScale';
 
 /** What is exported: the planning sheet (or blank canvas page), or one sketch on its own. */
-export type ExportTarget = { kind: 'sheet' } | { kind: 'sketch'; sketchId: string };
+/** A sketch is at 1:1 on a page of its own size, or with `fit` on the project's paper (stage 8.5). */
+export type ExportTarget = { kind: 'sheet' } | { kind: 'sketch'; sketchId: string; fit?: boolean };
 
 /** The sketches a target draws. */
 export function sketchesOf(project: Project, target: ExportTarget): Sketch[] {
@@ -166,12 +166,8 @@ export async function pictureSvg(project: Project, target: ExportTarget): Promis
   } else {
     const sketch = sketches[0];
     if (!sketch) throw new Error('the sketch is not in this project');
-    const marking = markingText(project.classification);
-    const page = { w: sketch.widthMm, h: sketch.heightMm };
-    const items = marking
-      ? markingItems(marking, { page, scale: textScale(page) }, measureText, fontBox)
-      : [];
-    element = <SketchPicture sketch={sketch} marking={items} />;
+    const layout = layoutSketchPage(project, sketch, target.fit === true, measureText, fontBox);
+    element = <SketchPicture sketch={sketch} layout={layout} />;
   }
   const svg = drawSvg(element);
   clean(svg);
@@ -192,7 +188,10 @@ export async function embedFonts(svg: SVGSVGElement): Promise<void> {
 export function pageOf(project: Project, target: ExportTarget): { w: number; h: number } {
   if (target.kind === 'sketch') {
     const sketch = project.sketches.find((s) => s.id === target.sketchId);
-    if (sketch) return { w: sketch.widthMm, h: sketch.heightMm };
+    if (sketch) {
+      const own = { w: sketch.widthMm, h: sketch.heightMm };
+      return target.fit ? fitToPaper(own, pageSizeMm(project.paper)).page : own;
+    }
   }
   return pageSizeMm(project.paper);
 }

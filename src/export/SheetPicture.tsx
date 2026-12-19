@@ -3,7 +3,7 @@
 // ExportMode provider (see render.ts in this folder), so editor marks are left out.
 import { SketchScene } from '../canvas/SketchScene';
 import type { Project, Sketch } from '../model/schema';
-import { PAPER, type PictureItem, type SheetPictureLayout } from './pictureLayout';
+import { PAPER, type PictureItem, type SheetPictureLayout, type SketchPageLayout } from './pictureLayout';
 
 const n = (v: number) => Math.round(v * 1000) / 1000;
 
@@ -116,15 +116,16 @@ export function SheetPicture({ project, layout }: { project: Project; layout: Sh
   );
 }
 
-/** One sketch on a page of its own size, at 1:1 (decision 69), with the marking's items on top. */
-export function SketchPicture({ sketch, marking = [] }: { sketch: Sketch; marking?: readonly PictureItem[] }) {
-  const { widthMm: w, heightMm: h } = sketch;
+/** One sketch on a page of its own (decision 69), as laid out by layoutSketchPage(). */
+export function SketchPicture({ sketch, layout }: { sketch: Sketch; layout: SketchPageLayout }) {
+  const { w, h } = layout.page;
+  const { box } = layout;
   return (
     <svg width={`${w}mm`} height={`${h}mm`} viewBox={`0 0 ${w} ${h}`}>
       <title>{sketch.name}</title>
       <rect width={w} height={h} fill={PAPER.bg} />
-      <SketchBox sketch={sketch} x={0} y={0} w={w} h={h} />
-      {marking.map((item, i) => (
+      <SketchBox sketch={sketch} x={box.x} y={box.y} w={box.w} h={box.h} />
+      {layout.items.map((item, i) => (
         <Item key={i} item={item} sketches={NO_SKETCHES} />
       ))}
     </svg>

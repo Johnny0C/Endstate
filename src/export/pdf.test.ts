@@ -88,4 +88,15 @@ describe('the pages of a choice', () => {
       { kind: 'sketch', sketchId: b!.id },
     ]);
   });
+
+  it('fits sketch pages to the paper when asked, never the sheet (stage 8.5)', () => {
+    const p = richProject();
+    const [a, b] = p.sketches;
+    expect(targetsOf(p, 'sketch', a!.id, true)).toEqual([{ kind: 'sketch', sketchId: a!.id, fit: true }]);
+    expect(targetsOf(p, 'project', undefined, true)).toEqual([
+      { kind: 'sheet' },
+      { kind: 'sketch', sketchId: a!.id, fit: true },
+      { kind: 'sketch', sketchId: b!.id, fit: true },
+    ]);
+  });
 });

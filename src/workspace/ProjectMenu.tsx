@@ -1,5 +1,5 @@
-// The Project menu in the top bar: rename the project, export it as a file or as a picture, set the
-// classification marking, save it as a template, back to the project list.
+// The Project menu in the top bar: rename the project, export it as a file or as a picture, print
+// (through the PDF), set the classification marking, save it as a template, back to the project list.
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n/t';
 import { hrefFor } from '../shell/router';
@@ -9,12 +9,14 @@ export function ProjectMenu({
   onRename,
   onExport,
   onExportPicture,
+  onPrint,
   onClassify,
   onSaveTemplate,
 }: {
   onRename?: (() => void) | undefined;
   onExport: () => void;
   onExportPicture: () => void;
+  onPrint: () => void;
   onClassify: () => void;
   onSaveTemplate: () => void;
 }) {
@@ -86,6 +88,18 @@ export function ProjectMenu({
             }}
           >
             {t('menu.project.exportPicture')}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="menu__item"
+            data-testid="menu-print"
+            onClick={() => {
+              setOpen(false);
+              onPrint();
+            }}
+          >
+            {t('menu.project.print')}
           </button>
           <button
             type="button"

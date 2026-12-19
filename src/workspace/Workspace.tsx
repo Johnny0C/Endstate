@@ -78,11 +78,12 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
     setExporting(true);
   };
   // Export sheet or sketch (Phase 8): also made from the store, after committing text being typed.
-  const [picturing, setPicturing] = useState(false);
-  const startPicture = () => {
+  // The same dialog prints (stage 8.5): it makes the PDF and opens it in a new tab.
+  const [picturing, setPicturing] = useState<false | 'export' | 'print'>(false);
+  const startPicture = (mode: 'export' | 'print') => {
     finishSketchTyping();
     finishPanelTyping();
-    setPicturing(true);
+    setPicturing(mode);
   };
   // One getter for the dialogs, so their effects do not run again on every render.
   const currentProject = useMemo(() => () => store.getState(), [store]);
@@ -410,7 +411,8 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
       <ProjectMenu
         onRename={inSketchOfSheet ? undefined : () => titleRef.current?.focus()}
         onExport={startExport}
-        onExportPicture={startPicture}
+        onExportPicture={() => startPicture('export')}
+        onPrint={() => startPicture('print')}
         onClassify={startMarking}
         onSaveTemplate={startSaveTemplate}
       />
@@ -421,7 +423,8 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
       />
       <ExportDialog open={exporting} onExport={exportFile} onCancel={() => setExporting(false)} />
       <PictureExportDialog
-        open={picturing}
+        open={picturing !== false}
+        mode={picturing === false ? undefined : picturing}
         project={currentProject}
         sketch={pictureSketch && { id: pictureSketch.id, name: pictureSketch.name }}
         onClassify={(c) => store.commit(setClassification(c))}

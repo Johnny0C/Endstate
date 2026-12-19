@@ -29,6 +29,7 @@ import {
 } from '../sheet/taskLayout';
 import { textScale } from '../sheet/textScale';
 import { markingItems, markingText } from './marking';
+import { FIT_MARGIN_MM, fitToPaper, scaleText } from './fit';
 
 /** The sheet's colours (src/shell/tokens.css, --paper-*). */
 export const PAPER = {
@@ -86,7 +87,7 @@ export type PictureItem =
       sizeMm: number;
       runs: TextRun[];
       color: string;
-      anchor?: 'middle';
+      anchor?: 'middle' | 'end';
       /** Turned around x, y (degrees); -90 reads upwards. */
       rotate?: number;
       clip?: string;
@@ -485,4 +486,53 @@ export function sheetMarkingPlace(project: {
     margins: blocks ? { top: m.top, bottom: m.bottom } : undefined,
     covered: project.sheet.pageSketch !== undefined,
   };
+}
+
+export interface SketchPageLayout {
+  page: { w: number; h: number };
+  /** Where the sketch is drawn on the page. */
+  box: { x: number; y: number; w: number; h: number };
+  /** On top of the sketch: the marking, and for a fitted sketch its scale. */
+  items: PictureItem[];
+}
+
+/** The scale's size on A4: small, the sheet's minimum (decision 22). */
+const SCALE_PT = 7;
+
+/**
+ * One sketch on a page of its own (decision 69): at 1:1 on a page of its own size, or fitted to the
+ * project's paper (stage 8.5) with "Schaal 1:…" small in the bottom right margin.
+ */
+export function layoutSketchPage(
+  project: Project,
+  sketch: { widthMm: number; heightMm: number },
+  fit: boolean,
+  measure: TextMeasure,
+  fontBox: FontBox,
+): SketchPageLayout {
+  const own = { w: sketch.widthMm, h: sketch.heightMm };
+  const marking = markingText(project.classification);
+  if (!fit) {
+    const items = marking ? markingItems(marking, { page: own, scale: textScale(own) }, measure, fontBox) : [];
+    return { page: own, box: { x: 0, y: 0, ...own }, items };
+  }
+  const fitted = fitToPaper(own, pageSizeMm(project.paper));
+  const { page } = fitted;
+  const k = textScale(page);
+  const m = FIT_MARGIN_MM;
+  const items: PictureItem[] = marking
+    ? markingItems(marking, { page, scale: k, margins: { top: m, bottom: m } }, measure, fontBox)
+    : [];
+  // As large as the sheet's smallest text, but never more than the margin holds.
+  const size = Math.min(SCALE_PT * PT_TO_MM * k, (m - 2) / 1.2);
+  items.push({
+    kind: 'text',
+    x: page.w - m,
+    y: page.h - m + (m - size * 1.2) / 2 + baseline(size, 1.2, fontBox('Roboto', false)),
+    sizeMm: size,
+    runs: [{ text: scaleText(fitted.scale), bold: false }],
+    color: PAPER.ink,
+    anchor: 'end',
+  });
+  return { page, box: fitted.box, items };
 }

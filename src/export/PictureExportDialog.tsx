@@ -2,9 +2,12 @@
 // the whole project as several pages), SVG (8.1), PNG and JPG (8.3, at a dpi). The picture is made
 // from the project as it is in the store at that moment, so it holds what is on screen. The dialog
 // shows the classification marking (changed here, it is saved with the project before the export)
-// and what the export will show differently from the screen (stage 8.4).
+// and what the export will show differently from the screen (stage 8.4). Print (stage 8.5,
+// decision 68) is the same dialog: it makes the PDF and opens it in a new tab (print.ts). A sketch
+// can be fitted to the project's paper (decision 69).
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { t } from '../i18n/t';
+import { describePaper } from '../model/paper';
 import type { Classification, Project } from '../model/schema';
 import { downloadBytes } from '../storage/download';
 import {
@@ -21,21 +24,29 @@ import { draftChanges, draftOf } from './ClassificationDialog';
 import { ClassificationFields } from './ClassificationFields';
 import { classificationOf } from './marking';
 import { exportWarnings, type ExportWarnings } from './warnings';
+import { startPrintTab, type PrintTab } from './print';
 
 export type PictureFormat = 'pdf' | 'svg' | 'png' | 'jpg';
 type What = 'sheet' | 'sketch' | 'project';
 
-/** The pages of a choice: the whole project is the sheet, then every sketch on a page of its own. */
-export function targetsOf(project: Project, what: What, sketchId: string | undefined): ExportTarget[] {
-  if (what === 'sketch' && sketchId) return [{ kind: 'sketch', sketchId }];
-  if (what === 'project') {
-    return [
-      { kind: 'sheet' },
-      ...project.sketches.map((s): ExportTarget => ({ kind: 'sketch', sketchId: s.id })),
-    ];
-  }
+/**
+ * The pages of a choice: the whole project is the sheet, then every sketch on a page of its own;
+ * with `fit`, sketch pages are fitted to the project's paper.
+ */
+export function targetsOf(
+  project: Project,
+  what: What,
+  sketchId: string | undefined,
+  fit = false,
+): ExportTarget[] {
+  const page = (id: string): ExportTarget =>
+    fit ? { kind: 'sketch', sketchId: id, fit } : { kind: 'sketch', sketchId: id };
+  if (what === 'sketch' && sketchId) return [page(sketchId)];
+  if (what === 'project') return [{ kind: 'sheet' }, ...project.sketches.map((s) => page(s.id))];
   return [{ kind: 'sheet' }];
 }
+
+const orientationLabel = (o: 'portrait' | 'landscape') => t(`orientation.${o}`);
 
 interface Props {
   open: boolean;
@@ -45,10 +56,12 @@ interface Props {
   sketch: { id: string; name: string } | undefined;
   /** Stores a changed marking with the project (one undo step), before the export reads it. */
   onClassify?: ((c: Classification | undefined) => void) | undefined;
+  /** "print" makes a PDF and opens it in a new tab (stage 8.5); default "export". */
+  mode?: 'export' | 'print' | undefined;
   onClose: () => void;
 }
 
-export function PictureExportDialog({ open, project, sketch, onClassify, onClose }: Props) {
+export function PictureExportDialog({ open, project, sketch, onClassify, mode, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -64,7 +77,13 @@ export function PictureExportDialog({ open, project, sketch, onClassify, onClose
       onClose={onClose}
     >
       {open && (
-        <PictureExportForm project={project} sketch={sketch} onClassify={onClassify} onClose={onClose} />
+        <PictureExportForm
+          project={project}
+          sketch={sketch}
+          onClassify={onClassify}
+          mode={mode}
+          onClose={onClose}
+        />
       )}
     </dialog>
   );
@@ -75,16 +94,25 @@ export function PictureExportForm({
   project,
   sketch,
   onClassify,
+  mode = 'export',
   onClose,
   download = downloadBytes,
   warningsOf = exportWarnings,
+  printTab = startPrintTab,
 }: Omit<Props, 'open'> & {
   download?: (bytes: Uint8Array<ArrayBuffer>, fileName: string, type: string) => void;
   warningsOf?: (project: Project, targets: readonly ExportTarget[]) => Promise<ExportWarnings>;
+  printTab?: () => PrintTab;
 }) {
   const id = useId();
+  const printing = mode === 'print';
   const blank = project().mode === 'blankCanvas';
-  const [format, setFormat] = useState<PictureFormat>('pdf');
+  const [chosenFormat, setFormat] = useState<PictureFormat>('pdf');
+  // Printing always goes through the PDF (decision 68).
+  const format = printing ? 'pdf' : chosenFormat;
+  const [fit, setFit] = useState(false);
+  // Printing fell back to a download: said in the dialog, which then only closes.
+  const [downloaded, setDownloaded] = useState(false);
   const [what, setWhat] = useState<What>(sketch ? 'sketch' : 'sheet');
   const [dpi, setDpi] = useState<number>(DEFAULT_DPI);
   const [quality, setQuality] = useState<number>(DEFAULT_JPG_QUALITY);
@@ -107,7 +135,7 @@ export function PictureExportForm({
   const found = warnings?.key === warningKey ? warnings.found : undefined;
   const raster = format === 'png' || format === 'jpg';
   // The page of a one-page picture (PNG and JPG hold one page): what the dpi choices are for.
-  const [onePage = { kind: 'sheet' } as ExportTarget] = targetsOf(project(), what, sketch?.id);
+  const [onePage = { kind: 'sheet' } as ExportTarget] = targetsOf(project(), what, sketch?.id, fit);
   const page = pageOf(project(), onePage);
   const choices = dpiChoices(page);
   // A dpi picked for another page may not fit this one: then the default for this page.
@@ -116,6 +144,8 @@ export function PictureExportForm({
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    // In the click itself, before anything is awaited: a tab opened later may be blocked.
+    const tab = printing ? printTab() : undefined;
     setBusy(true);
     setFailure(null);
     try {
@@ -123,14 +153,22 @@ export function PictureExportForm({
       if (onClassify && draftChanges(marking, before))
         onClassify(classificationOf(marking.level, marking.caveat));
       const p = project();
-      const targets = targetsOf(p, what, sketch?.id);
+      const targets = targetsOf(p, what, sketch?.id, fit);
       const [first = { kind: 'sheet' }] = targets;
       // The file is named after the project, or after the sketch when it is that sketch alone.
       const named: ExportTarget = what === 'sketch' ? first : { kind: 'sheet' };
       if (format === 'pdf') {
         // jsPDF is loaded only now (a chunk of its own, precached).
         const { exportPdf } = await import('./pdf');
-        download(await exportPdf(p, targets), exportFileName(p, named, '.pdf'), 'application/pdf');
+        const bytes = await exportPdf(p, targets);
+        const name = exportFileName(p, named, '.pdf');
+        if (tab) {
+          if (tab.show(bytes, name) === 'downloaded') {
+            setDownloaded(true);
+            setBusy(false);
+            return;
+          }
+        } else download(bytes, name, 'application/pdf');
       } else if (format === 'png' || format === 'jpg') {
         // Loaded only now, like the PDF code.
         const { exportRaster } = await import('./rasterExport');
@@ -146,6 +184,7 @@ export function PictureExportForm({
       }
       onClose();
     } catch (err) {
+      tab?.cancel();
       setFailure(t('picture.error', { error: err instanceof Error ? err.message : String(err) }));
       setBusy(false);
     }
@@ -155,7 +194,7 @@ export function PictureExportForm({
     <form onSubmit={(e) => void submit(e)} data-testid="picture-form">
       <div className="dialog__header">
         <h2 id="picture-export-title" className="dialog__title">
-          {t('picture.title')}
+          {t(printing ? 'print.title' : 'picture.title')}
         </h2>
       </div>
       <div className="dialog__body export-form">
@@ -196,25 +235,42 @@ export function PictureExportForm({
             </label>
           )}
         </fieldset>
-        <label className="field">
-          <span className="field__label">{t('picture.format')}</span>
-          <select
-            className="input"
-            value={format}
-            data-testid="picture-format"
-            onChange={(e) => {
-              const next = e.target.value as PictureFormat;
-              setFormat(next);
-              // One SVG, PNG or JPG file holds one page.
-              if (next !== 'pdf' && what === 'project') setWhat('sheet');
-            }}
-          >
-            <option value="pdf">{t('picture.format.pdf')}</option>
-            <option value="svg">{t('picture.format.svg')}</option>
-            <option value="png">{t('picture.format.png')}</option>
-            <option value="jpg">{t('picture.format.jpg')}</option>
-          </select>
-        </label>
+        {(what === 'sketch' || what === 'project') && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={fit}
+              data-testid="picture-fit"
+              onChange={(e) => setFit(e.target.checked)}
+            />
+            <span>
+              {t(what === 'sketch' ? 'picture.fit' : 'picture.fitProject', {
+                paper: describePaper(project().paper, orientationLabel),
+              })}
+            </span>
+          </label>
+        )}
+        {!printing && (
+          <label className="field">
+            <span className="field__label">{t('picture.format')}</span>
+            <select
+              className="input"
+              value={format}
+              data-testid="picture-format"
+              onChange={(e) => {
+                const next = e.target.value as PictureFormat;
+                setFormat(next);
+                // One SVG, PNG or JPG file holds one page.
+                if (next !== 'pdf' && what === 'project') setWhat('sheet');
+              }}
+            >
+              <option value="pdf">{t('picture.format.pdf')}</option>
+              <option value="svg">{t('picture.format.svg')}</option>
+              <option value="png">{t('picture.format.png')}</option>
+              <option value="jpg">{t('picture.format.jpg')}</option>
+            </select>
+          </label>
+        )}
         {raster && (
           <label className="field">
             <span className="field__label">{t('picture.dpi')}</span>
@@ -260,21 +316,38 @@ export function PictureExportForm({
           <ClassificationFields value={marking} onChange={setMarking} />
         </fieldset>
         <WarningList found={found} />
-        {format === 'pdf' && <p className="note note--small">{t('picture.pdfNote')}</p>}
+        {printing ? (
+          <p className="note note--small">{t('print.note')}</p>
+        ) : (
+          format === 'pdf' && <p className="note note--small">{t('picture.pdfNote')}</p>
+        )}
         <p className="note note--small">{t('picture.note')}</p>
         {failure && (
           <p className="alert" role="alert">
             {failure}
           </p>
         )}
+        {downloaded && (
+          <p className="alert alert--warning" role="status" data-testid="print-downloaded">
+            {t('print.downloaded')}
+          </p>
+        )}
       </div>
       <div className="dialog__footer">
-        <button type="button" className="btn" onClick={onClose}>
-          {t('export.cancel')}
-        </button>
-        <button type="submit" className="btn btn--primary" disabled={busy} data-testid="picture-submit">
-          {busy ? t('picture.busy') : t('export.submit')}
-        </button>
+        {downloaded ? (
+          <button type="button" className="btn btn--primary" onClick={onClose} data-testid="print-close">
+            {t('print.close')}
+          </button>
+        ) : (
+          <>
+            <button type="button" className="btn" onClick={onClose}>
+              {t('export.cancel')}
+            </button>
+            <button type="submit" className="btn btn--primary" disabled={busy} data-testid="picture-submit">
+              {busy ? t('picture.busy') : t(printing ? 'print.submit' : 'export.submit')}
+            </button>
+          </>
+        )}
       </div>
     </form>
   );

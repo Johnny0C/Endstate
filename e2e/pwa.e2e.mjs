@@ -3628,6 +3628,94 @@ async function suite(kind, port) {
           pageTexts.every((texts) => texts.filter((t) => t === MARK).length === 2),
         JSON.stringify(pageTexts.map((texts) => texts.filter((t) => t.startsWith('NATO')))),
       );
+
+      // ---- Stage 8.5: Print opens the PDF in a new tab; without a tab it is downloaded. ----
+      // The PDF's bytes are read where the app hands them to the tab (the tab shows the browser's viewer).
+      await page.evaluate(() => {
+        const make = URL.createObjectURL.bind(URL);
+        window.__pdfs = [];
+        URL.createObjectURL = (blob) => {
+          if (blob.type === 'application/pdf') window.__pdfs.push(blob);
+          return make(blob);
+        };
+      });
+      const lastPdf = async () =>
+        Buffer.from(
+          await page.evaluate(async () => {
+            const bytes = new Uint8Array(await window.__pdfs.at(-1).arrayBuffer());
+            let text = '';
+            for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+            return btoa(text);
+          }),
+          'base64',
+        );
+      await page.getByRole('button', { name: /^Project/ }).click();
+      await page.getByTestId('menu-print').click();
+      const printFormatShown = await page.getByTestId('picture-format').count();
+      await page.getByTestId('picture-sheet').check();
+      const [printTab] = await Promise.all([
+        page.context().waitForEvent('page', { timeout: 10000 }),
+        page.getByTestId('picture-submit').click(),
+      ]);
+      await printTab.waitForURL(/^blob:/, { timeout: 30000 });
+      const printed = await lastPdf();
+      const printedBoxes = boxes(printed.toString('latin1'));
+      await page.locator('dialog[open]').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+      check(
+        'print (8.5): the PDF of the sheet opens in a new tab, at the exact paper size, with the marking',
+        printFormatShown === 0 &&
+          printTab.url().startsWith('blob:') &&
+          printedBoxes.length === 1 &&
+          exact(printedBoxes[0], Number(paperMm.w), Number(paperMm.h)) &&
+          pdfPageTexts(printed)[0].filter((t) => t === MARK).length === 2 &&
+          (await page.locator('dialog[open]').count()) === 0,
+        JSON.stringify({ printFormatShown, url: printTab.url().slice(0, 30), printedBoxes }),
+      );
+      await printTab.close();
+      // A browser that opens no tab: the PDF is downloaded, and the dialog says so.
+      await page.evaluate(() => {
+        window.__open = window.open;
+        window.open = () => null;
+      });
+      await page.getByRole('button', { name: /^Project/ }).click();
+      await page.getByTestId('menu-print').click();
+      const [printDownload] = await Promise.all([
+        page.waitForEvent('download', { timeout: 30000 }),
+        page.getByTestId('picture-submit').click(),
+      ]);
+      const saidDownloaded = await page.getByTestId('print-downloaded').isVisible();
+      await page.getByTestId('print-close').click();
+      await page.evaluate(() => {
+        window.open = window.__open;
+      });
+      check(
+        'print (8.5): when no tab opens, the PDF is downloaded instead and the dialog says so',
+        /\.pdf$/.test(printDownload.suggestedFilename()) && saidDownloaded,
+        printDownload.suggestedFilename(),
+      );
+      // A sketch fitted to the project's paper, with its scale in a corner.
+      await page.locator('[data-frame-id]').first().click();
+      await page.getByRole('button', { name: /^Project/ }).click();
+      await page.getByTestId('menu-export-picture').click();
+      await page.getByTestId('picture-format').selectOption('pdf');
+      await page.getByTestId('picture-sketch').check();
+      await page.getByTestId('picture-fit').check();
+      const [fittedFile] = await Promise.all([
+        page.waitForEvent('download', { timeout: 30000 }),
+        page.getByTestId('picture-submit').click(),
+      ]);
+      const fitted = fs.readFileSync(await fittedFile.path());
+      const fittedBoxes = boxes(fitted.toString('latin1'));
+      const fittedTexts = pdfPageTexts(fitted)[0] ?? [];
+      const wantScale = Math.min((Number(paperMm.w) - 16) / frameSize.w, (Number(paperMm.h) - 16) / frameSize.h);
+      check(
+        'fit (8.5): a sketch fitted to the project paper is a page of that paper, with "Schaal 1:…" and the marking',
+        fittedBoxes.length === 1 &&
+          exact(fittedBoxes[0], Number(paperMm.w), Number(paperMm.h)) &&
+          fittedTexts.includes(`Schaal 1:${String(Math.round((1 / wantScale) * 100) / 100).replace('.', ',')}`) &&
+          fittedTexts.filter((t) => t === MARK).length === 2,
+        JSON.stringify({ fittedBoxes, fittedTexts, wantScale }),
+      );
       await page.context().setOffline(false);
     }
 
