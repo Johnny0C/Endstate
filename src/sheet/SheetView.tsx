@@ -36,6 +36,7 @@ import { fitVerticalLabel } from './labelFit';
 import { setBlockField, setBlockText, setFrameRect, setSplitSizes } from './ops';
 import { TaskTable } from './TaskTable';
 import { PhaseLines } from './PhaseLines';
+import { MarkingOverlay } from './MarkingOverlay';
 import { lineGeometry } from './lineLayout';
 
 export type Selection = { kind: 'block' | 'sketch' | 'frame' | 'phase' | 'task'; id: string } | null;
@@ -218,6 +219,7 @@ export function SheetView({ project, store, scale, selection, onSelect, onOpen, 
           onSelect={(id) => onSelect({ kind: 'phase', id })}
         />
       )}
+      <MarkingOverlay project={project} />
       {layout.dividers.map((d) => (
         <Divider key={`${d.splitId}:${d.index}`} divider={d} layout={layout} store={store} scale={scale} />
       ))}

@@ -28,6 +28,7 @@ import {
   type TableRow,
 } from '../sheet/taskLayout';
 import { textScale } from '../sheet/textScale';
+import { markingItems, markingText } from './marking';
 
 /** The sheet's colours (src/shell/tokens.css, --paper-*). */
 export const PAPER = {
@@ -101,6 +102,8 @@ export interface SheetPictureLayout {
   h: number;
   clips: Clip[];
   items: PictureItem[];
+  /** Tasks left out because the table has no room for them (as on screen). */
+  missingTasks: number;
 }
 
 /** Where the baseline of a line of text lies below the top of its line box (CSS line-height). */
@@ -157,6 +160,7 @@ export function layoutSheetPicture(
   const overSketch = pageSketch !== undefined;
   const clips: Clip[] = [];
   const items: PictureItem[] = [];
+  let missingTasks = 0;
   const clip = (id: string, r: Rect) => {
     clips.push({ id, x: r.x, y: r.y, w: Math.max(0, r.w), h: Math.max(0, r.h) });
     return id;
@@ -367,6 +371,7 @@ export function layoutSheetPicture(
       measure,
       k,
     );
+    missingTasks += table.missing;
     const tableClip = clip(`${id}tt`, area);
     let y = area.y;
     const row = (r: TableRow, bold: boolean) => {
@@ -452,9 +457,32 @@ export function layoutSheetPicture(
   // svg2pdf.js skips an empty clip shape and would draw the content unclipped (a phase column too
   // narrow for its text, stage 8.2).
   const empty = new Set(clips.filter((c) => !(c.w > 0 && c.h > 0)).map((c) => c.id));
+  const marking = markingText(project.classification);
   return {
     ...page,
     clips: clips.filter((c) => !empty.has(c.id)),
-    items: items.filter((i) => i.clip === undefined || !empty.has(i.clip)),
+    items: [
+      ...items.filter((i) => i.clip === undefined || !empty.has(i.clip)),
+      // On top of everything (decision 67): in the sheet's margins, or on a white box on a blank canvas.
+      ...(marking ? markingItems(marking, sheetMarkingPlace(project), measure, fontBox) : []),
+    ],
+    missingTasks,
+  };
+}
+
+/** Where the marking stands on the sheet or blank canvas page (stage 8.4): shared by screen and export. */
+export function sheetMarkingPlace(project: {
+  paper: Project['paper'];
+  mode: Project['mode'];
+  sheet: Pick<Project['sheet'], 'template' | 'pageSketch'>;
+}) {
+  const page = pageSizeMm(project.paper);
+  const blocks = project.mode === 'planningSheet';
+  const m = project.sheet.template.marginsMm;
+  return {
+    page,
+    scale: textScale(page),
+    margins: blocks ? { top: m.top, bottom: m.bottom } : undefined,
+    covered: project.sheet.pageSketch !== undefined,
   };
 }

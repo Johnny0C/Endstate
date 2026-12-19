@@ -1,7 +1,7 @@
 // The project file (.endstate, stage 7.1): round trip, refusals, new ids, and the stored version-1
 // file that every later migration must keep reading (data model §10.3).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { strToU8, unzipSync, zipSync } from 'fflate';
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { parseProject } from '../model/load';
 import { CURRENT_SCHEMA_VERSION, type Project } from '../model/schema';
@@ -82,6 +82,27 @@ describe('the stored version-1 file', () => {
     if (!read.ok) return;
     expect(read.manifest.schemaVersion).toBe(1);
     expect(read.project).toEqual(fixtureProject());
+  });
+
+  it('is migrated from version 1 to 2 without any change but the number (stage 8.4)', () => {
+    const files = unzipSync(new Uint8Array(readFileSync(V1_FILE)));
+    const raw = JSON.parse(strFromU8(files['project.json']!)) as Record<string, unknown>;
+    expect(raw.schemaVersion).toBe(1);
+    expect(raw).not.toHaveProperty('classification');
+    const loaded = parseProject(raw);
+    expect(loaded.ok).toBe(true);
+    if (!loaded.ok) return;
+    expect(loaded.project.schemaVersion).toBe(2);
+    expect({ ...loaded.project, schemaVersion: 1 }).toEqual(raw);
+  });
+
+  it('a version-2 project with a marking is refused by an app that knows only version 1', () => {
+    const marked = { ...fixtureProject(), classification: { level: 'NATO RESTRICTED', caveat: 'REL TO NLD' } };
+    expect(parseProject(marked).ok).toBe(true);
+    // What the 0.7 app ran: its current version was 1, with no migrations.
+    expect(parseProject(marked, {}, 1)).toMatchObject({ ok: false, reason: 'newerVersion' });
+    const read = readProjectFile(writeProjectFile(marked as Project, '0.8.0', NOW));
+    expect(read).toMatchObject({ ok: true, project: marked, manifest: { schemaVersion: 2 } });
   });
 });
 
@@ -229,7 +250,11 @@ describe('template files (stage 7.5)', () => {
     expect(readTemplateFile(zip({ 'manifest.json': tm, 'template.json': full }))).toMatchObject({ ok: false, reason: 'invalid' });
     // This app never encrypts a template; a file that claims to be one with a password is refused.
     const locked = unzipSync(await writeEncryptedProjectFile(richProject(), '0.7.0', 'wachtwoord', NOW));
-    const lockedManifest = { ...JSON.parse(new TextDecoder().decode(locked['manifest.json'])), kind: 'template' };
+    const lockedManifest = {
+      ...JSON.parse(new TextDecoder().decode(locked['manifest.json'])),
+      kind: 'template',
+      schemaVersion: 1,
+    };
     expect(readTemplateFile(zip({ 'manifest.json': lockedManifest, 'template.json': tpl() }))).toMatchObject({
       ok: false,
       reason: 'invalid',

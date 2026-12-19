@@ -18,12 +18,14 @@ import { loadSymbolEngine } from '../symbols/useSymbolEngine';
 import { FONT_FACES, UNICODE_RANGE, type FontFace } from './fontFiles';
 import { layoutSheetPicture } from './pictureLayout';
 import { SheetPicture, SketchPicture } from './SheetPicture';
+import { markingItems, markingText } from './marking';
+import { textScale } from '../sheet/textScale';
 
 /** What is exported: the planning sheet (or blank canvas page), or one sketch on its own. */
 export type ExportTarget = { kind: 'sheet' } | { kind: 'sketch'; sketchId: string };
 
 /** The sketches a target draws. */
-function sketchesOf(project: Project, target: ExportTarget): Sketch[] {
+export function sketchesOf(project: Project, target: ExportTarget): Sketch[] {
   if (target.kind === 'sketch') return project.sketches.filter((s) => s.id === target.sketchId);
   const shown = new Set([
     ...project.sheet.frames.map((f) => f.sketchId),
@@ -33,7 +35,7 @@ function sketchesOf(project: Project, target: ExportTarget): Sketch[] {
 }
 
 /** Loads the engines and fonts that drawing `sketches` (and the sheet's own text) needs. */
-async function prepare(sketches: readonly Sketch[]): Promise<void> {
+export async function prepare(sketches: readonly Sketch[]): Promise<void> {
   const objects = sketches.flatMap((s) => s.objects);
   const loads: Promise<unknown>[] = [];
   if (objects.some((o) => o.kind === 'symbol')) loads.push(loadSymbolEngine());
@@ -164,7 +166,12 @@ export async function pictureSvg(project: Project, target: ExportTarget): Promis
   } else {
     const sketch = sketches[0];
     if (!sketch) throw new Error('the sketch is not in this project');
-    element = <SketchPicture sketch={sketch} />;
+    const marking = markingText(project.classification);
+    const page = { w: sketch.widthMm, h: sketch.heightMm };
+    const items = marking
+      ? markingItems(marking, { page, scale: textScale(page) }, measureText, fontBox)
+      : [];
+    element = <SketchPicture sketch={sketch} marking={items} />;
   }
   const svg = drawSvg(element);
   clean(svg);

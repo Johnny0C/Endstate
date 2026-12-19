@@ -31,7 +31,7 @@ import { CommitField } from '../shell/CommitField';
 import { hrefFor } from '../shell/router';
 import { useTopBarSlot } from '../shell/topbarSlot';
 import { copyFrameRect, copySketchName, sketchAreaRect } from '../sheet/frames';
-import { duplicateSketch, setTitle } from '../sheet/ops';
+import { duplicateSketch, setClassification, setTitle } from '../sheet/ops';
 import { SheetView, type Selection } from '../sheet/SheetView';
 import { getDb } from '../storage/db';
 import { downloadBytes } from '../storage/download';
@@ -50,6 +50,7 @@ import {
 } from './Panels';
 import { ExportDialog } from './ExportDialog';
 import { PictureExportDialog } from '../export/PictureExportDialog';
+import { ClassificationDialog } from '../export/ClassificationDialog';
 import { SaveTemplateDialog } from './SaveTemplateDialog';
 import { templateFromProject } from '../project/projectTemplate';
 import { saveTemplate } from '../storage/templates';
@@ -82,6 +83,15 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
     finishSketchTyping();
     finishPanelTyping();
     setPicturing(true);
+  };
+  // One getter for the dialogs, so their effects do not run again on every render.
+  const currentProject = useMemo(() => () => store.getState(), [store]);
+  // The classification marking (decision 67, stage 8.4).
+  const [marking, setMarking] = useState(false);
+  const startMarking = () => {
+    finishSketchTyping();
+    finishPanelTyping();
+    setMarking(true);
   };
   // The file is made from the store, so it holds what is on screen, saved to the browser or not.
   const exportFile = async (password?: string) => {
@@ -401,13 +411,20 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
         onRename={inSketchOfSheet ? undefined : () => titleRef.current?.focus()}
         onExport={startExport}
         onExportPicture={startPicture}
+        onClassify={startMarking}
         onSaveTemplate={startSaveTemplate}
+      />
+      <ClassificationDialog
+        current={marking ? (project.classification ?? undefined) : null}
+        onSave={(c) => store.commit(setClassification(c))}
+        onClose={() => setMarking(false)}
       />
       <ExportDialog open={exporting} onExport={exportFile} onCancel={() => setExporting(false)} />
       <PictureExportDialog
         open={picturing}
-        project={() => store.getState()}
+        project={currentProject}
         sketch={pictureSketch && { id: pictureSketch.id, name: pictureSketch.name }}
+        onClassify={(c) => store.commit(setClassification(c))}
         onClose={() => setPicturing(false)}
       />
       <SaveTemplateDialog name={templateName} onSave={saveAsTemplate} onClose={() => setTemplateName(undefined)} />

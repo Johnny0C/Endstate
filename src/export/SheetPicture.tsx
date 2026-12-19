@@ -24,7 +24,7 @@ function SketchBox({ sketch, x, y, w, h }: { sketch: Sketch; x: number; y: numbe
   );
 }
 
-function Item({ item, sketches }: { item: PictureItem; sketches: ReadonlyMap<string, Sketch> }) {
+export function Item({ item, sketches }: { item: PictureItem; sketches: ReadonlyMap<string, Sketch> }) {
   const clipPath = item.clip ? `url(#clip-${item.clip})` : undefined;
   switch (item.kind) {
     case 'rect':
@@ -116,14 +116,19 @@ export function SheetPicture({ project, layout }: { project: Project; layout: Sh
   );
 }
 
-/** One sketch on a page of its own size, at 1:1 (decision 69). */
-export function SketchPicture({ sketch }: { sketch: Sketch }) {
+/** One sketch on a page of its own size, at 1:1 (decision 69), with the marking's items on top. */
+export function SketchPicture({ sketch, marking = [] }: { sketch: Sketch; marking?: readonly PictureItem[] }) {
   const { widthMm: w, heightMm: h } = sketch;
   return (
     <svg width={`${w}mm`} height={`${h}mm`} viewBox={`0 0 ${w} ${h}`}>
       <title>{sketch.name}</title>
       <rect width={w} height={h} fill={PAPER.bg} />
       <SketchBox sketch={sketch} x={0} y={0} w={w} h={h} />
+      {marking.map((item, i) => (
+        <Item key={i} item={item} sketches={NO_SKETCHES} />
+      ))}
     </svg>
   );
 }
+
+const NO_SKETCHES: ReadonlyMap<string, Sketch> = new Map();

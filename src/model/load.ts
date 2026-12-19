@@ -4,6 +4,7 @@ import { t } from '../i18n/t';
 import {
   CURRENT_SCHEMA_VERSION,
   ProjectSchema,
+  TEMPLATE_SCHEMA_VERSION,
   ProjectTemplateSchema,
   type Project,
   type ProjectTemplate,
@@ -13,8 +14,12 @@ import { formatIssues } from './template';
 /** A migration turns version n into n + 1. Pure. Each one gets a test with a stored fixture. */
 export type Migration = (data: Record<string, unknown>) => Record<string, unknown>;
 
-/** Keyed by the version they migrate FROM. None yet: the format stays at 1 until the first release. */
-export const MIGRATIONS: Readonly<Record<number, Migration>> = {};
+/** Keyed by the version they migrate FROM. */
+export const MIGRATIONS: Readonly<Record<number, Migration>> = {
+  // 1 → 2 (stage 8.4): the optional classification marking was added. A version-1 project has none,
+  // so nothing changes; the new number only makes an older app refuse files that may carry one.
+  1: (data) => data,
+};
 
 /** Template migrations, keyed the same way. Templates have their own, because their shape differs. */
 export const TEMPLATE_MIGRATIONS: Readonly<Record<number, Migration>> = {};
@@ -24,7 +29,7 @@ export type LoadResult = { ok: true; project: Project } | LoadFailure;
 export type TemplateLoadResult = { ok: true; template: ProjectTemplate } | LoadFailure;
 
 /** The version check and the migrations, shared by projects and templates. */
-function migrate(
+export function migrate(
   raw: unknown,
   migrations: Readonly<Record<number, Migration>>,
   current: number,
@@ -63,7 +68,7 @@ export function parseProject(
 export function parseTemplate(
   raw: unknown,
   migrations: Readonly<Record<number, Migration>> = TEMPLATE_MIGRATIONS,
-  current: number = CURRENT_SCHEMA_VERSION,
+  current: number = TEMPLATE_SCHEMA_VERSION,
 ): TemplateLoadResult {
   const migrated = migrate(raw, migrations, current);
   if (!migrated.ok) return migrated;

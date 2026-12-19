@@ -2,6 +2,7 @@
 // parts that fail are left out, so the rest can be shown. Only for looking at it: nothing here is
 // ever stored or exported, and the stored data stays as it is (data model §10.1: never repaired).
 // Pure.
+import { migrate, MIGRATIONS } from './load';
 import { CURRENT_SCHEMA_VERSION, ProjectSchema, type Project } from './schema';
 
 export interface Salvaged {
@@ -53,8 +54,10 @@ function itemToDrop(root: unknown, path: Path): Path | undefined {
  * sketch is gone); if it was required, the next round reports it again and the salvage gives up.
  */
 export function salvageProject(raw: unknown): Salvaged | undefined {
-  if (!isObject(raw) || raw.schemaVersion !== CURRENT_SCHEMA_VERSION) return undefined;
-  const data: unknown = structuredClone(raw);
+  // Older stored data is migrated first (in a copy); newer data is not shown.
+  const migrated = migrate(raw, MIGRATIONS, CURRENT_SCHEMA_VERSION);
+  if (!migrated.ok) return undefined;
+  const data: unknown = structuredClone(migrated.data);
   let leftOut = 0;
   const cleared = new Set<string>();
   for (let round = 0; round < MAX_ROUNDS; round++) {

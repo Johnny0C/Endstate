@@ -4,7 +4,7 @@
 import { current, type Draft } from 'immer';
 import { uuidv7 } from '../model/ids';
 import { pageSizeMm } from '../model/paper';
-import type { LayerNode, Project, Sketch } from '../model/schema';
+import type { Classification, LayerNode, Project, Sketch } from '../model/schema';
 import { blocksOf } from '../model/template';
 import { newSketch } from '../project/factory';
 import type { Recipe } from '../project/store';
@@ -14,6 +14,14 @@ import { isHeadingKey } from './taskLayout';
 export function setTitle(title: string): Recipe {
   return (d) => {
     d.title = title;
+  };
+}
+
+/** The classification marking (decision 67); undefined removes it. */
+export function setClassification(c: Classification | undefined): Recipe {
+  return (d) => {
+    if (c) d.classification = { ...c };
+    else delete d.classification;
   };
 }
 

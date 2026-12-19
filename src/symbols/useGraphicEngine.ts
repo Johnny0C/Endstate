@@ -31,6 +31,9 @@ export function loadGraphicEngine(): Promise<void> {
   return loading;
 }
 
+/** The engine's state now, outside React (the export's warnings, stage 8.4). */
+export const graphicEngineState = (): GraphicEngineState => state;
+
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);

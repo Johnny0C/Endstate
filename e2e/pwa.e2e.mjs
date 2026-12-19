@@ -160,6 +160,66 @@ function pdfTextFonts(pdf) {
   return [...used];
 }
 
+/**
+ * The text on each page of a PDF made by jsPDF (stage 8.4), one string per text object (BT … ET),
+ * decoded through the fonts' ToUnicode maps (jsPDF writes 2-byte glyph codes, Identity-H).
+ */
+function pdfPageTexts(pdf) {
+  const s = pdf.toString('latin1');
+  const objects = new Map();
+  for (const m of s.matchAll(/(\d+) 0 obj([\s\S]*?)endobj/g)) objects.set(m[1], m[2]);
+  const streamOf = (body) => {
+    const m = /stream\r?\n([\s\S]*?)\r?\nendstream/.exec(body);
+    if (!m) return '';
+    const raw = Buffer.from(m[1], 'latin1');
+    return /\/FlateDecode/.test(body) ? inflateSync(raw).toString('latin1') : raw.toString('latin1');
+  };
+  const cmaps = new Map();
+  const cmapOf = (fontObj) => {
+    if (cmaps.has(fontObj)) return cmaps.get(fontObj);
+    const ref = /\/ToUnicode (\d+) 0 R/.exec(objects.get(fontObj) ?? '')?.[1];
+    const map = new Map();
+    const text = ref ? streamOf(objects.get(ref)) : '';
+    const hex = (h) => String.fromCodePoint(...(h.match(/.{4}/g) ?? []).map((c) => parseInt(c, 16)));
+    for (const block of text.matchAll(/beginbfchar([\s\S]*?)endbfchar/g)) {
+      for (const m of block[1].matchAll(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>/g)) map.set(parseInt(m[1], 16), hex(m[2]));
+    }
+    for (const block of text.matchAll(/beginbfrange([\s\S]*?)endbfrange/g)) {
+      for (const m of block[1].matchAll(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>/g)) {
+        const [a, b, first] = [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
+        for (let c = a; c <= b; c++) map.set(c, String.fromCodePoint(first + c - a));
+      }
+    }
+    cmaps.set(fontObj, map);
+    return map;
+  };
+  const fontsOf = (pageBody) => {
+    const res = /\/Resources (\d+) 0 R/.exec(pageBody)?.[1];
+    const dict = res ? objects.get(res) : pageBody;
+    const fonts = new Map();
+    const fontDict = /\/Font\s*<<([^>]*)>>/.exec(dict ?? '')?.[1] ?? '';
+    for (const m of fontDict.matchAll(/\/(F\d+) (\d+) 0 R/g)) fonts.set(m[1], m[2]);
+    return fonts;
+  };
+  const kids = /\/Type \/Pages[\s\S]*?\/Kids \[([^\]]*)\]/.exec(s)?.[1] ?? '';
+  return [...kids.matchAll(/(\d+) 0 R/g)].map(([, n]) => {
+    const body = objects.get(n) ?? '';
+    const fonts = fontsOf(body);
+    const contents = [...(/\/Contents (\d+) 0 R/.exec(body) ?? [])].slice(1).map((c) => streamOf(objects.get(c))).join('\n');
+    const texts = [];
+    for (const bt of contents.matchAll(/BT([\s\S]*?)ET/g)) {
+      let map = new Map();
+      let out = '';
+      for (const tok of bt[1].matchAll(/\/(F\d+) [\d.]+ Tf|<([0-9a-fA-F]*)>/g)) {
+        if (tok[1]) map = cmapOf(fonts.get(tok[1]));
+        else for (const code of tok[2].match(/.{4}/g) ?? []) out += map.get(parseInt(code, 16)) ?? '';
+      }
+      if (out) texts.push(out);
+    }
+    return texts;
+  });
+}
+
 /** Width, height and dpi of a PNG file, from its IHDR and pHYs chunks (stage 8.3). */
 function pngFacts(png) {
   const facts = { w: png.readUInt32BE(16), h: png.readUInt32BE(20), dpi: undefined };
@@ -958,6 +1018,28 @@ async function suite(kind, port) {
       Math.abs(symbolInfo.rifleMm - 4) < 0.4,
       `${symbolInfo.rifleMm.toFixed(2)} mm`,
     );
+    // Stage 8.4: the export dialog says first what breaks a rule (its mark is left out) and what is a
+    // placeholder, counted as on screen.
+    {
+      const sum = (marks) => marks.split(' ').reduce((n, m) => n + Number(m), 0);
+      const ruled = sum(symbolInfo.marks) + sum(graphicInfo.marks);
+      const holders = `${symbolInfo.states} ${graphicInfo.states}`.split(' ').filter((st) => st === 'placeholder').length;
+      await page.getByRole('button', { name: /^Project/ }).click();
+      await page.getByTestId('menu-export-picture').click();
+      const warned = await page
+        .getByTestId('picture-warnings')
+        .textContent({ timeout: 10000 })
+        .catch(() => '');
+      await page.locator('dialog[open]').getByRole('button', { name: 'Cancel' }).click();
+      check(
+        'export (8.4): the dialog says how many symbols, lines and areas break a rule, and in which sketch, and how many are placeholders',
+        ruled > 0 &&
+          holders > 0 &&
+          warned.includes(`${ruled} symbols, lines or areas break a rule of the standard, in `) &&
+          warned.includes(`${holders} symbols, lines or areas have no drawing yet`),
+        `${ruled} ${holders} ${warned}`,
+      );
+    }
     await page.context().setOffline(false);
     // Put the sketch back, so the checks below find only the three drawings.
     await page.evaluate(async (sketchId) => {
@@ -3487,6 +3569,65 @@ async function suite(kind, port) {
           pdfFacts(projectPdf).onlyEmbedded,
         JSON.stringify({ sketchCount, projectBoxes, frameSize }),
       );
+
+      // ---- Stage 8.4: the classification marking, on screen and on every exported page. ----
+      const MARK = 'NATO RESTRICTED REL TO NLD';
+      await page.getByRole('button', { name: /^Project/ }).click();
+      await page.getByTestId('menu-classification').click();
+      await page.getByTestId('marking-level').selectOption('NATO RESTRICTED');
+      await page.getByTestId('marking-caveat').fill('rel to nld');
+      await page.getByTestId('marking-save').click();
+      const onSheet = await page.getByTestId('paper').evaluate((paper) => {
+        const svg = paper.querySelector('[data-testid="sheet-marking"]');
+        if (!svg) return null;
+        const p = paper.getBoundingClientRect();
+        const k = p.width / Number(paper.dataset.widthMm);
+        const texts = [...svg.querySelectorAll('text')].map((t) => {
+          const r = t.getBoundingClientRect();
+          return { text: t.textContent, top: (r.top - p.top) / k, bottom: (r.bottom - p.top) / k, mid: (r.left + r.width / 2 - p.left) / k, weight: t.getAttribute('font-weight') };
+        });
+        return { label: svg.getAttribute('aria-label'), texts, h: Number(paper.dataset.heightMm), w: Number(paper.dataset.widthMm) };
+      });
+      check(
+        'marking (8.4): set in the Project menu, it shows in bold top and bottom centre of the sheet, in the margins',
+        onSheet !== null &&
+          onSheet.texts.length === 2 &&
+          onSheet.texts.every((t) => t.text === MARK && t.weight === '700' && Math.abs(t.mid - onSheet.w / 2) < 1) &&
+          onSheet.texts[0].bottom < 8 &&
+          onSheet.texts[1].top > onSheet.h - 8,
+        JSON.stringify(onSheet),
+      );
+      await page.keyboard.press('Control+z');
+      const markUndone = (await page.getByTestId('sheet-marking').count()) === 0;
+      // Set again in the export dialog: saved with the project before the export, and in the SVG.
+      await page.getByRole('button', { name: /^Project/ }).click();
+      await page.getByTestId('menu-export-picture').click();
+      const emptyBefore = (await page.getByTestId('marking-level').inputValue()) === '';
+      await page.getByTestId('marking-level').selectOption('NATO RESTRICTED');
+      await page.getByTestId('marking-caveat').fill('REL TO NLD');
+      await page.getByTestId('picture-format').selectOption('svg');
+      await page.getByTestId('picture-sheet').check();
+      const [markedSvgFile] = await Promise.all([
+        page.waitForEvent('download', { timeout: 30000 }),
+        page.getByTestId('picture-submit').click(),
+      ]);
+      const markedSvg = fs.readFileSync(await markedSvgFile.path(), 'utf8');
+      check(
+        'marking (8.4): one undo takes it away; set in the export dialog it is saved and printed twice in the SVG',
+        undone &&
+          emptyBefore &&
+          (await page.getByTestId('sheet-marking').count()) === 1 &&
+          markedSvg.split(`>${MARK}</text>`).length - 1 === 2,
+        JSON.stringify({ markUndone, emptyBefore }),
+      );
+      const markedPdf = await pictureExport('pdf', 'project');
+      const pageTexts = pdfPageTexts(markedPdf.bytes);
+      check(
+        'marking (8.4): every page of the whole-project PDF has it twice, the sketch pages too',
+        pageTexts.length === 1 + sketchCount &&
+          pageTexts.every((texts) => texts.filter((t) => t === MARK).length === 2),
+        JSON.stringify(pageTexts.map((texts) => texts.filter((t) => t.startsWith('NATO')))),
+      );
       await page.context().setOffline(false);
     }
 
@@ -3622,6 +3763,12 @@ async function suite(kind, port) {
           big.dpi === 150,
         JSON.stringify({ dpiOptions, dpiPicked, limitShown, big }),
       );
+      // Stage 8.4: a marking on this project, which the project file check below exports and imports.
+      await page.getByRole('button', { name: /^Project/ }).click();
+      await page.getByTestId('menu-classification').click();
+      await page.getByTestId('marking-level').selectOption('NATO UNCLASSIFIED');
+      await page.getByTestId('marking-save').click();
+      await page.getByTestId('sheet-marking').waitFor({ timeout: 3000 });
       await page.context().setOffline(false);
     }
     await backToProjects(page);
@@ -3685,7 +3832,9 @@ async function suite(kind, port) {
         download.suggestedFilename().startsWith(exportedTitle) &&
         fileManifest.format === 'endstate' &&
         fileManifest.kind === 'project' &&
-        fileManifest.schemaVersion === 1 &&
+        fileManifest.schemaVersion === 2 &&
+        fileProject.schemaVersion === 2 &&
+        fileProject.classification?.level === 'NATO UNCLASSIFIED' &&
         fileManifest.appVersion === V1 &&
         fileProject.id === exportedId &&
         fileProject.sketches.length > 0 &&
@@ -3746,6 +3895,12 @@ async function suite(kind, port) {
       await other.getByTestId('import-file').setInputFiles(exportPath);
       await other.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
       const importedId = await other.getAttribute('.project-page', 'data-project-id');
+      const importedMarking = await other.getByTestId('sheet-marking').getAttribute('aria-label').catch(() => null);
+      check(
+        'marking (8.4): kept in the project file, and shown again after the import',
+        importedMarking === 'Classification marking: NATO UNCLASSIFIED',
+        String(importedMarking),
+      );
       const importedTitle = await other.locator('.title-field__input').inputValue().catch(() => '');
       const sketchIds = await other.evaluate(async () => {
         const db = await new Promise((ok, fail) => {

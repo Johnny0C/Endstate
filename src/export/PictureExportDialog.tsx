@@ -1,9 +1,11 @@
 // Export the sheet or one sketch as a picture or document (Phase 8): PDF (stage 8.2, the default, also
 // the whole project as several pages), SVG (8.1), PNG and JPG (8.3, at a dpi). The picture is made
-// from the project as it is in the store at that moment, so it holds what is on screen.
+// from the project as it is in the store at that moment, so it holds what is on screen. The dialog
+// shows the classification marking (changed here, it is saved with the project before the export)
+// and what the export will show differently from the screen (stage 8.4).
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { t } from '../i18n/t';
-import type { Project } from '../model/schema';
+import type { Classification, Project } from '../model/schema';
 import { downloadBytes } from '../storage/download';
 import {
   DEFAULT_DPI,
@@ -15,6 +17,10 @@ import {
   type DpiChoice,
 } from './raster';
 import { exportFileName, exportSvg, pageOf, type ExportTarget } from './svgExport';
+import { draftChanges, draftOf } from './ClassificationDialog';
+import { ClassificationFields } from './ClassificationFields';
+import { classificationOf } from './marking';
+import { exportWarnings, type ExportWarnings } from './warnings';
 
 export type PictureFormat = 'pdf' | 'svg' | 'png' | 'jpg';
 type What = 'sheet' | 'sketch' | 'project';
@@ -37,10 +43,12 @@ interface Props {
   project: () => Project;
   /** The sketch that is open, being edited or selected: offered as "this sketch". */
   sketch: { id: string; name: string } | undefined;
+  /** Stores a changed marking with the project (one undo step), before the export reads it. */
+  onClassify?: ((c: Classification | undefined) => void) | undefined;
   onClose: () => void;
 }
 
-export function PictureExportDialog({ open, project, sketch, onClose }: Props) {
+export function PictureExportDialog({ open, project, sketch, onClassify, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -55,7 +63,9 @@ export function PictureExportDialog({ open, project, sketch, onClose }: Props) {
       aria-labelledby="picture-export-title"
       onClose={onClose}
     >
-      {open && <PictureExportForm project={project} sketch={sketch} onClose={onClose} />}
+      {open && (
+        <PictureExportForm project={project} sketch={sketch} onClassify={onClassify} onClose={onClose} />
+      )}
     </dialog>
   );
 }
@@ -64,10 +74,13 @@ export function PictureExportDialog({ open, project, sketch, onClose }: Props) {
 export function PictureExportForm({
   project,
   sketch,
+  onClassify,
   onClose,
   download = downloadBytes,
+  warningsOf = exportWarnings,
 }: Omit<Props, 'open'> & {
   download?: (bytes: Uint8Array<ArrayBuffer>, fileName: string, type: string) => void;
+  warningsOf?: (project: Project, targets: readonly ExportTarget[]) => Promise<ExportWarnings>;
 }) {
   const id = useId();
   const blank = project().mode === 'blankCanvas';
@@ -76,6 +89,22 @@ export function PictureExportForm({
   const [dpi, setDpi] = useState<number>(DEFAULT_DPI);
   const [quality, setQuality] = useState<number>(DEFAULT_JPG_QUALITY);
   const [busy, setBusy] = useState(false);
+  const [marking, setMarking] = useState(() => draftOf(project().classification));
+  // Worked out for each choice of what to export; null while that is being done.
+  const [warnings, setWarnings] = useState<{ key: string; found: ExportWarnings } | null>(null);
+  const warningKey = `${what}|${format}`;
+  useEffect(() => {
+    let live = true;
+    const p = project();
+    warningsOf(p, targetsOf(p, what, sketch?.id)).then(
+      (found) => live && setWarnings({ key: warningKey, found }),
+      () => live && setWarnings(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [project, what, sketch?.id, warningKey, warningsOf]);
+  const found = warnings?.key === warningKey ? warnings.found : undefined;
   const raster = format === 'png' || format === 'jpg';
   // The page of a one-page picture (PNG and JPG hold one page): what the dpi choices are for.
   const [onePage = { kind: 'sheet' } as ExportTarget] = targetsOf(project(), what, sketch?.id);
@@ -90,6 +119,9 @@ export function PictureExportForm({
     setBusy(true);
     setFailure(null);
     try {
+      const before = project().classification;
+      if (onClassify && draftChanges(marking, before))
+        onClassify(classificationOf(marking.level, marking.caveat));
       const p = project();
       const targets = targetsOf(p, what, sketch?.id);
       const [first = { kind: 'sheet' }] = targets;
@@ -223,6 +255,11 @@ export function PictureExportForm({
           </label>
         )}
         {raster && <p className="note note--small">{t('picture.rasterNote')}</p>}
+        <fieldset className="field picture-marking">
+          <legend className="field__label">{t('marking.title')}</legend>
+          <ClassificationFields value={marking} onChange={setMarking} />
+        </fieldset>
+        <WarningList found={found} />
         {format === 'pdf' && <p className="note note--small">{t('picture.pdfNote')}</p>}
         <p className="note note--small">{t('picture.note')}</p>
         {failure && (
@@ -248,4 +285,39 @@ function dpiLabel(c: DpiChoice, page: { w: number; h: number }): string {
   const px = pixelSize(page, c.dpi);
   const key = c.largest ? 'picture.dpiLargest' : c.fits ? 'picture.dpiOption' : 'picture.dpiTooLarge';
   return t(key, { dpi: c.dpi, w: px.w, h: px.h });
+}
+
+/** What the export shows differently from the screen, or that it is still being worked out. */
+function WarningList({ found }: { found: ExportWarnings | undefined }) {
+  if (!found) {
+    return (
+      <p className="note note--small" data-testid="picture-checking">
+        {t('picture.checking')}
+      </p>
+    );
+  }
+  const lines: string[] = [];
+  const many = (n: number) => (n === 1 ? 'one' : 'many');
+  if (found.invalid > 0) {
+    lines.push(
+      t(`picture.warn.invalid.${many(found.invalid)}`, {
+        n: found.invalid,
+        sketches: found.invalidIn.join(', '),
+      }),
+    );
+  }
+  if (found.placeholders > 0) {
+    lines.push(t(`picture.warn.placeholders.${many(found.placeholders)}`, { n: found.placeholders }));
+  }
+  if (found.missingTasks > 0) {
+    lines.push(t(`picture.warn.tasks.${many(found.missingTasks)}`, { n: found.missingTasks }));
+  }
+  if (lines.length === 0) return null;
+  return (
+    <ul className="alert alert--warning picture-warnings" data-testid="picture-warnings">
+      {lines.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
+  );
 }

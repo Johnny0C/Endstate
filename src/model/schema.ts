@@ -9,8 +9,13 @@ import { CUSTOM_MAX_MM, CUSTOM_MIN_MM, ISO_SIZES, type Paper } from './paper';
 import { NodeId, SheetTemplateSchema } from './template';
 import { projectIntegrityIssues, projectTemplateIssues } from './integrity';
 
-/** The stored format version (data model §10.3). Stays 1 during development (Phases 2–6). */
-export const CURRENT_SCHEMA_VERSION = 1;
+/**
+ * The stored format version of projects (data model §10.3). 1 from stage 7.1; 2 from stage 8.4, which
+ * added the optional classification marking (decision 67).
+ */
+export const CURRENT_SCHEMA_VERSION = 2;
+/** The stored format version of project templates: they have no marking, so they stay at 1. */
+export const TEMPLATE_SCHEMA_VERSION = 1;
 
 // ---- Shared value types (data model §1) ----
 
@@ -341,6 +346,27 @@ export const TimelineSchema = z.strictObject({
 });
 export type Timeline = z.infer<typeof TimelineSchema>;
 
+// ---- Classification marking (§3, decision 67) ----
+
+export const CLASSIFICATION_LEVELS = [
+  'NATO UNCLASSIFIED',
+  'NATO RESTRICTED',
+  'NATO CONFIDENTIAL',
+  'NATO SECRET',
+  'COSMIC TOP SECRET',
+] as const;
+export type ClassificationLevel = (typeof CLASSIFICATION_LEVELS)[number];
+/** The longest free text after the level, e.g. "REL TO NLD". */
+export const CAVEAT_MAX = 60;
+
+/** Printed top and bottom centre of every exported page. No marking = the field is absent. */
+export const ClassificationSchema = z.strictObject({
+  level: z.enum(CLASSIFICATION_LEVELS),
+  /** Free text after the level; absent when empty. Stored as typed, printed in capitals. */
+  caveat: z.string().min(1).max(CAVEAT_MAX).optional(),
+});
+export type Classification = z.infer<typeof ClassificationSchema>;
+
 // ---- Project (§3) ----
 
 export const PROJECT_MODES = ['planningSheet', 'blankCanvas'] as const;
@@ -361,6 +387,7 @@ export const ProjectShapeSchema = z.strictObject({
   tasks: z.array(TaskSchema),
   timeline: TimelineSchema,
   templateId: z.string().optional(),
+  classification: ClassificationSchema.optional(),
 });
 export type Project = z.infer<typeof ProjectShapeSchema>;
 
@@ -375,7 +402,7 @@ export const ProjectTemplateShapeSchema = z.strictObject({
   id: EntityId,
   name: z.string(),
   createdAt: DateTime,
-  schemaVersion: z.literal(CURRENT_SCHEMA_VERSION),
+  schemaVersion: z.literal(TEMPLATE_SCHEMA_VERSION),
   mode: z.enum(PROJECT_MODES),
   paper: PaperSchema,
   sheet: z.strictObject({

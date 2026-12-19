@@ -6,6 +6,7 @@
 import { t } from '../i18n/t';
 import {
   CURRENT_SCHEMA_VERSION,
+  TEMPLATE_SCHEMA_VERSION,
   ProjectSchema,
   ProjectTemplateSchema,
   type LayerNode,
@@ -41,7 +42,7 @@ export function templateFromProject(
     id: newId(),
     name: name.trim(),
     createdAt: isoInAmsterdam(now),
-    schemaVersion: CURRENT_SCHEMA_VERSION,
+    schemaVersion: TEMPLATE_SCHEMA_VERSION,
     mode: project.mode,
     paper: structuredClone(project.paper),
     sheet: {

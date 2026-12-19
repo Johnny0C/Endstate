@@ -633,6 +633,8 @@ input[type='radio'] {
 }
 
 /* Export sheet or sketch (Phase 8): the choices of what to export, one below the other. */
+/* The marking's fields in the export dialog (stage 8.4), laid out as the "What" choices. */
+.picture-marking,
 .picture-what {
   display: flex;
   flex-direction: column;
@@ -640,4 +642,13 @@ input[type='radio'] {
   border: 0;
   margin: 0;
   padding: 0;
+}
+
+/* What the export shows differently from the screen (stage 8.4). */
+.picture-warnings {
+  margin: 0;
+  padding-left: calc(var(--space-3) + 1em);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
 }

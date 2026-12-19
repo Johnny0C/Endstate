@@ -25,6 +25,17 @@ Exports of the planning sheet (or a blank canvas page) and of single sketches (P
   dpi that still fits, and the dpi written into the file (PNG `pHYs`, JPEG JFIF density).
 - `rasterExport.ts`: the export SVG with its fonts, drawn at the pixel size as a `blob:` image onto
   a canvas on white, then PNG or JPG (quality 70 to 95 %). Loaded only when used.
+- `marking.ts` (stage 8.4, pure): the classification marking (decision 67) as items: its text (level,
+  then the free text in capitals), 9 pt bold times the text scale, centred in the sheet's top and
+  bottom margins (smaller when the margin is small, down to 7 pt), or on a white box on a blank canvas,
+  a sketch page, or over a whole-page sketch. The sheet on screen draws the same items
+  (`sheet/MarkingOverlay.tsx`).
+- `ClassificationFields.tsx`, `ClassificationDialog.tsx`: the level and free text; "Classification
+  marking…" in the Project menu. The export dialog has the same fields; a change there is saved with
+  the project (one undo step) before the export.
+- `warnings.ts`: what the export dialog says first: symbols, lines and areas that break a rule (their
+  mark is left out, decision 70) and in which sketches, placeholders, and tasks the table has no room
+  for. Counted over what the export shows (no hidden objects or layers).
 - `unusedPdfFeature.ts`: what jsPDF's optional parts (html2canvas, DOMPurify, canvg) resolve to
   (`vite.config.ts`); we never call them, so they are not bundled.
 - `PictureExportDialog.tsx`: "Export sheet or sketch…" in the Project menu: PDF, SVG, PNG or JPG;
@@ -41,7 +52,8 @@ paper, which covers the whole-page sketch as on screen.
 Tests: `pictureLayout.test.ts` (layout, wrapping, what is left out), `svgExport.test.tsx` (jsdom:
 the SVG document, hidden layers, rule marks, file names), `pdf.test.ts` (page sizes within 0.01 pt,
 font mapping, what a whole project holds), `raster.test.ts` (pixel sizes, the canvas limit, the dpi
-bytes in PNG and JPEG). The e2e suite exports offline, compares the SVG with a
+bytes in PNG and JPEG), `marking.test.ts` (text, places, sizes, the recipe, not in templates),
+`warnings.test.ts` (counts over what is shown). The e2e suite exports offline, compares the SVG with a
 screenshot of the sheet, and checks the PDFs' page sizes and that their text is set only in embedded
 fonts (a custom 1500 × 600 mm page with a symbol too); a PNG is compared with the screen too, and its
 and a JPG's pixel size and dpi are read from the files.

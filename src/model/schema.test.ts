@@ -5,7 +5,7 @@ import { NOW, idMaker, richProject } from '../test/fixtures';
 import { uuidv7, UUID_PATTERN } from './ids';
 import { MAX_LAYERS_PER_SKETCH, countLayers } from './integrity';
 import { parseProject } from './load';
-import { ProjectSchema, ProjectTemplateSchema, type Layer, type Project } from './schema';
+import { CURRENT_SCHEMA_VERSION, ProjectSchema, ProjectTemplateSchema, type Layer, type Project } from './schema';
 import { formatDateTime, formatDtg, formatSince, isoInAmsterdam } from './time';
 
 const refused = (p: unknown) => {
@@ -61,7 +61,7 @@ describe('project factory', () => {
       paper: { kind: 'iso', size: 'A4', orientation: 'portrait' },
       now: NOW,
     });
-    expect(p.schemaVersion).toBe(1);
+    expect(p.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
     expect(p.zone).toBe('Europe/Amsterdam');
     expect(p.createdAt).toBe('2026-12-14T17:00:00+01:00');
     expect(p.title).toBe('Untitled project');
@@ -342,7 +342,7 @@ describe('invalid data is refused and reported, never repaired', () => {
 
 describe('versions and migrations (data model §10.3)', () => {
   it('refuses a newer version with the agreed message, without reading further', () => {
-    const r = refused({ ...richProject(), schemaVersion: 2, title: 5 });
+    const r = refused({ ...richProject(), schemaVersion: CURRENT_SCHEMA_VERSION + 1, title: 5 });
     expect(r).toEqual({
       ok: false,
       reason: 'newerVersion',
@@ -363,12 +363,12 @@ describe('versions and migrations (data model §10.3)', () => {
     });
     // A pretend future: current version 3, data at 1. The result is checked against the v1 schema
     // here, so only the calls are asserted.
-    parseProject({ ...richProject() }, { 1: m1, 2: m2 }, 3);
+    parseProject({ ...richProject(), schemaVersion: 1 }, { 1: m1, 2: m2 }, 3);
     expect(m1).toHaveBeenCalledOnce();
     expect(m2).toHaveBeenCalledWith(expect.objectContaining({ step1: true, schemaVersion: 2 }));
   });
   it('refuses when a migration is missing', () => {
-    expect(parseProject(richProject(), {}, 2)).toEqual({
+    expect(parseProject({ ...richProject(), schemaVersion: 1 }, {}, 2)).toEqual({
       ok: false,
       reason: 'invalid',
       issues: [expect.stringContaining('no conversion from format version 1')],

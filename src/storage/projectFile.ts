@@ -6,7 +6,12 @@
 import { deflateSync, inflateSync, strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { t } from '../i18n/t';
 import { parseProject, parseTemplate } from '../model/load';
-import { CURRENT_SCHEMA_VERSION, type Project, type ProjectTemplate } from '../model/schema';
+import {
+  CURRENT_SCHEMA_VERSION,
+  TEMPLATE_SCHEMA_VERSION,
+  type Project,
+  type ProjectTemplate,
+} from '../model/schema';
 import { formatDateTime, isoInAmsterdam } from '../model/time';
 import { decrypt, encrypt, isKnownEncryption, newEncryption, type Encryption } from './crypto';
 
@@ -134,7 +139,9 @@ function openFile(bytes: Uint8Array, kind: Manifest['kind'] = 'project'): Opened
     return fail('notEndstate');
   }
   if (!isManifest(manifest)) return fail('notEndstate');
-  if (manifest.schemaVersion > CURRENT_SCHEMA_VERSION) return fail('newerVersion', [t('load.newerVersion')]);
+  // Projects and templates have their own format versions (templates carry no marking, stage 8.4).
+  const current = manifest.kind === 'template' ? TEMPLATE_SCHEMA_VERSION : CURRENT_SCHEMA_VERSION;
+  if (manifest.schemaVersion > current) return fail('newerVersion', [t('load.newerVersion')]);
   if (manifest.encryption !== undefined && !isKnownEncryption(manifest.encryption)) return fail('unknownMethod');
   if (manifest.kind !== kind) return fail(kind === 'project' ? 'notProject' : 'notTemplate');
   return { manifest, manifestBytes: mBytes as Uint8Array<ArrayBuffer>, files };
