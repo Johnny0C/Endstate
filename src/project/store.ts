@@ -11,7 +11,12 @@ enablePatches();
 export type Recipe = (draft: Draft<Project>) => void;
 /** "change" = a committed, undo or redo change, which should be saved. "preview" = during a gesture. */
 export type ChangeKind = 'change' | 'preview';
-export type Listener = (kind: ChangeKind) => void;
+/**
+ * `patches` (with "change" only): what the change did, from the state before it. Applied in order
+ * to the project as it was, they give the project as it is, apart from modifiedAt (the recovery
+ * journal, stage 7.4).
+ */
+export type Listener = (kind: ChangeKind, patches?: readonly Patch[]) => void;
 
 interface Step {
   patches: Patch[];
@@ -52,7 +57,7 @@ export function createProjectStore(initial: Project, options: StoreOptions = {})
   let lastPreview = 0;
   const listeners = new Set<Listener>();
 
-  const emit = (kind: ChangeKind) => listeners.forEach((l) => l(kind));
+  const emit = (kind: ChangeKind, patches?: readonly Patch[]) => listeners.forEach((l) => l(kind, patches));
 
   // modifiedAt is bookkeeping, not user content: it is set outside the history, so undo never
   // moves it back in time.
@@ -81,7 +86,7 @@ export function createProjectStore(initial: Project, options: StoreOptions = {})
     if (!g || g.patches.length === 0) return false;
     push(g);
     touch();
-    emit('change');
+    emit('change', g.patches);
     return true;
   };
 
@@ -97,7 +102,7 @@ export function createProjectStore(initial: Project, options: StoreOptions = {})
       if (!step) return false;
       push(step);
       touch();
-      emit('change');
+      emit('change', step.patches);
       return true;
     },
     preview(recipe) {
@@ -133,7 +138,7 @@ export function createProjectStore(initial: Project, options: StoreOptions = {})
       state = applyPatches(state, step.inverse);
       redoStack.push(step);
       touch();
-      emit('change');
+      emit('change', step.inverse);
       return true;
     },
     redo() {
@@ -143,7 +148,7 @@ export function createProjectStore(initial: Project, options: StoreOptions = {})
       state = applyPatches(state, step.patches);
       undoStack.push(step);
       touch();
-      emit('change');
+      emit('change', step.patches);
       return true;
     },
     canUndo: () => undoStack.length > 0 || (gesture?.patches.length ?? 0) > 0,

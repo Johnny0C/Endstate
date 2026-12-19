@@ -1,7 +1,7 @@
 // Browser storage (data model §10.1): IndexedDB through Dexie. Phase 2 has the projects and
 // sketches tables; meta came with the new database name (decision 39), and favorites with Dexie
-// version 2 (decision 30), and graphicFavorites with version 3 (stage 5.4b). The templates and journal tables come with autosave and recovery in
-// Phase 7, as another Dexie version. This Dexie version
+// version 2 (decision 30), and graphicFavorites with version 3 (stage 5.4b). Version 4 (stage 7.4)
+// adds the recovery journal and the templates table (filled in stage 7.5). This Dexie version
 // number is not the project schemaVersion.
 import Dexie, { type Table } from 'dexie';
 
@@ -12,6 +12,20 @@ export interface StoredSketch {
   id: string;
   projectId: string;
   objects: unknown;
+}
+
+/**
+ * One committed change of an open project (journal.ts, stage 7.4): the Immer patches from the state
+ * before it, in the order they were made. `session` and `seq` say which save covers it.
+ */
+export interface StoredJournalEntry {
+  n?: number;
+  projectId: string;
+  session: string;
+  seq: number;
+  /** The project's modifiedAt after this change. */
+  at: string;
+  patches: unknown[];
 }
 
 /** A saved symbol, line or area (favorites.ts). Stored as written; validated only when read back. */
@@ -29,6 +43,8 @@ export class SketchDb extends Dexie {
   meta!: Table<{ key: string; value: unknown }, string>;
   favorites!: Table<StoredFavorite, string>;
   graphicFavorites!: Table<StoredFavorite, string>;
+  journal!: Table<StoredJournalEntry, number>;
+  templates!: Table<Record<string, unknown> & { id: string }, string>;
 
   /** `oldName`: a database whose projects are copied in before this one is first used. */
   constructor(name: string = DB_NAME, oldName?: string) {
@@ -40,6 +56,7 @@ export class SketchDb extends Dexie {
     });
     this.version(2).stores({ favorites: 'id' }); // The other tables stay as they are.
     this.version(3).stores({ graphicFavorites: 'id' });
+    this.version(4).stores({ journal: '++n, projectId', templates: 'id' });
     // Dexie holds every query back until this has finished. If it fails, opening fails and the
     // start screen says so: an empty list would look as if the projects were gone.
     if (oldName !== undefined) this.on('ready', (db) => copyOldDatabase(db as SketchDb, oldName));

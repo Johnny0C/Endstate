@@ -343,14 +343,14 @@ The database is `endstate-db`. Until 2026-12-16 it was `nato-sketch-tool`; the a
 |---|---|---|---|
 | `projects` | id | Project without `sketches[].objects` | small, rewritten often |
 | `sketches` | id | one sketch's objects, plus `projectId` | autosave writes only the sketch that changed |
-| `templates` | id | ProjectTemplate | |
-| `journal` | auto | recent Immer patches since the last full save, with `projectId` and time | crash recovery (master prompt §11.3) |
+| `templates` | id | ProjectTemplate; table made in Dexie version 4 (stage 7.4), filled in stage 7.5 | |
+| `journal` | auto (`n`) | one entry per committed change since the last save: `projectId`, `session`, `seq`, `at` (modifiedAt after it) and its Immer patches; Dexie version 4 (stage 7.4) | crash recovery (master prompt §11.3) |
 | `favorites` | id | saved symbols (name, order, SIDC fields, texts, rotation, size); Dexie version 2 | they are for all projects (decision 30) |
 | `meta` | key | app settings: `copiedFromOldDatabase` (decision 39), and `lastExport:<projectId>` with the ISO time of that project's last export (stage 7.3; deleted with the project, never in a project file). Persistent storage is asked of the browser each time, not stored. | |
 
-- Autosave writes the changed records after a short quiet period and on page hide. After a successful save the journal for that project is cleared.
-- On start, a non-empty journal means the last session ended unexpectedly; the app offers to restore.
-- Everything is validated with Zod when loaded. Invalid data is never silently fixed: the project opens read-only with a report, and the user can export it.
+- Autosave writes the changed records after a short quiet period and on page hide. Each change is written to the journal at once; a save removes the entries it covers (this session, up to its `seq`) in the same transaction, so a change is always in one of the two.
+- Opening a project with journal entries means the last session ended before a save; the app offers to restore them (replayed onto the saved project, then checked as on load) or to open it as last saved (the entries are deleted).
+- Everything is validated with Zod when loaded. Invalid data is never silently fixed: the project is not opened; a report lists the problems, and the stored data can be exported unchanged as an `.endstate` file (stage 7.4). Importing that file is refused with the same problems.
 - Browser storage is unencrypted (decision 15), and may be cleared by the browser unless persistent storage is granted. The app asks for it and reminds users to export backups.
 
 ### 10.2 Project file `.endstate`

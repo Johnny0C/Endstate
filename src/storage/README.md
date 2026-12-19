@@ -15,6 +15,9 @@ IndexedDB through Dexie (`docs/phase1/data-model.md` §10.1).
   `fixtures/project-v1.endstate` is the stored version-1 file that later migrations must keep reading.
 - `crypto.ts` (stage 7.2): password protection of project files with Web Crypto (decision 62); the
   format is in §10.2. `readEncryptedProjectFile` and `writeEncryptedProjectFile` in `projectFile.ts` use it.
+- `journal.ts` (stage 7.4): the recovery journal: append, read, clear (`clearCovered` runs inside the save's
+  transaction in `projects.ts`), and `replayJournal`, which puts the entries on the saved project and checks it.
+  `rawProject` in `projects.ts` reads a stored project without checks, for exporting a damaged one.
 - `exportDates.ts` (stage 7.3): when each project was last exported, in `meta`
   (`lastExport:<id>`), and `needsBackup`, the rule for the start screen's backup note.
 - `persist.ts` (stage 7.3): asks the browser for persistent storage and reads whether it was granted.

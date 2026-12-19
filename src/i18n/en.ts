@@ -128,6 +128,18 @@ export const en = {
   'project.loading': 'Opening project…',
   'project.notFound': 'This project does not exist in this browser. It may have been deleted.',
   'project.invalid.title': 'This project cannot be opened',
+  'project.invalid.export':
+    'Its data stays in this browser as it is. You can save it unchanged as a project file, for a later version of the app or for someone to repair. Importing that file is refused with the same problems.',
+  'project.invalid.exportButton': 'Export stored data',
+  'restore.title': 'Unsaved changes found',
+  'restore.body':
+    'The last time "{title}" was open, {n} changes were not stored, because the browser or the computer stopped first. The last one was at {time}.',
+  'restore.bodyOne':
+    'The last time "{title}" was open, 1 change was not stored, because the browser or the computer stopped first. It was made at {time}.',
+  'restore.yes': 'Restore the changes',
+  'restore.no': 'Open as last saved',
+  'restore.failed': 'The changes cannot be put back on the saved project:',
+  'restore.note': '"Open as last saved" throws these changes away; that cannot be undone.',
   'project.invalid.body':
     'The stored data does not pass validation. Nothing was changed or repaired. The problems found:',
   'project.newer.title': 'This project needs a newer version of the app',
@@ -812,6 +824,8 @@ export const en = {
   'update.available': 'A new version is available.',
   'update.reload': 'Reload',
   'update.later': 'Later',
+  'update.saving': 'Saving…',
+  'update.notSaved': 'Not reloaded: your last change could not be stored. Try again, or export the project first.',
 } as const;
 
 export type StringKey = keyof typeof en;

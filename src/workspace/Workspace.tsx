@@ -21,6 +21,7 @@ import { uuidv7 } from '../model/ids';
 import { describePaper, pageSizeMm } from '../model/paper';
 import { formatSince, isoInAmsterdam } from '../model/time';
 import type { Project, Sketch } from '../model/schema';
+import { journalOnChange } from '../project/journalOnChange';
 import { saveOnChange, type SaveOnChange, type SaveStatus } from '../project/saveOnChange';
 import { createProjectStore, useProject, type ProjectStore } from '../project/store';
 import { pointCountFits, pointRole, pointRule } from '../symbols/graphics';
@@ -35,6 +36,7 @@ import { SheetView, type Selection } from '../sheet/SheetView';
 import { getDb } from '../storage/db';
 import { downloadBytes } from '../storage/download';
 import { recordExport } from '../storage/exportDates';
+import { appendJournal } from '../storage/journal';
 import { fileNameFor, writeEncryptedProjectFile, writeProjectFile } from '../storage/projectFile';
 import { saveProject } from '../storage/projects';
 import {
@@ -153,7 +155,9 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
   const { ref: viewRef, el: viewEl, size: viewSize } = useViewSize();
 
   useEffect(() => {
-    const s = saveOnChange(store, (p) => saveProject(getDb(), p), setStatus);
+    // Every change goes to the recovery journal at once; the save a moment later removes it there.
+    const journal = journalOnChange(store, (e) => appendJournal(getDb(), e), uuidv7());
+    const s = saveOnChange(store, (p) => saveProject(getDb(), p, journal.covered()), setStatus);
     saver.current = s;
     const onHide = () => void s.flush();
     window.addEventListener('pagehide', onHide);
@@ -161,6 +165,7 @@ export function Workspace({ initial, sketchId }: { initial: Project; sketchId?: 
       window.removeEventListener('pagehide', onHide);
       saver.current = null;
       s.dispose();
+      journal.dispose();
     };
   }, [store]);
   useUndoShortcuts(store);

@@ -3541,6 +3541,112 @@ async function suite(kind, port) {
     }
     carried = { kind, path: exportPath, title: exportedTitle };
 
+    // Recovery (stage 7.4): a change that only reached the journal comes back after a crash.
+    const projectHref = `${base}#/project/${exportedId}`;
+    /** Opens the project in a new tab, retitles it, and crashes that tab before the save runs. */
+    const crashAfterChange = async (title) => {
+      const tab = await ctx.newPage();
+      await tab.goto(projectHref);
+      await tab.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
+      await tab.locator('.title-field__input').fill(title);
+      await tab.locator('.title-field__input').press('Enter');
+      // Wait for the journal entry (written at once), then crash before the save (300 ms later).
+      const journaled = await tab
+        .waitForFunction(
+          async (id) => {
+            const db = await new Promise((ok, fail) => {
+              const r = indexedDB.open('endstate-db');
+              r.onsuccess = () => ok(r.result);
+              r.onerror = () => fail(r.error);
+            });
+            const count = await new Promise((ok) => {
+              const r = db.transaction('journal').objectStore('journal').index('projectId').count(id);
+              r.onsuccess = () => ok(r.result);
+            });
+            db.close();
+            return count > 0;
+          },
+          exportedId,
+          { timeout: 2000, polling: 10 },
+        )
+        .then(() => true, () => false);
+      const tabCdp = await ctx.newCDPSession(tab);
+      // The renderer dies before it can answer, so neither call may be waited for without a limit.
+      await Promise.race([tabCdp.send('Page.crash').catch(() => {}), wait(1500)]);
+      await Promise.race([tab.close().catch(() => {}), wait(1500)]);
+      return journaled;
+    };
+    const journaled = await crashAfterChange('Na de crash');
+    const reopened = await ctx.newPage();
+    await reopened.goto(projectHref);
+    const offeredBack = await reopened.getByTestId('restore-prompt').waitFor({ timeout: 8000 }).then(() => true, () => false);
+    const promptText = offeredBack ? await reopened.getByTestId('restore-prompt').textContent() : '';
+    if (offeredBack) await reopened.getByTestId('restore-yes').click();
+    await reopened.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
+    const restoredTitle = await reopened.locator('.title-field__input').inputValue();
+    await reopened.reload();
+    await reopened.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
+    const restoredStays = (await reopened.locator('.title-field__input').inputValue()) === 'Na de crash';
+    check(
+      'recovery: after a crash before the save, the change is offered back, restored and stored',
+      journaled && offeredBack && /1 change was not stored/.test(promptText) && restoredTitle === 'Na de crash' && restoredStays,
+      `${journaled} / ${promptText.slice(0, 80)} / ${restoredTitle}`,
+    );
+    await reopened.close();
+    // "Open as last saved" throws the unsaved change away.
+    const journaled2 = await crashAfterChange('Weggegooid');
+    const reopened2 = await ctx.newPage();
+    await reopened2.goto(projectHref);
+    const offered2 = await reopened2.getByTestId('restore-prompt').waitFor({ timeout: 8000 }).then(() => true, () => false);
+    if (offered2) await reopened2.getByTestId('restore-no').click();
+    await reopened2.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
+    const keptTitle = await reopened2.locator('.title-field__input').inputValue();
+    await reopened2.reload();
+    const noPromptAgain = await reopened2
+      .waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 })
+      .then(async () => !(await reopened2.getByTestId('restore-prompt').count()), () => false);
+    check(
+      'recovery: "Open as last saved" discards the change and does not ask again',
+      journaled2 && offered2 && keptTitle === 'Na de crash' && noPromptAgain,
+      keptTitle,
+    );
+    // A stored project that fails the checks is reported and can be exported as it is stored.
+    await reopened2.evaluate(async (id) => {
+      const db = await new Promise((ok, fail) => {
+        const r = indexedDB.open('endstate-db');
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => fail(r.error);
+      });
+      await new Promise((ok, fail) => {
+        const tx = db.transaction('projects', 'readwrite');
+        const store = tx.objectStore('projects');
+        const get = store.get(id);
+        get.onsuccess = () => store.put({ ...get.result, id: `${id}-damaged`, title: 'Beschadigd', paper: 'A4' });
+        tx.oncomplete = ok;
+        tx.onerror = () => fail(tx.error);
+      });
+      db.close();
+    }, exportedId);
+    await reopened2.goto(`${base}#/project/${exportedId}-damaged`);
+    const reported = await reopened2.getByTestId('load-report').waitFor({ timeout: 8000 }).then(() => true, () => false);
+    const [rescue] = await Promise.all([
+      reopened2.waitForEvent('download', { timeout: 8000 }).catch(() => null),
+      reopened2.getByTestId('export-stored').click(),
+    ]);
+    let rescueOk = false;
+    if (rescue) {
+      const rescuePath = path.join(repo, `out/e2e-${kind}-damaged.endstate`);
+      await rescue.saveAs(rescuePath);
+      const files = unzipSync(new Uint8Array(fs.readFileSync(rescuePath)));
+      rescueOk = JSON.parse(strFromU8(files['project.json'])).paper === 'A4' && rescue.suggestedFilename().startsWith('Beschadigd');
+    }
+    check('a damaged stored project is reported, and its data can be exported unchanged', reported && rescueOk);
+    await reopened2.goto(base);
+    await reopened2.waitForSelector('[data-testid="project-list"]', { timeout: 8000 });
+    await reopened2.locator('tr', { hasText: 'Beschadigd' }).getByRole('button', { name: 'Delete' }).click();
+    await reopened2.locator('dialog[open]').getByRole('button', { name: 'Delete' }).click();
+    await reopened2.close();
+
     // Offline hash-route deep link (an app route that is not a file).
     const deep = await ctx.newPage();
     await deep.goto(base + '#/project/abc/sketch/def');
@@ -3621,11 +3727,18 @@ async function suite(kind, port) {
     const stillV1 = (await appVersion(page)) === V1;
     check('update: a new version is offered while the old one keeps running', offered && stillV1);
     if (offered) {
+      // A title still being typed when "Reload" is pressed: it is stored before the reload (7.4).
+      await page.evaluate((id) => (location.hash = `#/project/${id}`), exportedId);
+      await page.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
+      await page.locator('.title-field__input').fill('Voor de update');
       await Promise.all([
         page.waitForEvent('load', { timeout: 15000 }),
         page.getByRole('button', { name: 'Reload' }).click(),
       ]);
       check('update: after "Reload" the new version runs', (await appVersion(page)) === V2);
+      await page.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
+      const afterUpdate = await page.locator('.title-field__input').inputValue();
+      check('update: "Reload" first stores the change being typed', afterUpdate === 'Voor de update', afterUpdate);
     }
 
     // Server gone (launcher window closed, or the host is down): the app still opens.

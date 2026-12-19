@@ -1,6 +1,6 @@
 // Phase 2 saving (plan choice 5): after each committed change, with a short debounce, the whole
 // project is written to IndexedDB. Previews during a gesture are not saved. Saves never overlap.
-// Autosave with a recovery journal replaces this in Phase 7.
+// The recovery journal (journalOnChange.ts, stage 7.4) covers the moment before a save.
 import type { Project } from '../model/schema';
 import type { ProjectStore } from './store';
 
@@ -13,10 +13,24 @@ export type SaveStatus =
 export interface SaveOnChange {
   /** Saves now if a change is waiting (Save now, Ctrl+S, leaving), and resolves when everything is written. */
   flush(): Promise<void>;
+  /** A change is waiting, or the last save failed. */
+  pending(): boolean;
   dispose(): void;
 }
 
 const running = new Set<Promise<void>>();
+/** The savers of the projects open now (one, in practice). */
+const live = new Set<SaveOnChange>();
+
+/**
+ * Saves every open project now and resolves to true when everything is stored. The update banner
+ * reloads only then (stage 7.4): a reload must never lose a change.
+ */
+export async function flushAllSaves(): Promise<boolean> {
+  await Promise.all([...live].map((s) => s.flush()));
+  await savesSettled();
+  return [...live].every((s) => !s.pending());
+}
 
 /**
  * Resolves when all saves that have started are written. Leaving a project saves its last change; the
@@ -65,11 +79,15 @@ export function saveOnChange(
     timer = setTimeout(() => void run(), delayMs);
   });
 
-  return {
+  const saver: SaveOnChange = {
     flush: run,
+    pending: () => dirty,
     dispose() {
+      live.delete(saver);
       unsubscribe();
       void run();
     },
   };
+  live.add(saver);
+  return saver;
 }

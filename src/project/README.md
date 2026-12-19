@@ -10,6 +10,9 @@ Creating, holding and showing a project.
 - `saveOnChange.ts`: Phase 2 saving: the whole project after each committed change, debounced,
   never overlapping, retried after a failure. `flush()` is Save now and Ctrl+S (stage 7.3); the
   status carries the time of the last save. A recovery journal joins it in stage 7.4.
+- `journalOnChange.ts` (stage 7.4): writes each committed change's patches to the journal at once;
+  `covered()` tells the save which entries it includes. `flushAllSaves` in `saveOnChange.ts` is used by
+  the update banner's Reload.
 - `StartScreen.tsx`: `#/`: the project list, New project (opens the dialog), Import, and per
   project Open, Rename (`RenameDialog.tsx`), Duplicate, Export and Delete with confirmation; the last
   export and the backup note (stage 7.3).

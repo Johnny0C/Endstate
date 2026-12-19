@@ -57,7 +57,7 @@ Already there: autosave to the browser 300 ms after each change and on page hide
 - Start screen: Duplicate, Rename, Export per row; "last exported" and the backup note. Save now and Ctrl+S; the status with the time of the last save. Persistent storage request and its state in About.
 - **Tests:** unit (duplicate gives new ids and a valid project); e2e (duplicate, rename, Ctrl+S, the note after 7 days with a set clock).
 
-### 7.4 Recovery and safe updates
+### 7.4 Recovery and safe updates (DONE 2026-12-19)
 - Dexie version 4 with `journal` (and `templates` for 7.5). Restore offer; read-only open with a report for a damaged project; "Reload" waits for saves.
 - **Tests:** unit (journal replays onto the saved project; cleared after save); e2e (close the tab during the save delay, reopen, restore; the update banner with a pending change; a damaged stored project opens read-only); a test that a database from version 1 to 3 still opens.
 

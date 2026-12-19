@@ -8,6 +8,7 @@ import type { Paper } from '../model/paper';
 import { isoInAmsterdam } from '../model/time';
 import type { SketchDb, StoredProject, StoredSketch } from './db';
 import { forgetExport } from './exportDates';
+import { clearCovered, type Covered } from './journal';
 import { copyOfProject } from './projectFile';
 
 /** Splits a project into its records: the project without objects, and one record per sketch. */
@@ -20,10 +21,14 @@ export function toRecords(project: Project): { record: StoredProject; sketches: 
   return { record, sketches };
 }
 
-/** Writes the whole project in one transaction, and removes records of sketches it no longer has. */
-export async function saveProject(db: SketchDb, project: Project): Promise<void> {
+/**
+ * Writes the whole project in one transaction, and removes records of sketches it no longer has.
+ * `covered`: the recovery journal entries this state includes (stage 7.4), removed in the same
+ * transaction, so the journal never holds a change that is also saved, nor loses one that is not.
+ */
+export async function saveProject(db: SketchDb, project: Project, covered?: Covered | 'all'): Promise<void> {
   const { record, sketches } = toRecords(project);
-  await db.transaction('rw', db.projects, db.sketches, async () => {
+  await db.transaction('rw', db.projects, db.sketches, db.journal, async () => {
     await db.projects.put(record);
     await db.sketches.bulkPut(sketches);
     const keep = new Set(sketches.map((s) => s.id));
@@ -31,6 +36,7 @@ export async function saveProject(db: SketchDb, project: Project): Promise<void>
       (k) => !keep.has(k),
     );
     if (stale.length) await db.sketches.bulkDelete(stale);
+    if (covered) await clearCovered(db, project.id, covered);
   });
 }
 
@@ -60,13 +66,33 @@ export async function loadProject(db: SketchDb, id: string): Promise<StoredLoadR
   return parseProject({ ...record, sketches });
 }
 
-/** Deletes the project, its sketches and its export date (stage 7.3), in one transaction. */
+/** Deletes the project, its sketches, its export date (7.3) and its journal (7.4), in one transaction. */
 export async function deleteProject(db: SketchDb, id: string): Promise<void> {
-  await db.transaction('rw', db.projects, db.sketches, db.meta, async () => {
+  await db.transaction('rw', [db.projects, db.sketches, db.meta, db.journal], async () => {
     await db.projects.delete(id);
     await db.sketches.where('projectId').equals(id).delete();
     await forgetExport(db, id);
+    await clearCovered(db, id, 'all');
   });
+}
+
+/**
+ * The stored project as it is, objects included, without any check: for exporting a project that
+ * does not pass the checks, so its data is not lost (data model §10.1). Undefined when not stored.
+ */
+export async function rawProject(db: SketchDb, id: string): Promise<StoredProject | undefined> {
+  const [record, sketchRecords] = await db.transaction('r', db.projects, db.sketches, () =>
+    Promise.all([db.projects.get(id), db.sketches.where('projectId').equals(id).toArray()]),
+  );
+  if (!record) return undefined;
+  const objects = new Map(sketchRecords.map((s) => [s.id, s.objects]));
+  const sketches = Array.isArray(record.sketches)
+    ? record.sketches.map((s: unknown) => {
+        const sketchId = s && typeof s === 'object' ? (s as { id?: unknown }).id : undefined;
+        return typeof sketchId === 'string' && objects.has(sketchId) ? { ...(s as object), objects: objects.get(sketchId) } : s;
+      })
+    : record.sketches;
+  return { ...record, sketches };
 }
 
 export type ChangeResult = { ok: true; project: Project } | { ok: false; issues: string[] };
