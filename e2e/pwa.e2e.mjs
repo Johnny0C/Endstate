@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { unzipSync, strFromU8 } from 'fflate';
+import { inflateSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -129,6 +130,35 @@ const frameMm = (page) =>
     };
   });
 const near = (a, b, tol = 0.6) => Math.abs(a - b) < tol;
+
+/**
+ * The fonts a PDF's text is set in (stage 8.2): the font each Tf operator in the page content selects,
+ * by its BaseFont. jsPDF also lists the 14 standard fonts, unused; only what the text uses counts.
+ */
+function pdfTextFonts(pdf) {
+  const s = pdf.toString('latin1');
+  const baseOf = new Map();
+  for (const obj of s.split('endobj')) {
+    const n = /(\d+) 0 obj/.exec(obj)?.[1];
+    const base = /\/BaseFont \/([\w+-]+)/.exec(obj)?.[1];
+    if (n && base && /\/Type \/Font/.test(obj)) baseOf.set(n, base);
+  }
+  const nameToObj = new Map();
+  for (const dict of s.matchAll(/\/Font\s*<<([^>]*)>>/g)) {
+    for (const m of dict[1].matchAll(/\/(F\d+) (\d+) 0 R/g)) nameToObj.set(m[1], m[2]);
+  }
+  const used = new Set();
+  for (const m of s.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) {
+    let content;
+    try {
+      content = inflateSync(Buffer.from(m[1], 'latin1')).toString('latin1');
+    } catch {
+      continue;
+    }
+    for (const tf of content.matchAll(/\/(F\d+) [\d.]+ Tf/g)) used.add(baseOf.get(nameToObj.get(tf[1])) ?? tf[1]);
+  }
+  return [...used];
+}
 
 /** The project file exported by the first server's run, imported by the second (decision 11). */
 let carried;
@@ -277,7 +307,7 @@ async function suite(kind, port) {
         }),
       ),
     );
-    check('offline: all 14 licence texts open', licences.length === 14 && licences.every(Boolean));
+    check('offline: all 27 licence texts open', licences.length === 27 && licences.every(Boolean));
     await page.keyboard.press('Escape');
     check('About closes with Esc', !(await page.locator('dialog[open]').count()));
 
@@ -3202,18 +3232,22 @@ async function suite(kind, port) {
       const paperBox = await page.getByTestId('paper').boundingBox();
       // Nothing selected and no hover: a press on the paper's margin clears the selection.
       await page.mouse.click(paperBox.x + 3, paperBox.y + 3);
-      const svgExport = async (what) => {
+      /** Exports through "Export sheet or sketch…": what (or the dialog's own choice) in a format. */
+      const pictureExport = async (format, what) => {
         await page.getByRole('button', { name: /^Project/ }).click();
         await page.getByTestId('menu-export-picture').click();
+        await page.getByTestId('picture-format').selectOption(format);
         if (what) await page.getByTestId(`picture-${what}`).check();
         const [file] = await Promise.all([
-          page.waitForEvent('download', { timeout: 15000 }),
+          page.waitForEvent('download', { timeout: 30000 }),
           page.getByTestId('picture-submit').click(),
         ]);
-        const target = path.join(repo, `out/e2e-${kind}-${what ?? 'default'}.svg`);
+        const target = path.join(repo, `out/e2e-${kind}-${what ?? 'default'}.${format}`);
         await file.saveAs(target);
-        return { name: file.suggestedFilename(), text: fs.readFileSync(target, 'utf8') };
+        const bytes = fs.readFileSync(target);
+        return { name: file.suggestedFilename(), text: bytes.toString('latin1'), bytes };
       };
+      const svgExport = (what) => pictureExport('svg', what);
       const sheetSvg = await svgExport('sheet');
       const paperMm = await page
         .getByTestId('paper')
@@ -3246,6 +3280,8 @@ async function suite(kind, port) {
         for (const el of document.querySelectorAll('[data-overflow], .sheet-frame, .sheet-table')) {
           el.style.outline = 'none';
         }
+        // Exports leave out the frames' outlines (owner, 2026-12-19).
+        for (const el of document.querySelectorAll('.sheet-frame')) el.style.borderColor = 'transparent';
       });
       const screen = await page.getByTestId('paper').screenshot();
       const blank = await page.context().newPage();
@@ -3329,6 +3365,52 @@ async function suite(kind, port) {
           / - .+ \d{2}-\d{2}-\d{4}\.svg$/.test(sketchSvg.name),
         `${sketchSvg.name} ${sketchHead.slice(0, 160)}`,
       );
+
+      // ---- Stage 8.2: PDF, offline. Page sizes from the MediaBox, in pt (72 per inch). ----
+      const PT = 72 / 25.4;
+      const boxes = (pdf) =>
+        [...pdf.matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)].map((m) => [Number(m[1]), Number(m[2])]);
+      const exact = (box, w, h) => box && Math.abs(box[0] - w * PT) < 0.01 && Math.abs(box[1] - h * PT) < 0.01;
+      /** Fonts embedded (TrueType, with a map back to text), the text set only in those, no pictures. */
+      const pdfFacts = (file) => {
+        const textFonts = pdfTextFonts(file.bytes);
+        return {
+          embedded: (file.text.match(/\/FontFile2/g) ?? []).length,
+          toUnicode: (file.text.match(/\/ToUnicode/g) ?? []).length,
+          textFonts,
+          onlyEmbedded: textFonts.length > 0 && textFonts.every((f) => /^(Roboto|Arimo|OpenSans|Open)/.test(f)),
+          images: /\/Subtype \/Image/.test(file.text),
+        };
+      };
+      const sheetPdf = await pictureExport('pdf', 'sheet');
+      const sheetFacts = pdfFacts(sheetPdf);
+      const sheetBoxes = boxes(sheetPdf.text);
+      check(
+        'export PDF (8.2): the sheet offline as one vector page of the exact paper size and orientation, its text only in embedded fonts',
+        /^.+ \d{2}-\d{2}-\d{4}\.pdf$/.test(sheetPdf.name) &&
+          sheetPdf.text.startsWith('%PDF-') &&
+          sheetBoxes.length === 1 &&
+          exact(sheetBoxes[0], Number(paperMm.w), Number(paperMm.h)) &&
+          Number(paperMm.w) > Number(paperMm.h) === sheetBoxes[0][0] > sheetBoxes[0][1] &&
+          sheetFacts.embedded >= 2 &&
+          sheetFacts.toUnicode === sheetFacts.embedded &&
+          sheetFacts.onlyEmbedded &&
+          !sheetFacts.images,
+        `${sheetPdf.name} ${JSON.stringify({ sheetBoxes, sheetFacts })}`,
+      );
+      // The whole project: the sheet, then each sketch on a page of its own size.
+      const sketchCount =
+        (await page.locator('[data-frame-id]').count()) + (await page.getByTestId('page-sketch').count());
+      const projectPdf = await pictureExport('pdf', 'project');
+      const projectBoxes = boxes(projectPdf.text);
+      check(
+        'export PDF (8.2): the whole project gives the sheet and then every sketch, each page at its own size',
+        projectBoxes.length === 1 + sketchCount &&
+          exact(projectBoxes[0], Number(paperMm.w), Number(paperMm.h)) &&
+          projectBoxes.slice(1).some((b) => near(b[0] / PT, frameSize.w) && near(b[1] / PT, frameSize.h)) &&
+          pdfFacts(projectPdf).onlyEmbedded,
+        JSON.stringify({ sketchCount, projectBoxes, frameSize }),
+      );
       await page.context().setOffline(false);
     }
 
@@ -3406,6 +3488,35 @@ async function suite(kind, port) {
       'a deleted favourite is gone, and the symbol placed from it stays',
       (await page.getByTestId('favorite').count()) === 0 && (await onBlank.count()) === 1,
     );
+    // Stage 8.2: the blank canvas page (a custom 1500 × 600 mm) with its symbol as PDF, offline.
+    {
+      await page.context().setOffline(true);
+      await page.getByRole('button', { name: /^Project/ }).click();
+      await page.getByTestId('menu-export-picture').click();
+      await page.getByTestId('picture-format').selectOption('pdf');
+      await page.getByTestId('picture-sheet').check();
+      const [file] = await Promise.all([
+        page.waitForEvent('download', { timeout: 30000 }),
+        page.getByTestId('picture-submit').click(),
+      ]);
+      const target = path.join(repo, `out/e2e-${kind}-blank.pdf`);
+      await file.saveAs(target);
+      const bytes = fs.readFileSync(target);
+      const box = /\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/.exec(bytes.toString('latin1'));
+      const fonts = pdfTextFonts(bytes);
+      const PT = 72 / 25.4;
+      check(
+        'export PDF (8.2): a custom page of 1500 × 600 mm with a symbol; its texts are in embedded Arimo, not Helvetica',
+        box !== null &&
+          Math.abs(Number(box[1]) - 1500 * PT) < 0.01 &&
+          Math.abs(Number(box[2]) - 600 * PT) < 0.01 &&
+          fonts.includes('Arimo') &&
+          fonts.every((name) => /^(Roboto|Arimo|OpenSans)/.test(name)) &&
+          !/\/Subtype \/Image/.test(bytes.toString('latin1')),
+        JSON.stringify({ box: box?.slice(1), fonts }),
+      );
+      await page.context().setOffline(false);
+    }
     await backToProjects(page);
     const rows = page.locator('[data-testid="project-list"] tbody tr');
     const row = rows.filter({ hasText: 'Oefening Noord' });

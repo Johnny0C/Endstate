@@ -373,12 +373,20 @@ Read this file first in every session.
     - A template or an encrypted file is refused for now (`notProject`, `encrypted`); 7.2 and 7.5 make them readable.
     - The e2e suite exports under vite and imports that file under the launcher (`carried`), in a fresh browser each time. The About check counts 14 licence texts.
 - **Phase 8 (export and printing): plan approved by the owner on 2026-12-19: `docs/phase8/plan.md`.** Six stages (8.1 to 8.6), one per session, each tested and committed. Decisions 67 to 71 come from the owner's answers; the plan's questions 1 to 4 were accepted as proposed (marking in black bold capitals; not in the file name; PNG/JPG default 300 dpi; "Add each sketch on its own page" off by default).
-  - **8.1 DONE (2026-12-19).** `src/export/`: `pictureLayout.ts` (the sheet as items in mm, pure), `SheetPicture.tsx` (SVG; sketches through `SketchScene`), `svgExport.tsx` (load engines and fonts, draw hidden in `ExportMode`, strip `data-`/`aria-`, embed woff2 fonts from `fontFiles.ts`), `PictureExportDialog.tsx` ("Export sheet or sketch…" in the Project menu). `canvas/exportMode.ts` leaves out the rule marks. 771 unit tests and 356/356 e2e checks pass. **Next: stage 8.2 (PDF).**
+  - **8.1 DONE (2026-12-19).** `src/export/`: `pictureLayout.ts` (the sheet as items in mm, pure), `SheetPicture.tsx` (SVG; sketches through `SketchScene`), `svgExport.tsx` (load engines and fonts, draw hidden in `ExportMode`, strip `data-`/`aria-`, embed woff2 fonts from `fontFiles.ts`), `PictureExportDialog.tsx` ("Export sheet or sketch…" in the Project menu). `canvas/exportMode.ts` leaves out the rule marks. 771 unit tests and 356/356 e2e checks pass.
+  - **8.2 DONE (2026-12-19).** `src/export/pdf.ts`: the SVG pictures as vector PDF pages (jsPDF 4.2.1 + svg2pdf.js 2.9.0, lazy chunk), each at its picture's exact size; only the used TTF faces embedded (`@expo-google-fonts` roboto/open-sans/arimo); "Arial" becomes Arimo. The dialog offers PDF (default) or SVG, and for PDF the whole project (sheet, then every sketch at its own size). 13 more licence texts (27 in About). 789 unit tests and 362/362 e2e checks pass. **Next: stage 8.3 (PNG and JPG).**
+  - Stage 8.2 notes:
+    - The TTFs have the same widths and ascents as the woff2 files (checked in Edge), so wrapping and baselines match the screen.
+    - Size: the pdf chunk is 483 kB (152 kB gzip) and the 12 TTFs 2.5 MB, so about 3 MB precached, not the plan's 1.5 MB.
+    - jsPDF writes the 14 standard font objects (Helvetica …) into every PDF, unused. The e2e check reads which fonts the page content's `Tf` operators select (`pdfTextFonts`), not whether `/Helvetica` appears.
+    - svg2pdf.js draws content unclipped when its clip shape is empty; `layoutSheetPicture` leaves out items clipped to a box of no size (a too-narrow phase column).
+    - In Vitest, `svg2pdf.js` resolves to its UMD build and fails: `pdf.test.ts` mocks it. The optional jsPDF parts (html2canvas, DOMPurify, canvg) are aliased to `unusedPdfFeature.ts` in `vite.config.ts`.
+    - Look at a PDF with pdfplumber (`tools/app6_oracle/.venv/Scripts/python -I`); e2e writes `out/e2e-<kind>-sheet.pdf`, `-project.pdf`, `-blank.pdf`.
   - Stage 8.1 notes:
     - The e2e check compares the exported SVG with a screenshot of the sheet at 100 % in a 2600 × 1600 window (6 px blocks; mean 2.2, 0 % different). At Fit, screen lines are at least 1 px and do not compare. Images: `out/e2e-<kind>-sheet-screen.png` and `-sheet-svg.png`.
     - A clip on a rotated `<text>` turns with it: clips go on a wrapping `<g>`.
     - React's `xmlns` plus XMLSerializer's gave a duplicate attribute: the components leave `xmlns` out.
-    - Choice: frames keep their thin dashed grey outline (under the sketch, as on screen); frame names are left out. The owner may decide otherwise (raise in the Phase 8 report).
+    - **Frames print without their outline and name (owner, 2026-12-19):** only the sketch on its white paper, in every export (SVG, PDF, PNG, JPG). The e2e comparison hides the frame border on screen.
     - Baselines use the font's ascent and descent from the canvas (`fontBox` in `measure.ts`), as CSS places text in a line box.
     - `fileNameFor` takes an extension; `exportFileName` adds " - <sketch name>" for one sketch.
     - The screen draws the outer border's top and left lines under the blocks' semi-transparent paper (variant A), so they look grey over a page sketch; the export copies that.

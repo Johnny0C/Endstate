@@ -2,9 +2,10 @@
 // full-size view, in frames on the sheet and for the whole-page sketch. Draw order, colours, dashes,
 // arrowheads and text layout come from render.ts. Symbols are in
 // SymbolShape.tsx, lines and areas of the standard in GraphicShape.tsx.
-import { memo } from 'react';
+import { memo, useContext } from 'react';
 import type { Sketch, SketchObject } from '../model/schema';
 import { arcDirection, arcOf, arcPath, arcPoint } from './arc';
+import { ExportMode } from './exportMode';
 import { GraphicShape } from './GraphicShape';
 import { measureText, useFontsVersion } from './measure';
 import { arrowHead, arrowLength, drawOrder, layoutText, shaftPoints, splitColor, strokeAttrs } from './render';
@@ -85,9 +86,25 @@ function Line({ o }: { o: Extract<Drawing, { shape: 'line' | 'polyline' }> }) {
   );
 }
 
+/** Underline below the baseline, and its thickness, in em (about where the bundled fonts put it). */
+const UNDERLINE_OFFSET = 0.1;
+const UNDERLINE_WIDTH = 0.06;
+
 function Text({ o }: { o: Extract<Drawing, { shape: 'text' }> }) {
   const layout = layoutText(o.text, o.font, o.box?.w, measureText);
   const { color, opacity } = splitColor(o.color);
+  // In exports underlines are lines: svg2pdf.js leaves text-decoration out (spike b, problem 2).
+  const exporting = useContext(ExportMode);
+  const drawnUnderline = exporting && o.font.underline;
+  const underlines = drawnUnderline
+    ? layout.lines.flatMap((line, i) => {
+        const w = measureText(line, o.font);
+        if (!line.trim() || !(w > 0)) return [];
+        const x0 = o.x + layout.anchorX - (layout.anchor === 'middle' ? w / 2 : layout.anchor === 'end' ? w : 0);
+        const y = o.y + layout.firstBaseline + i * layout.lineHeightMm + UNDERLINE_OFFSET * layout.sizeMm;
+        return [{ x0, x1: x0 + w, y }];
+      })
+    : [];
   return (
     <g data-object-id={o.id} data-shape="text" transform={turnAttr(o.rotation, o.x, o.y)}>
       {o.box && (o.box.fill || o.box.stroke) && (
@@ -107,7 +124,7 @@ function Text({ o }: { o: Extract<Drawing, { shape: 'text' }> }) {
         fontSize={layout.sizeMm}
         fontWeight={o.font.bold ? 700 : 400}
         fontStyle={o.font.italic ? 'italic' : undefined}
-        textDecoration={o.font.underline ? 'underline' : undefined}
+        textDecoration={o.font.underline && !drawnUnderline ? 'underline' : undefined}
         textAnchor={layout.anchor}
         fill={color}
         fillOpacity={opacity === 1 ? undefined : opacity}
@@ -119,6 +136,18 @@ function Text({ o }: { o: Extract<Drawing, { shape: 'text' }> }) {
           </tspan>
         ))}
       </text>
+      {underlines.map((u, i) => (
+        <line
+          key={i}
+          x1={u.x0}
+          y1={u.y}
+          x2={u.x1}
+          y2={u.y}
+          stroke={color}
+          strokeOpacity={opacity === 1 ? undefined : opacity}
+          strokeWidth={UNDERLINE_WIDTH * layout.sizeMm}
+        />
+      ))}
     </g>
   );
 }

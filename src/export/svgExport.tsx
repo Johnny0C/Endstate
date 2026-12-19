@@ -150,12 +150,11 @@ export interface SvgOptions {
   embedFonts?: boolean;
 }
 
-/** The export picture of `target` as an SVG document. */
-export async function exportSvg(
-  project: Project,
-  target: ExportTarget,
-  options: SvgOptions = {},
-): Promise<string> {
+/**
+ * The export picture of `target` as a detached <svg> element, without fonts: what the SVG and the PDF
+ * export both start from. Whitespace in text is kept (xml:space), as on screen.
+ */
+export async function pictureSvg(project: Project, target: ExportTarget): Promise<SVGSVGElement> {
   const sketches = sketchesOf(project, target);
   await prepare(sketches);
   let element: ReactElement;
@@ -168,6 +167,17 @@ export async function exportSvg(
   }
   const svg = drawSvg(element);
   clean(svg);
+  svg.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+  return svg;
+}
+
+/** The export picture of `target` as an SVG document. */
+export async function exportSvg(
+  project: Project,
+  target: ExportTarget,
+  options: SvgOptions = {},
+): Promise<string> {
+  const svg = await pictureSvg(project, target);
   if (options.embedFonts !== false) {
     const css = await fontCss(usedFaces(svg));
     if (css) {

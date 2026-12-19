@@ -2,7 +2,8 @@
 // stage 8.1). Pure: the same layout functions as the sheet on screen (SheetView.tsx and its CSS), so
 // the picture matches what is on screen. Drawn as SVG by SheetPicture.tsx.
 // Left out, as on every export (plan 8, choice 3): selection, handles, dividers, the dim layer, the
-// "clipped" marks, the overflow marks of labels, the task table and phase columns, frame names.
+// "clipped" marks, the overflow marks of labels, the task table and phase columns, and the frames'
+// outlines and names (owner, 2026-12-19): a frame prints as its sketch on white paper.
 import type { TextMeasure } from '../canvas/render';
 import { PT_TO_MM, wrapWords } from '../canvas/render';
 import { pageSizeMm } from '../model/paper';
@@ -34,7 +35,6 @@ export const PAPER = {
   ink: '#000000',
   /** Blocks over a whole-page sketch (variant A). */
   overlay: { color: '#ffffff', opacity: 0.82 },
-  faint: '#6b6b6b',
   phase: '#1a3a8a',
 } as const;
 
@@ -46,8 +46,6 @@ const LABEL_LINE_HEIGHT = 1.15;
 /** Block borders, phase lines and the task table's rules (not scaled with the text). */
 export const LINE_MM = 0.35;
 const RULE_MM = 0.18;
-/** A frame's outline: 1 CSS px on screen, about this much at 100 %. */
-const FRAME_LINE_MM = 0.25;
 
 /** A font's ascent and descent, in em: where the baseline sits in a CSS line box. */
 export type FontBox = (family: string, bold: boolean) => { ascent: number; descent: number };
@@ -76,7 +74,7 @@ export type PictureItem =
       y2: number;
       color: string;
       widthMm: number;
-      dash: 'dotted' | 'dashed';
+      dash: 'dotted';
       clip?: string;
     }
   | {
@@ -207,25 +205,8 @@ export function layoutSheetPicture(
     for (const f of project.sheet.frames) {
       if (!project.sketches.some((s) => s.id === f.sketchId)) continue;
       const [x, y] = [area.x + f.x, area.y + f.y];
+      // White paper under the sketch, which covers the whole-page sketch, as on screen. No outline.
       items.push({ kind: 'rect', x, y, w: f.w, h: f.h, fill: PAPER.bg, clip: clipId });
-      // The dashed outline lies under the sketch, which covers it (as on screen).
-      const half = FRAME_LINE_MM / 2;
-      const outline = (x1: number, y1: number, x2: number, y2: number) =>
-        items.push({
-          kind: 'line',
-          x1,
-          y1,
-          x2,
-          y2,
-          color: PAPER.faint,
-          widthMm: FRAME_LINE_MM,
-          dash: 'dashed',
-          clip: clipId,
-        });
-      outline(x, y + half, x + f.w, y + half);
-      outline(x, y + f.h - half, x + f.w, y + f.h - half);
-      outline(x + half, y, x + half, y + f.h);
-      outline(x + f.w - half, y, x + f.w - half, y + f.h);
       items.push({ kind: 'sketch', sketchId: f.sketchId, x, y, w: f.w, h: f.h, clip: clipId });
     }
   };
@@ -467,5 +448,13 @@ export function layoutSheetPicture(
     });
   }
 
-  return { ...page, clips, items };
+  // What is clipped to an empty box is not drawn at all: an empty clip hides everything in SVG, but
+  // svg2pdf.js skips an empty clip shape and would draw the content unclipped (a phase column too
+  // narrow for its text, stage 8.2).
+  const empty = new Set(clips.filter((c) => !(c.w > 0 && c.h > 0)).map((c) => c.id));
+  return {
+    ...page,
+    clips: clips.filter((c) => !empty.has(c.id)),
+    items: items.filter((i) => i.clip === undefined || !empty.has(i.clip)),
+  };
 }

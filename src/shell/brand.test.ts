@@ -28,8 +28,11 @@ describe('shipped copies', () => {
     const pkg = JSON.parse(text('package.json')) as { dependencies: Record<string, string> };
     const listed = [...COMPONENT_LICENCES, ...FONT_LICENCES].map((l) => l.source);
     const sameLicence: Record<string, string> = { 'react-dom': 'react' };
+    // Font packages carry the font's own licence in LICENSE_FONT; only the font files ship.
     const missing = Object.keys(pkg.dependencies).filter(
-      (d) => !listed.includes(`node_modules/${sameLicence[d] ?? d}/LICENSE`),
+      (d) =>
+        !listed.includes(`node_modules/${sameLicence[d] ?? d}/LICENSE`) &&
+        !listed.includes(`node_modules/${d}/LICENSE_FONT`),
     );
     expect(missing).toEqual([]);
   });

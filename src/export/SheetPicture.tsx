@@ -49,8 +49,8 @@ function Item({ item, sketches }: { item: PictureItem; sketches: ReadonlyMap<str
           y2={n(item.y2)}
           stroke={item.color}
           strokeWidth={w}
-          strokeLinecap={item.dash === 'dotted' ? 'round' : 'butt'}
-          strokeDasharray={item.dash === 'dotted' ? `0 ${n(2 * w)}` : `${n(3 * w)} ${n(3 * w)}`}
+          strokeLinecap="round"
+          strokeDasharray={`0 ${n(2 * w)}`}
           clipPath={clipPath}
         />
       );

@@ -75,7 +75,7 @@ describe('layoutSheetPicture', () => {
     expect(all).toContain('Tijdlijn');
   });
 
-  it('draws the frames at 1:1 inside the sketch area, clipped to it', () => {
+  it('draws the frames at 1:1 inside the sketch area, clipped to it, without an outline', () => {
     const p = richProject();
     const pic = layoutSheetPicture(p, measure, fontBox);
     const frame = p.sheet.frames[0]!;
@@ -84,6 +84,11 @@ describe('layoutSheetPicture', () => {
     const clip = pic.clips.find((c) => sketch?.kind === 'sketch' && c.id === sketch.clip);
     expect(clip).toBeDefined();
     expect(sketch?.kind === 'sketch' && sketch.x).toBeCloseTo((clip?.x ?? 0) + frame.x);
+    // The only lines are the phase lines; a frame is its white paper and its sketch.
+    expect(pic.items.filter((i) => i.kind === 'line')).toHaveLength(p.phases.length);
+    expect(
+      pic.items.filter((i) => i.kind === 'rect' && i.fill === PAPER.bg && i.clip === sketch?.clip),
+    ).toHaveLength(1);
   });
 
   it('turns the left-strip labels to read upwards', () => {
@@ -128,5 +133,19 @@ describe('layoutSheetPicture', () => {
     const pic = layoutSheetPicture(p, measure, fontBox);
     expect(pic.items.filter((i) => i.kind === 'rect' && i.fill === PAPER.ink)).toHaveLength(0);
     expect(pic.items[0]).toMatchObject({ kind: 'sketch', w: 210, h: 297 });
+  });
+});
+
+describe('empty clips', () => {
+  it('leaves out what is clipped to a box of no size (a phase column too narrow for its text)', () => {
+    const p = richProject();
+    // Two lines almost on top of each other: the second phase's column has no room.
+    p.phases[0]!.lineAt = 0.5;
+    p.phases[1]!.lineAt = 0.501;
+    const pic = layoutSheetPicture(p, measure, fontBox);
+    expect(pic.clips.every((c) => c.w > 0 && c.h > 0)).toBe(true);
+    const ids = new Set(pic.clips.map((c) => c.id));
+    expect(pic.items.every((i) => i.clip === undefined || ids.has(i.clip))).toBe(true);
+    expect(texts(pic.items)).not.toContain('Fase 2');
   });
 });

@@ -56,6 +56,12 @@ function hostHeaders(file: string): (url: string) => [string, string][] {
 
 export default defineConfig({
   base: './',
+  resolve: {
+    // Optional parts of jsPDF that the app never calls (src/export/unusedPdfFeature.ts).
+    alias: Object.fromEntries(
+      ['html2canvas', 'dompurify', 'canvg'].map((m) => [m, path.resolve('src/export/unusedPdfFeature.ts')]),
+    ),
+  },
   build: {
     // Vite inlines files under 4 KB as data: URLs. A few font subsets are that small, and the host's
     // CSP (font-src 'self', public/_headers) refuses fonts from data: URLs, so fonts stay files.
