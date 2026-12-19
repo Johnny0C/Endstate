@@ -25,5 +25,8 @@ Creating, holding and showing a project.
   type and the paper (stage 7.5). `newProjectForm.ts` holds its logic, pure.
 - `PaperPreview.tsx`: the dialog's page preview, with the template's block outlines by fractions
   only (the real layout, with minimum sizes, is `sheet/layout.ts`).
-- `ProjectScreen.tsx`: `#/project/:id`: loads and validates; shows a report if the data is refused,
-  otherwise opens the workspace (`workspace/`).
+- `ProjectScreen.tsx`: `#/project/:id`: loads and validates; offers changes left in the recovery
+  journal back first ("Unsaved changes found", stage 7.4); shows a report if the data is refused, with
+  "Export stored data" and a read-only view of what can be shown (`model/salvage.ts`, in an `inert`
+  container); otherwise opens the workspace (`workspace/`).
+- `PasswordDialog.tsx` (stage 7.2): asks for the password when an encrypted project file is imported.

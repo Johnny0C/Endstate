@@ -26,7 +26,11 @@ The project screen around the sheet (wireframe screen 1) or around one sketch op
   shows the style of the selected objects, or of new objects while a drawing tool is picked
   (`src/drawing/ObjectStyle.tsx`, `StyleFields.tsx`; presets and defaults in `presets.ts`).
 - `ProjectMenu.tsx`: Rename project (focuses the title; left out where there is no title field),
-  Back to projects.
+  Export project file, Save as template, Back to projects.
+- `ExportDialog.tsx` (stage 7.2): exports the project as a `.endstate` file, optionally with a password
+  (asked twice; a forgotten one cannot be recovered, decision 62).
+- `SaveTemplateDialog.tsx` (stage 7.5): saves the project's structure as a template under a name.
+- Save now and Ctrl+S (stage 7.3) are in the top bar, next to the save status.
 - `zoom.ts`: Fit, presets 25–400%, and any level from 10% to 800% set with the wheel (decision 26);
   100% is real size at 96 dpi.
 - `useViewport.ts`: the wheel zooms around the pointer; during a burst only a CSS (GPU) transform on

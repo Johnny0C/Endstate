@@ -7,7 +7,7 @@
 
 *Operational sketching with APP-6(E) symbology.* A browser app for drawing military operational sketches with **APP-6(E)** symbols, and for building an operational planning sheet around them. It works fully offline and keeps all project data in your own browser.
 
-> **Status: in development (version 0.6.0).** You can make planning sheets, draw on them, find, fill in and place single APP-6(E) symbols, save your own as favourites, draw the lines and areas of the standard, and plan phases and tasks on the sheet. **Project files and export are not built yet, and not every drawing has been checked against the standard** (see the [roadmap](#roadmap)). Until project files arrive in Phase 7, projects exist only in the browser you made them in, so do not rely on the app for real work yet.
+> **Status: in development (version 0.7.0).** You can make planning sheets, draw on them, find, fill in and place single APP-6(E) symbols, save your own as favourites, draw the lines and areas of the standard, plan phases and tasks on the sheet, and save projects and templates as files. **PDF and picture export are not built yet, and not every drawing has been checked against the standard** (see the [roadmap](#roadmap)), so do not rely on the app for real work yet. The app is not hosted online yet; the zip version runs it on your own computer.
 
 ![A planning sheet with a sketch of friendly and hostile units](docs/phase4/screenshots/02-sheet.png)
 
@@ -15,7 +15,10 @@
 
 ## What works now
 
-- **Projects:** an operational planning sheet or a blank canvas, on A0 to A6 or a custom size in mm. Projects are saved automatically in the browser.
+- **Projects:** an operational planning sheet or a blank canvas, on A0 to A6 or a custom size in mm. Projects are saved automatically in the browser, and with Save now or Ctrl+S.
+- **Project files:** export a project as one `.endstate` file, optionally protected with a password (AES-256), and import it in any browser or on another computer. Rename, duplicate, export and delete projects from the start screen, which also says when each was last exported and suggests a backup after 7 days.
+- **Templates:** save a project's structure (paper, sheet layout and labels, frames, layers, phase names; no content) as a template, start new projects from it, and export or import templates as files.
+- **Recovery:** changes that were not stored because the browser or computer stopped are offered back when the project is opened again. A damaged project opens read-only, with the list of problems and its data as a file.
 - **Planning sheet:** blocks with editable text, renamable labels and movable dividers.
 - **Sketches:** any number per project, in frames you can move and resize, or across the whole page. Draw on them directly on the sheet or opened full-size, and duplicate them.
 - **Drawing:** freehand, lines, arrows, polylines, rectangles, circles, ellipses, polygons, filled areas and text, with colours, line styles and transparency. Lines and arrows can be bent into an arc. Select, move, rotate, resize, duplicate and delete one or many objects.
@@ -25,7 +28,7 @@
 - **Lines and areas (tactical graphics):** boundaries, phase lines, areas, attack arrows, obstacles and more, all 302 in the standard's control measures. Find one by name, code or abbreviation, fill in its fields and click its points; move, add and delete points afterwards, or draw it smooth. A person has checked **only part** of their drawings against the standard (95 of 302), and one still shows a grey "Symbol not available" box.
 - **Layers and folders:** up to 10 layers per sketch; show, hide, lock, reorder, set transparency and tag with a colour.
 - **Undo and redo** for every change.
-- **Offline:** installs as an app and runs without a network connection.
+- **Offline:** installs as an app and runs without a network connection. A new version is offered, never forced, and waits until your changes are stored.
 
 ![Searching the symbol library for an abbreviation](docs/phase4/screenshots/01-library.png)
 
@@ -34,6 +37,8 @@
 **Phases** can be made, given a start, ordered and linked to sketches. Each phase has a column in the Tijdlijn block with its name and start, and a dotted line down through the sketch area that marks where it ends; drag a line to move it. **Tasks** get a unit or person, a start, a phase and a sketch, and are printed as a table in the Opgedragen deeltaken block. A start can be a date and time, or only a time.
 
 ![Three phases on a planning sheet, each with its column in the Tijdlijn and a dotted phase line through the sketch area](docs/phase6/screenshots/01-phase-lines.png)
+
+![The start screen with projects, their last export and a backup note, and a template](docs/phase7/screenshots/01-start-screen.png)
 
 ## What it will do when finished
 
@@ -75,7 +80,10 @@ npm run lint          # ESLint; npm run typecheck; npm run format:check
 npm run e2e           # offline, install and update checks in Edge, against `vite preview` and the zip launcher
 npm run perf          # frame rates with 2,000 and 5,000 objects in Edge (takes a few minutes; PERF_KIND=symbols, graphics or mix for other objects)
 npm run package       # builds out/endstate-<version>.zip (app/ + start.cmd)
+npm run check:deploy -- <hostname>   # checks a hosted copy: HTTPS, headers, caching, icons (read-only)
 ```
+
+**Hosting:** the app is prepared for Cloudflare Workers with static assets (only files, no server). Nothing is deployed yet; the steps are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 **Zip version:** extract it and double-click `start.cmd`. It serves the app on `http://localhost:8765` (always this port, because browser data belongs to that address). Once the app is opened or installed, it also starts without the launcher.
 
@@ -85,11 +93,13 @@ npm run package       # builds out/endstate-<version>.zip (app/ + start.cmd)
 |---|---|
 | `docs/master-prompt.md` | Full product requirements |
 | `CLAUDE.md` | Decisions made since the requirements, and current status |
-| `PHASE0_REPORT.md` to `PHASE6_REPORT.md` | Phase reports: feasibility, design, interface, drawing, symbols, lines and areas, phases and tasks |
+| `PHASE0_REPORT.md` to `PHASE7_REPORT.md` | Phase reports: feasibility, design, interface, drawing, symbols, lines and areas, phases and tasks, project files |
 | `brand/` | Endstate logo, icons, fonts and colours; rules in `brand/docs/BRAND.md`, report in `docs/endstate-report.md` |
 | `src/` | The app, one folder per module, each with a README |
 | `e2e/`, `launcher/`, `scripts/` | End-to-end tests, the zip launcher, build helpers |
 | `docs/phase2/`, `docs/phase3/` | Plans and screenshots of those phases |
+| `docs/phase7/` | Plan and screenshots of project files, templates and recovery |
+| `docs/DEPLOYMENT.md`, `wrangler.jsonc`, `public/_headers` | Hosting on Cloudflare: the steps, the configuration, and the security policy |
 | `docs/phase6/` | Plans and screenshots of phases, tasks and phase lines |
 | `docs/phase5/` | Plan and screenshots of the tactical graphics, and which rules the app enforces for them (`graphics-rules.md`) |
 | `docs/phase4/` | Plan, screenshots, and which APP-6(E) rules the app enforces (`validation-rules.md`) |
@@ -102,7 +112,7 @@ npm run package       # builds out/endstate-<version>.zip (app/ + start.cmd)
 
 ## Technology
 
-TypeScript, React and Vite; the planning sheet in HTML at mm scale, and sketches in SVG; IndexedDB storage (Dexie), with data checked by Zod. Planned: jsPDF and svg2pdf for export. The app will be hosted as a static site with HTTPS, with a zip-and-launcher version as a fallback.
+TypeScript, React and Vite; the planning sheet in HTML at mm scale, and sketches in SVG; IndexedDB storage (Dexie), with data checked by Zod; project files are zipped with fflate and encrypted with the browser's own Web Crypto. Planned: jsPDF and svg2pdf for export. Hosting is prepared as a static site on Cloudflare with a strict Content-Security-Policy, with the zip-and-launcher version as the second route.
 
 ## Roadmap
 
@@ -115,6 +125,6 @@ TypeScript, React and Vite; the planning sheet in HTML at mm scale, and sketches
 | 4 | Symbol library, builder and validation | Done |
 | 5 | Tactical graphics | Done |
 | 6 | Phases, tasks, phase lines on the sheet | Done (`PHASE6_REPORT.md`; plan `docs/phase6/plan.md` and `plan-rework.md`) |
-| 7 | Projects, autosave, import/export, installation | |
+| 7 | Projects, autosave, import/export, installation | Done (`PHASE7_REPORT.md`; plan `docs/phase7/plan.md`) |
 | 8 | Export and printing | |
 | 9 | Testing and refinement | |

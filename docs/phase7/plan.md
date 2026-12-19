@@ -69,7 +69,7 @@ Already there: autosave to the browser 300 ms after each change and on page hide
 - `wrangler.jsonc` (assets only, no script), `public/_headers` (CSP, HSTS, nosniff, caching per path), `public/robots.txt`, `scripts/check-deploy.mjs`, `npm run deploy` and `check:deploy`, manifest `id`, the short commit hash next to the version in About, `docs/DEPLOYMENT.md`, a Deployment section in CLAUDE.md. `wrangler` as a pinned dev tool.
 - **Tests:** e2e runs the whole suite with the CSP header on, fails on any CSP violation, and checks that every request goes to the app's own address. Any violation is fixed in the code, never by loosening the policy.
 
-### 7.7 Check and close the phase
+### 7.7 Check and close the phase (DONE 2026-12-19)
 - About lists (decision 44), READMEs, screenshots, `PHASE7_REPORT.md`, version 0.7.0, zip walk-through offline.
 
 ## Critical files

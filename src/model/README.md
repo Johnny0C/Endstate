@@ -11,7 +11,12 @@ The stored format, as TypeScript types and Zod schemas (`docs/phase1/data-model.
 - `template.ts`: sheet template schema and the rules of `sheet-template.md` §5. Every message names
   the rule and the node id.
 - `load.ts`: `parseProject`: version check (newer is refused), migrations, then validation.
-  Invalid data is refused and reported, never repaired.
+  Invalid data is refused and reported, never repaired. `parseTemplate` does the same for project
+  templates, with migrations of their own (stage 7.5).
+- `salvage.ts` (stage 7.4): for a project that fails the checks, leaves out the parts that fail so the
+  rest can be shown read-only. Never stored or exported.
+- `zodConfig.ts` (stage 7.6): runs Zod without generated code (`jitless`), because the host's CSP
+  forbids `new Function`. Imported first in `main.tsx`.
 - `paper.ts`: ISO A0–A6, orientation, custom size check (10–5080 mm).
 - `time.ts`: ISO 8601 with the Europe/Amsterdam offset; display as `dd-mm-yyyy 1700`.
 - `ids.ts`: UUIDv7.

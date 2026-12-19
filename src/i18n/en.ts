@@ -860,7 +860,8 @@ export const en = {
     'Attaching a symbol to a line or area, such as a unit on an attack arrow, so that they move together (to be considered in Phase 9).',
   'about.missing.planning':
     'A planning timeline with milestones, events and zoom (planned as a separate feature after the current plan).',
-  'about.missing.files': 'Saving a project as a file, or sharing it (planned for Phase 7).',
+  'about.missing.files':
+    'Saving back to the same file on disk, working on one project together, or templates with sketch content: projects move as exported files, and templates hold only the structure (not planned now).',
   'about.missing.export': 'Export to PDF or pictures (planned for Phase 8).',
   'about.missing.domains':
     'Symbols outside the land domain, such as air, sea, space and cyberspace (not planned now).',
