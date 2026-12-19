@@ -1,13 +1,22 @@
 // Export the sheet or one sketch as a picture or document (Phase 8): PDF (stage 8.2, the default, also
-// the whole project as several pages) and SVG (8.1); PNG and JPG follow in 8.3. The picture is made
+// the whole project as several pages), SVG (8.1), PNG and JPG (8.3, at a dpi). The picture is made
 // from the project as it is in the store at that moment, so it holds what is on screen.
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { t } from '../i18n/t';
 import type { Project } from '../model/schema';
 import { downloadBytes } from '../storage/download';
-import { exportFileName, exportSvg, type ExportTarget } from './svgExport';
+import {
+  DEFAULT_DPI,
+  DEFAULT_JPG_QUALITY,
+  dpiChoices,
+  defaultDpi,
+  JPG_QUALITIES,
+  pixelSize,
+  type DpiChoice,
+} from './raster';
+import { exportFileName, exportSvg, pageOf, type ExportTarget } from './svgExport';
 
-export type PictureFormat = 'pdf' | 'svg';
+export type PictureFormat = 'pdf' | 'svg' | 'png' | 'jpg';
 type What = 'sheet' | 'sketch' | 'project';
 
 /** The pages of a choice: the whole project is the sheet, then every sketch on a page of its own. */
@@ -64,7 +73,16 @@ export function PictureExportForm({
   const blank = project().mode === 'blankCanvas';
   const [format, setFormat] = useState<PictureFormat>('pdf');
   const [what, setWhat] = useState<What>(sketch ? 'sketch' : 'sheet');
+  const [dpi, setDpi] = useState<number>(DEFAULT_DPI);
+  const [quality, setQuality] = useState<number>(DEFAULT_JPG_QUALITY);
   const [busy, setBusy] = useState(false);
+  const raster = format === 'png' || format === 'jpg';
+  // The page of a one-page picture (PNG and JPG hold one page): what the dpi choices are for.
+  const [onePage = { kind: 'sheet' } as ExportTarget] = targetsOf(project(), what, sketch?.id);
+  const page = pageOf(project(), onePage);
+  const choices = dpiChoices(page);
+  // A dpi picked for another page may not fit this one: then the default for this page.
+  const chosenDpi = choices.some((c) => c.dpi === dpi && c.fits) ? dpi : defaultDpi(page);
   const [failure, setFailure] = useState<string | null>(null);
 
   const submit = async (e: FormEvent) => {
@@ -81,6 +99,15 @@ export function PictureExportForm({
         // jsPDF is loaded only now (a chunk of its own, precached).
         const { exportPdf } = await import('./pdf');
         download(await exportPdf(p, targets), exportFileName(p, named, '.pdf'), 'application/pdf');
+      } else if (format === 'png' || format === 'jpg') {
+        // Loaded only now, like the PDF code.
+        const { exportRaster } = await import('./rasterExport');
+        const bytes = await exportRaster(p, first, { format, dpi: chosenDpi, quality });
+        download(
+          bytes,
+          exportFileName(p, named, `.${format}`),
+          format === 'png' ? 'image/png' : 'image/jpeg',
+        );
       } else {
         const svg = await exportSvg(p, first);
         download(new TextEncoder().encode(svg), exportFileName(p, named, '.svg'), 'image/svg+xml');
@@ -146,14 +173,56 @@ export function PictureExportForm({
             onChange={(e) => {
               const next = e.target.value as PictureFormat;
               setFormat(next);
-              // One SVG file holds one page.
+              // One SVG, PNG or JPG file holds one page.
               if (next !== 'pdf' && what === 'project') setWhat('sheet');
             }}
           >
             <option value="pdf">{t('picture.format.pdf')}</option>
             <option value="svg">{t('picture.format.svg')}</option>
+            <option value="png">{t('picture.format.png')}</option>
+            <option value="jpg">{t('picture.format.jpg')}</option>
           </select>
         </label>
+        {raster && (
+          <label className="field">
+            <span className="field__label">{t('picture.dpi')}</span>
+            <select
+              className="input"
+              value={chosenDpi}
+              data-testid="picture-dpi"
+              onChange={(e) => setDpi(Number(e.target.value))}
+            >
+              {choices.map((c) => (
+                <option key={c.dpi} value={c.dpi} disabled={!c.fits}>
+                  {dpiLabel(c, page)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {raster && choices.some((c) => !c.fits) && (
+          <p className="note note--small" data-testid="picture-dpi-limit">
+            {t('picture.dpiLimit', { max: Math.max(...choices.filter((c) => c.fits).map((c) => c.dpi)) })}
+          </p>
+        )}
+        {format === 'jpg' && (
+          <label className="field">
+            <span className="field__label">{t('picture.quality')}</span>
+            <select
+              className="input"
+              value={quality}
+              data-testid="picture-quality"
+              onChange={(e) => setQuality(Number(e.target.value))}
+            >
+              {JPG_QUALITIES.map((q) => (
+                <option key={q} value={q}>
+                  {t('picture.qualityOption', { quality: q })}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {raster && <p className="note note--small">{t('picture.rasterNote')}</p>}
         {format === 'pdf' && <p className="note note--small">{t('picture.pdfNote')}</p>}
         <p className="note note--small">{t('picture.note')}</p>
         {failure && (
@@ -172,4 +241,11 @@ export function PictureExportForm({
       </div>
     </form>
   );
+}
+
+/** "300 dpi (2480 × 3508 px)", with what the choice means when it is not plain. */
+function dpiLabel(c: DpiChoice, page: { w: number; h: number }): string {
+  const px = pixelSize(page, c.dpi);
+  const key = c.largest ? 'picture.dpiLargest' : c.fits ? 'picture.dpiOption' : 'picture.dpiTooLarge';
+  return t(key, { dpi: c.dpi, w: px.w, h: px.h });
 }

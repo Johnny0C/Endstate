@@ -10,6 +10,7 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { ExportMode } from '../canvas/exportMode';
 import { fontBox, measureText } from '../canvas/measure';
+import { pageSizeMm } from '../model/paper';
 import type { Project, Sketch } from '../model/schema';
 import { fileNameFor } from '../storage/projectFile';
 import { loadGraphicEngine } from '../symbols/useGraphicEngine';
@@ -171,6 +172,24 @@ export async function pictureSvg(project: Project, target: ExportTarget): Promis
   return svg;
 }
 
+/** Puts the fonts that `svg` uses into it, as a <style> with @font-face rules and the files as data. */
+export async function embedFonts(svg: SVGSVGElement): Promise<void> {
+  const css = await fontCss(usedFaces(svg));
+  if (!css) return;
+  const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+  style.textContent = css;
+  svg.insertBefore(style, svg.firstChild);
+}
+
+/** The page size of a picture in mm: the paper for the sheet, the sketch's own page for a sketch. */
+export function pageOf(project: Project, target: ExportTarget): { w: number; h: number } {
+  if (target.kind === 'sketch') {
+    const sketch = project.sketches.find((s) => s.id === target.sketchId);
+    if (sketch) return { w: sketch.widthMm, h: sketch.heightMm };
+  }
+  return pageSizeMm(project.paper);
+}
+
 /** The export picture of `target` as an SVG document. */
 export async function exportSvg(
   project: Project,
@@ -178,14 +197,7 @@ export async function exportSvg(
   options: SvgOptions = {},
 ): Promise<string> {
   const svg = await pictureSvg(project, target);
-  if (options.embedFonts !== false) {
-    const css = await fontCss(usedFaces(svg));
-    if (css) {
-      const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
-      style.textContent = css;
-      svg.insertBefore(style, svg.firstChild);
-    }
-  }
+  if (options.embedFonts !== false) await embedFonts(svg);
   return `<?xml version="1.0" encoding="UTF-8"?>\n${new XMLSerializer().serializeToString(svg)}\n`;
 }
 

@@ -160,6 +160,36 @@ function pdfTextFonts(pdf) {
   return [...used];
 }
 
+/** Width, height and dpi of a PNG file, from its IHDR and pHYs chunks (stage 8.3). */
+function pngFacts(png) {
+  const facts = { w: png.readUInt32BE(16), h: png.readUInt32BE(20), dpi: undefined };
+  for (let at = 8; at < png.length; ) {
+    const length = png.readUInt32BE(at);
+    if (png.toString('latin1', at + 4, at + 8) === 'pHYs' && png[at + 16] === 1) {
+      facts.dpi = Math.round((png.readUInt32BE(at + 8) * 25.4) / 1000);
+    }
+    at += 12 + length;
+  }
+  return facts;
+}
+
+/** Width, height and dpi of a JPEG file, from its JFIF density and its frame header (stage 8.3). */
+function jpegFacts(jpeg) {
+  const facts = { w: 0, h: 0, dpi: undefined };
+  if (jpeg.toString('latin1', 6, 11) === 'JFIF\0' && jpeg[13] === 1) facts.dpi = jpeg.readUInt16BE(14);
+  for (let at = 2; at + 4 < jpeg.length; ) {
+    const marker = jpeg[at + 1];
+    const length = jpeg.readUInt16BE(at + 2);
+    if (marker >= 0xc0 && marker <= 0xc3) {
+      facts.h = jpeg.readUInt16BE(at + 5);
+      facts.w = jpeg.readUInt16BE(at + 7);
+      break;
+    }
+    at += 2 + length;
+  }
+  return facts;
+}
+
 /** The project file exported by the first server's run, imported by the second (decision 11). */
 let carried;
 
@@ -3233,11 +3263,13 @@ async function suite(kind, port) {
       // Nothing selected and no hover: a press on the paper's margin clears the selection.
       await page.mouse.click(paperBox.x + 3, paperBox.y + 3);
       /** Exports through "Export sheet or sketch…": what (or the dialog's own choice) in a format. */
-      const pictureExport = async (format, what) => {
+      const pictureExport = async (format, what, options = {}) => {
         await page.getByRole('button', { name: /^Project/ }).click();
         await page.getByTestId('menu-export-picture').click();
         await page.getByTestId('picture-format').selectOption(format);
         if (what) await page.getByTestId(`picture-${what}`).check();
+        if (options.dpi) await page.getByTestId('picture-dpi').selectOption(String(options.dpi));
+        if (options.quality) await page.getByTestId('picture-quality').selectOption(String(options.quality));
         const [file] = await Promise.all([
           page.waitForEvent('download', { timeout: 30000 }),
           page.getByTestId('picture-submit').click(),
@@ -3285,8 +3317,8 @@ async function suite(kind, port) {
       });
       const screen = await page.getByTestId('paper').screenshot();
       const blank = await page.context().newPage();
-      const compared = await blank.evaluate(
-        async ({ shot, svg }) => {
+      /** Two pictures drawn at the first one's size, compared in 6 px blocks by their mean grey. */
+      const compareImages = async ({ shot, svg }) => {
           const load = (src) =>
             new Promise((ok, fail) => {
               const img = new Image();
@@ -3329,16 +3361,60 @@ async function suite(kind, port) {
             }
           }
           return { w, h, mean: sum / n, badShare: bad / n, svgUrl: pb.url };
-        },
-        {
-          shot: `data:image/png;base64,${screen.toString('base64')}`,
-          svg: `data:image/svg+xml;base64,${Buffer.from(sheetSvg.text).toString('base64')}`,
-        },
-      );
+      };
+      const shotUrl = `data:image/png;base64,${screen.toString('base64')}`;
+      const compared = await blank.evaluate(compareImages, {
+        shot: shotUrl,
+        svg: `data:image/svg+xml;base64,${Buffer.from(sheetSvg.text).toString('base64')}`,
+      });
       fs.writeFileSync(path.join(repo, `out/e2e-${kind}-sheet-screen.png`), screen);
       fs.writeFileSync(
         path.join(repo, `out/e2e-${kind}-sheet-svg.png`),
         Buffer.from(compared.svgUrl.split(',')[1], 'base64'),
+      );
+
+      // ---- Stage 8.3: PNG and JPG, offline. Pixel sizes from the files, their dpi, and the picture. ----
+      const pxOf = (mm, dpi) => Math.round((Number(mm) / 25.4) * dpi);
+      const sheetPng = await pictureExport('png', 'sheet', { dpi: 150 });
+      const png = pngFacts(sheetPng.bytes);
+      const pngCompared = await blank.evaluate(compareImages, {
+        shot: shotUrl,
+        svg: `data:image/png;base64,${sheetPng.bytes.toString('base64')}`,
+      });
+      check(
+        'export PNG (8.3): the sheet offline at 150 dpi, the pixel size of the paper, its dpi in the file, and like the screen',
+        /^.+ \d{2}-\d{2}-\d{4}\.png$/.test(sheetPng.name) &&
+          png.w === pxOf(paperMm.w, 150) &&
+          png.h === pxOf(paperMm.h, 150) &&
+          png.dpi === 150 &&
+          pngCompared.mean < 4 &&
+          pngCompared.badShare < 0.01,
+        `${sheetPng.name} ${JSON.stringify(png)} mean ${pngCompared.mean.toFixed(2)}, different ${(pngCompared.badShare * 100).toFixed(2)} %`,
+      );
+      const sheetJpg = await pictureExport('jpg', 'sheet', { dpi: 300, quality: 80 });
+      const jpg = jpegFacts(sheetJpg.bytes);
+      const jpgOpened = await blank.evaluate(async (src) => {
+        const img = new Image();
+        img.src = src;
+        await img.decode();
+        const c = document.createElement('canvas');
+        [c.width, c.height] = [img.naturalWidth, img.naturalHeight];
+        const x = c.getContext('2d');
+        x.drawImage(img, 0, 0);
+        // The page's corner is paper: white, not black or transparent.
+        const corner = x.getImageData(2, 2, 1, 1).data;
+        return { w: img.naturalWidth, h: img.naturalHeight, corner: [...corner] };
+      }, `data:image/jpeg;base64,${sheetJpg.bytes.toString('base64')}`);
+      check(
+        'export JPG (8.3): the sheet at 300 dpi opens as a picture of the paper size, on white, with its dpi in the file',
+        /\.jpg$/.test(sheetJpg.name) &&
+          jpg.w === pxOf(paperMm.w, 300) &&
+          jpg.h === pxOf(paperMm.h, 300) &&
+          jpg.dpi === 300 &&
+          jpgOpened.w === jpg.w &&
+          jpgOpened.corner.slice(0, 3).every((v) => v > 245) &&
+          jpgOpened.corner[3] === 255,
+        `${sheetJpg.name} ${JSON.stringify({ jpg, jpgOpened })}`,
       );
       await blank.close();
       await page.getByLabel('Zoom', { exact: true }).selectOption('fit');
@@ -3514,6 +3590,37 @@ async function suite(kind, port) {
           fonts.every((name) => /^(Roboto|Arimo|OpenSans)/.test(name)) &&
           !/\/Subtype \/Image/.test(bytes.toString('latin1')),
         JSON.stringify({ box: box?.slice(1), fonts }),
+      );
+      // Stage 8.3: this page is too large for 300 dpi in a browser; the dialog offers the most that fits.
+      await page.getByRole('button', { name: /^Project/ }).click();
+      await page.getByTestId('menu-export-picture').click();
+      await page.getByTestId('picture-format').selectOption('png');
+      await page.getByTestId('picture-sheet').check();
+      const dpiSelect = page.getByTestId('picture-dpi');
+      const dpiOptions = await dpiSelect.locator('option').evaluateAll((list) =>
+        list.map((o) => ({ value: o.value, disabled: o.disabled, text: o.textContent })),
+      );
+      const dpiPicked = await dpiSelect.inputValue();
+      const limitShown = await page.getByTestId('picture-dpi-limit').isVisible();
+      await dpiSelect.selectOption('150');
+      const [bigFile] = await Promise.all([
+        page.waitForEvent('download', { timeout: 60000 }),
+        page.getByTestId('picture-submit').click(),
+      ]);
+      const bigTarget = path.join(repo, `out/e2e-${kind}-blank.png`);
+      await bigFile.saveAs(bigTarget);
+      const big = pngFacts(fs.readFileSync(bigTarget));
+      check(
+        'export PNG (8.3): a page too large for 300 dpi offers the most that fits instead (and says so), and exports at 150 dpi',
+        dpiOptions.find((o) => o.value === '300')?.disabled === true &&
+          dpiOptions.find((o) => o.value === '600')?.disabled === true &&
+          dpiOptions.some((o) => !o.disabled && /^277 dpi .*the most that fits/.test(o.text)) &&
+          dpiPicked === '277' &&
+          limitShown &&
+          big.w === 8858 &&
+          big.h === 3543 &&
+          big.dpi === 150,
+        JSON.stringify({ dpiOptions, dpiPicked, limitShown, big }),
       );
       await page.context().setOffline(false);
     }
