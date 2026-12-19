@@ -13,6 +13,7 @@
   // domain works. Browser storage belongs to the hostname: never keep real projects on workers.dev.
   "workers_dev": true,
   "preview_urls": true
-  // Add when the owner has chosen the hostname and the domain is an active Cloudflare zone:
-  // "routes": [{ "pattern": "<APP_HOSTNAME>", "custom_domain": true }]
+  // The address (owner, 2026-12-19). Uncomment once tdelta.nl is an active zone in the owner's
+  // Cloudflare account; before that a deploy with this route fails.
+  // "routes": [{ "pattern": "endstate.tdelta.nl", "custom_domain": true }]
 }
