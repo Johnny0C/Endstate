@@ -2,7 +2,15 @@
 // with a store and saving. A valid project opens in the workspace, on the sheet or on one sketch.
 // Changes left in the recovery journal are offered back first (stage 7.4). A project that does not
 // pass the checks is reported, never repaired, and can be exported as it is stored.
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { EditorState } from '../canvas/SketchCanvas';
+import { DEFAULT_STYLE } from '../drawing/presets';
+import { DEFAULT_GRAPHIC } from '../graphics/defaults';
+import { DEFAULT_SYMBOL } from '../library/SymbolPicker';
+import { pageSizeMm } from '../model/paper';
+import { salvageProject, type Salvaged } from '../model/salvage';
+import { SheetView } from '../sheet/SheetView';
+import { createProjectStore } from './store';
 import { t } from '../i18n/t';
 import { formatDateTime } from '../model/time';
 import type { Project } from '../model/schema';
@@ -81,7 +89,70 @@ export function ProjectScreen({ projectId, sketchId }: { projectId: string; sket
       </ul>
       <ExportStored projectId={projectId} />
       {back}
+      {v.reason === 'invalid' && <ReadOnlyView projectId={projectId} />}
     </section>
+  );
+}
+
+/** Harmless editor settings for a sheet that cannot be edited: it sits in an inert container. */
+const VIEW_EDITOR: EditorState = {
+  tool: 'select',
+  style: DEFAULT_STYLE,
+  symbol: DEFAULT_SYMBOL,
+  graphic: DEFAULT_GRAPHIC,
+  onGraphicProgress: () => {},
+  onDropped: () => {},
+  activeLayerOf: () => undefined,
+  selectedObjects: [],
+  onSelectObjects: () => {},
+};
+/** The view's size on screen, in CSS px. */
+const VIEW_PX = { w: 960, h: 680 };
+
+/**
+ * What can be shown of a damaged project, read-only (owner, 2026-12-19): the parts that fail the
+ * checks are left out of the view. Nothing can be selected or changed, and nothing is saved.
+ */
+function ReadOnlyView({ projectId }: { projectId: string }) {
+  const [view, setView] = useState<{ salvaged: Salvaged | undefined } | null>(null);
+  useEffect(() => {
+    let live = true;
+    void rawProject(getDb(), projectId).then(
+      (raw) => live && setView({ salvaged: raw === undefined ? undefined : salvageProject(raw) }),
+      () => live && setView({ salvaged: undefined }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [projectId]);
+  const project = view?.salvaged?.project;
+  const store = useMemo(() => (project ? createProjectStore(project) : undefined), [project]);
+  if (!view) return null;
+  if (!view.salvaged || !store) {
+    return <p className="note" data-testid="readonly-none">{t('project.readonly.none')}</p>;
+  }
+  const page = pageSizeMm(view.salvaged.project.paper);
+  const scale = Math.min(VIEW_PX.w / page.w, VIEW_PX.h / page.h);
+  return (
+    <>
+      <h2 className="load-report__subtitle">{t('project.readonly.title')}</h2>
+      <p className="note">
+        {view.salvaged.leftOut === 1
+          ? t('project.readonly.bodyOne')
+          : t('project.readonly.body', { n: view.salvaged.leftOut })}
+      </p>
+      <div className="readonly-view" data-testid="readonly-view" inert>
+        <SheetView
+          project={view.salvaged.project}
+          store={store}
+          scale={scale}
+          selection={null}
+          onSelect={() => {}}
+          onOpen={() => {}}
+          editing={{ sketchId: undefined, editor: VIEW_EDITOR, onEdit: () => {}, onMiss: () => {} }}
+        />
+      </div>
+    </>
   );
 }
 

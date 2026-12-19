@@ -303,6 +303,14 @@
 }
 
 /* ---- The sheet (paper) ---- */
+/* The read-only view of a damaged project (ProjectScreen): the sheet, inert, on a dark ground. */
+.readonly-view {
+  display: inline-block;
+  margin-top: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-radius: var(--radius-sm);
+}
 .sheet {
   --line: max(1px, calc(var(--mm) * 0.35));
   position: relative;

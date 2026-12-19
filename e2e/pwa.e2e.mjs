@@ -3640,7 +3640,56 @@ async function suite(kind, port) {
       const files = unzipSync(new Uint8Array(fs.readFileSync(rescuePath)));
       rescueOk = JSON.parse(strFromU8(files['project.json'])).paper === 'A4' && rescue.suggestedFilename().startsWith('Beschadigd');
     }
-    check('a damaged stored project is reported, and its data can be exported unchanged', reported && rescueOk);
+    const nothingShown = await reopened2.getByTestId('readonly-none').isVisible();
+    check(
+      'a damaged stored project is reported, its data can be exported unchanged, and a broken paper shows no view',
+      reported && rescueOk && nothingShown,
+    );
+    // Broken inside a list (here one phase): the rest is shown read-only, with what was left out.
+    // The stored project itself is broken (its sketch rows belong to it), then put back unchanged.
+    const brokenOne = (id, broken) =>
+      reopened2.evaluate(
+        async ([id, broken]) => {
+          const db = await new Promise((ok, fail) => {
+            const r = indexedDB.open('endstate-db');
+            r.onsuccess = () => ok(r.result);
+            r.onerror = () => fail(r.error);
+          });
+          const before = await new Promise((ok, fail) => {
+            const tx = db.transaction('projects', 'readwrite');
+            const store = tx.objectStore('projects');
+            const get = store.get(id);
+            let old;
+            get.onsuccess = () => {
+              old = get.result;
+              store.put(broken ?? { ...old, phases: [...old.phases, { id: 'kapot' }] });
+            };
+            tx.oncomplete = () => ok(old);
+            tx.onerror = () => fail(tx.error);
+          });
+          db.close();
+          return before;
+        },
+        [id, broken],
+      );
+    const original = await brokenOne(exportedId, null);
+    await reopened2.goto(`${base}#/project/${exportedId}`);
+    const view = reopened2.getByTestId('readonly-view');
+    const shown = await view.waitFor({ timeout: 8000 }).then(() => true, () => false);
+    const viewState = shown
+      ? await view.evaluate((el) => ({
+          inert: el.inert,
+          paper: !!el.querySelector('[data-testid="paper"]'),
+          drawn: el.querySelectorAll('svg').length,
+        }))
+      : { page: (await reopened2.locator('main').innerText()).slice(-200) };
+    const leftOutText = shown ? await reopened2.getByText(/1 item that fails the checks is left out/).isVisible() : false;
+    await brokenOne(exportedId, original);
+    check(
+      'a project broken in one phase is shown read-only, without that phase, and cannot be changed',
+      shown && viewState.inert && viewState.paper && viewState.drawn > 0 && leftOutText,
+      JSON.stringify(viewState),
+    );
     await reopened2.goto(base);
     await reopened2.waitForSelector('[data-testid="project-list"]', { timeout: 8000 });
     await reopened2.locator('tr', { hasText: 'Beschadigd' }).getByRole('button', { name: 'Delete' }).click();

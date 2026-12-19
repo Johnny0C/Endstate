@@ -132,15 +132,17 @@ function sketchIssues(p: Project, issues: RuleIssue[]) {
     const placed = new Set<string>();
     for (const { node, path } of layers) {
       if (node.kind !== 'layer') continue;
-      for (const objectId of node.objectIds) {
+      // Each problem points at its entry in the list, so a report (and the read-only view) names it.
+      node.objectIds.forEach((objectId, k) => {
+        const at = [...path, 'objectIds', k];
         const obj = objects.get(objectId);
-        if (!obj) issues.push({ path, message: t('validation.layerObjectMissing', { id: objectId }) });
+        if (!obj) issues.push({ path: at, message: t('validation.layerObjectMissing', { id: objectId }) });
         else if (obj.layerId !== node.id)
-          issues.push({ path, message: t('validation.layerObjectMismatch', { id: objectId }) });
+          issues.push({ path: at, message: t('validation.layerObjectMismatch', { id: objectId }) });
         if (placed.has(objectId))
-          issues.push({ path, message: t('validation.objectTwice', { id: objectId }) });
+          issues.push({ path: at, message: t('validation.objectTwice', { id: objectId }) });
         placed.add(objectId);
-      }
+      });
     }
     const layerIds = new Set(layers.flatMap(({ node }) => (node.kind === 'layer' ? [node.id] : [])));
     sketch.objects.forEach((obj, oi) => {

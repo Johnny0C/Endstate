@@ -131,6 +131,13 @@ export const en = {
   'project.invalid.export':
     'Its data stays in this browser as it is. You can save it unchanged as a project file, for a later version of the app or for someone to repair. Importing that file is refused with the same problems.',
   'project.invalid.exportButton': 'Export stored data',
+  'project.readonly.title': 'Read-only view',
+  'project.readonly.body':
+    'This is what can be shown: {n} items that fail the checks are left out of this view. It cannot be changed, and nothing here is saved; the stored data stays as it is.',
+  'project.readonly.bodyOne':
+    'This is what can be shown: 1 item that fails the checks is left out of this view. It cannot be changed, and nothing here is saved; the stored data stays as it is.',
+  'project.readonly.none':
+    'Nothing of this project can be shown: the problems are in its paper, title or sheet layout, which everything else depends on. Export the stored data to keep it.',
   'restore.title': 'Unsaved changes found',
   'restore.body':
     'The last time "{title}" was open, {n} changes were not stored, because the browser or the computer stopped first. The last one was at {time}.',

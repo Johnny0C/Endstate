@@ -350,7 +350,7 @@ The database is `endstate-db`. Until 2026-12-16 it was `nato-sketch-tool`; the a
 
 - Autosave writes the changed records after a short quiet period and on page hide. Each change is written to the journal at once; a save removes the entries it covers (this session, up to its `seq`) in the same transaction, so a change is always in one of the two.
 - Opening a project with journal entries means the last session ended before a save; the app offers to restore them (replayed onto the saved project, then checked as on load) or to open it as last saved (the entries are deleted).
-- Everything is validated with Zod when loaded. Invalid data is never silently fixed: the project is not opened; a report lists the problems, and the stored data can be exported unchanged as an `.endstate` file (stage 7.4). Importing that file is refused with the same problems.
+- Everything is validated with Zod when loaded. Invalid data is never silently fixed: the project is not opened for editing; a report lists the problems, shows read-only what can be shown (the list items that fail are left out of that view, never out of the stored data), and the stored data can be exported unchanged as an `.endstate` file (stage 7.4). Importing that file is refused with the same problems.
 - Browser storage is unencrypted (decision 15), and may be cleared by the browser unless persistent storage is granted. The app asks for it and reminds users to export backups.
 
 ### 10.2 Project file `.endstate`
