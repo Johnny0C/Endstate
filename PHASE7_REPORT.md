@@ -1,6 +1,6 @@
 # Phase 7 report: projects, files, recovery and hosting
 
-Endstate · version 0.7.0 · 2026-12-19 · Status: **waiting for the owner's approval**
+Endstate · version 0.7.0 · 2026-12-19 · Status: **approved by the owner, 2026-12-19**
 
 Written for: the owner, who decides whether Phase 8 (export and printing) can be planned.
 
@@ -112,7 +112,7 @@ New end-to-end checks in this phase, on both the dev build and the zip launcher:
 
 ## 6. Needed from you
 
-1. Your approval of this report. Phase 8 (export and printing) then starts with a plan for you to approve. In it I will raise the classification marking on exports (decision 40 (a)).
+1. ~~Your approval of this report.~~ Given on 2026-12-19. Phase 8 (export and printing) then starts with a plan for you to approve. In it I will raise the classification marking on exports (decision 40 (a)).
 2. When you want the app online, your choices for hosting (`docs/DEPLOYMENT.md`): the address, whether the domain's DNS moves to Cloudflare, Git-connected builds or deploys by hand, and whether the app may be found in search (default: no). The deployment brief stays uncommitted, because the repository is public.
 3. Still open from Phase 5, nothing waits for them: on the review page (`npm run compare`), mark Block (25:270501) "same" and judge the new Boundary (25:110100).
 4. Before any public release: no trademark, domain or app-store search for "Endstate" has been done yet.

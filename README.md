@@ -125,6 +125,6 @@ TypeScript, React and Vite; the planning sheet in HTML at mm scale, and sketches
 | 4 | Symbol library, builder and validation | Done |
 | 5 | Tactical graphics | Done |
 | 6 | Phases, tasks, phase lines on the sheet | Done (`PHASE6_REPORT.md`; plan `docs/phase6/plan.md` and `plan-rework.md`) |
-| 7 | Projects, autosave, import/export, installation | Done (`PHASE7_REPORT.md`; plan `docs/phase7/plan.md`) |
+| 7 | Projects, autosave, import/export, installation | Done and approved (`PHASE7_REPORT.md`; plan `docs/phase7/plan.md`) |
 | 8 | Export and printing | |
 | 9 | Testing and refinement | |
