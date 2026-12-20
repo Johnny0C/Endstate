@@ -427,6 +427,7 @@ Read this file first in every session.
     - `undoRedo.test.ts` finds every exported function in `src` whose return type is `Recipe`; a new one needs a row in `ROWS`. Rows that make ids inside the recipe (duplicates) are compared with their own commit, not with `produce`.
     - The e2e project used for templates is a blank canvas (no Tijdlijn, so no phase lines): the template-with-phases check makes its own planning sheet.
     - 5,000 mixed objects: file 688 kB (2.8 MB unpacked), export 0.5 s, open from the list 0.9 s, import 1.2 s (`PERF_ONLY=file PERF_KIND=mix npm run perf -- 5000`).
+  - **9.3 started (2026-12-19):** the proposal `data/app6e-v1/common-symbols.json` is written (140 codes in 15 groups, `status: "proposal"`; 116 not checked, 23 already judged same, 1 unsure). It waits for the owner's changes and for the local files; the comparison, the frames-and-amplifiers sheet and the review page lists are not started. Not committed yet.
   - **Before 9.3:** this computer has none of the git-ignored local files (`reference/`, `tools/app6_oracle/out/`, `tools/app6_compare/out/`, `tools/aap15/out/`); the owner copies them from `Endstate-local-files.zip`. 9.1 and 9.2 do not need them; 9.3, 9.4 and 9.6 do.
 - Phase 0 spikes (each has a `FINDINGS.md` in `spikes/<name>/`; read that, not the raw outputs):
   - (a) DONE. Symbol source: Annex A tables parsed into a local test oracle; compared with `milsymbol` and `mil-sym-ts`.

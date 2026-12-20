@@ -1,0 +1,221 @@
+{
+  "about": "Commonly used symbols for the Phase 9 comparison (stage 9.3, decision 73). A proposal: the owner may add or remove codes before the comparison. Names are the code list's.",
+  "status": "proposal",
+  "groups": [
+    {
+      "name": "Command, signal and liaison units",
+      "codes": {
+        "10:110500": "Liaison",
+        "10:111000": "Signal",
+        "10:110200": "Civil Affairs",
+        "10:110300": "Civil–Military Cooperation",
+        "10:110600": "Psychological Operations (PSYOPS)"
+      }
+    },
+    {
+      "name": "Manoeuvre units",
+      "codes": {
+        "10:121100": "Infantry",
+        "10:121101": "Amphibious",
+        "10:121102": "Armoured/Tracked",
+        "10:121104": "Motorized",
+        "10:121105": "Mechanised Infantry with Main Gun System/Heavy Weapon",
+        "10:120500": "Armour",
+        "10:120501": "Reconnaissance/Cavalry",
+        "10:120400": "Anti-armour",
+        "10:120401": "Armoured",
+        "10:120402": "Motorized",
+        "10:120100": "Air Assault with Organic Lift",
+        "10:120600": "Army Aviation/Aviation Rotary Wing",
+        "10:120601": "Reconnaissance",
+        "10:121000": "Combined Arms",
+        "10:121700": "Special Forces",
+        "10:121800": "Special Operations Forces (SOF)",
+        "10:121900": "Unmanned Aircraft Systems (UAS)"
+      }
+    },
+    {
+      "name": "Reconnaissance and surveillance units",
+      "codes": {
+        "10:121300": "Reconnaissance/Cavalry",
+        "10:121301": "Reconnaissance and Surveillance",
+        "10:121303": "Motorized",
+        "10:121200": "Observer",
+        "10:121500": "Sniper",
+        "10:121600": "Surveillance",
+        "10:151200": "Sensor"
+      }
+    },
+    {
+      "name": "Fire support and air defence units",
+      "codes": {
+        "10:130300": "Field Artillery",
+        "10:130301": "Self-propelled Artillery",
+        "10:130303": "Reconnaissance",
+        "10:130400": "Field Artillery Observer",
+        "10:130500": "Joint Fire Support",
+        "10:130800": "Mortar",
+        "10:130802": "Self-Propelled Wheeled",
+        "10:130700": "Missile",
+        "10:130900": "Survey",
+        "10:130100": "Air Defence",
+        "10:130101": "Main Gun System",
+        "10:130102": "Missile"
+      }
+    },
+    {
+      "name": "Engineer and manoeuvre enhancement units",
+      "codes": {
+        "10:140700": "Engineer",
+        "10:140701": "Armour",
+        "10:140702": "Motorized",
+        "10:140703": "Reconnaissance",
+        "10:140800": "Explosive Ordnance Disposal (EOD)",
+        "10:141400": "Mine Clearing",
+        "10:141600": "Mine Laying",
+        "10:141200": "Military Police",
+        "10:141700": "Security",
+        "10:140200": "Combat Support (Manoeuvre Enhancement)"
+      }
+    },
+    {
+      "name": "CBRN units",
+      "codes": {
+        "10:140100": "Chemical Biological Radiological and Nuclear",
+        "10:140102": "Motorized",
+        "10:140103": "Reconnaissance",
+        "10:140104": "Reconnaissance Armoured"
+      }
+    },
+    {
+      "name": "Intelligence and electromagnetic warfare units",
+      "codes": {
+        "10:151000": "Military Intelligence",
+        "10:150500": "Electromagnetic Warfare",
+        "10:150502": "Direction Finding",
+        "10:150503": "Intercept",
+        "10:150504": "Jamming"
+      }
+    },
+    {
+      "name": "Logistics and medical units",
+      "codes": {
+        "10:160600": "Combat Service Support",
+        "10:160200": "All Classes of Supply",
+        "10:160400": "Ammunition",
+        "10:161100": "Maintenance",
+        "10:161300": "Medical",
+        "10:161400": "Medical Treatment Facility",
+        "10:161700": "Multiple Classes of Supply",
+        "10:161800": "NATO Supply Class I",
+        "10:161900": "NATO Supply Class II",
+        "10:162000": "NATO Supply Class III",
+        "10:162100": "NATO Supply Class IV",
+        "10:162200": "NATO Supply Class V",
+        "10:162500": "Petroleum, Oil and Lubricants",
+        "10:163600": "Transportation",
+        "10:164800": "Water Purification",
+        "10:165200": "Support"
+      }
+    },
+    {
+      "name": "Weapons",
+      "codes": {
+        "15:110100": "Rifle",
+        "15:110200": "Machine Gun",
+        "15:110300": "Grenade Launcher",
+        "15:111100": "Air Defence Missile Launcher",
+        "15:111200": "Antitank Missile Launcher",
+        "15:111400": "Mortar",
+        "15:111402": "Medium",
+        "15:111600": "Multiple Rocket Launcher",
+        "15:111700": "Antitank Rocket Launcher"
+      }
+    },
+    {
+      "name": "Vehicles",
+      "codes": {
+        "15:120101": "Armoured Fighting Vehicle",
+        "15:120102": "Armoured Fighting Vehicle Command and Control",
+        "15:120103": "Armoured Personnel Carrier",
+        "15:120104": "Armoured Personnel Carrier Ambulance",
+        "15:120105": "Armoured Protected Vehicle",
+        "15:120108": "Armoured Personnel Carrier, Recovery",
+        "15:120111": "Light Armoured Reconnaissance",
+        "15:120200": "Tank",
+        "15:120201": "Light",
+        "15:120202": "Medium",
+        "15:120203": "Heavy",
+        "15:140100": "Utility",
+        "15:140200": "Medical",
+        "15:140900": "Petroleum, Oil and Lubricant"
+      }
+    },
+    {
+      "name": "Engineer equipment",
+      "codes": {
+        "15:130100": "Bridge",
+        "15:131000": "Mine Laying Equipment",
+        "15:131101": "Dozer, Armoured",
+        "15:131200": "Armoured Assault",
+        "15:131300": "Armoured Engineer Recon Vehicle (AERV)"
+      }
+    },
+    {
+      "name": "Manoeuvre control points",
+      "codes": {
+        "25:130100": "Action Point (General)",
+        "25:130300": "Checkpoint",
+        "25:130500": "Contact Point",
+        "25:130600": "Coordinating Point",
+        "25:130700": "Decision Point",
+        "25:131100": "Linkup Point",
+        "25:131200": "Passage Point",
+        "25:131400": "Rally Point",
+        "25:131500": "Release Point",
+        "25:131600": "Start Point",
+        "25:132100": "Key Terrain",
+        "25:132200": "Control Point (CP)",
+        "25:132300": "Vital Ground",
+        "25:160100": "Observation Post/Outpost (unspecified)",
+        "25:160300": "Target Reference Point"
+      }
+    },
+    {
+      "name": "Fire support, obstacle and CBRN points",
+      "codes": {
+        "25:240601": "Point or Single Target",
+        "25:250100": "Firing Point",
+        "25:250200": "Hide Point",
+        "25:280200": "Antipersonnel Mine",
+        "25:280300": "Antitank Mine",
+        "25:280600": "Unspecified Mine",
+        "25:281300": "Chemical Event",
+        "25:281800": "General Decontamination Point/Site"
+      }
+    },
+    {
+      "name": "Sustainment points",
+      "codes": {
+        "25:320101": "Ambulance Exchange Point",
+        "25:320200": "Ammunition Supply Point",
+        "25:320500": "Casualty Collection Point",
+        "25:320800": "Enemy Prisoner of War (EPW) Collection Point",
+        "25:321000": "Maintenance Collection Point (MCP)",
+        "25:321100": "Medical Evacuation Point (MEDEVAC) Pick-Up Point",
+        "25:321200": "Rearm, Refuel and Resupply Point (R3P)",
+        "25:321400": "Traffic Control Post (TCP)",
+        "25:321700": "General Supply Point"
+      }
+    },
+    {
+      "name": "Mission tasks (points)",
+      "codes": {
+        "25:340900": "Destroy",
+        "25:341400": "Interdict",
+        "25:341600": "Neutralize",
+        "25:344300": "Defeat"
+      }
+    }
+  ]
+}
