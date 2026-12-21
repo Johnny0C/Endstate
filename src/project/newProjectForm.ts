@@ -18,7 +18,7 @@ export interface NewProjectForm {
 }
 
 /** The orientation the template suggests; the blank canvas has no suggestion. */
-export function suggestedOrientation(mode: ProjectMode): Orientation | undefined {
+function suggestedOrientation(mode: ProjectMode): Orientation | undefined {
   return templateFor(mode).suggestedOrientation;
 }
 
@@ -61,7 +61,7 @@ export function withPaper(form: NewProjectForm, paper: IsoSize | 'custom'): NewP
   return { ...form, paper, widthMm: String(page.w), heightMm: String(page.h) };
 }
 
-export type FormResult =
+type FormResult =
   { ok: true; paper: Paper } | { ok: false; errors: { width?: StringKey; height?: StringKey } };
 
 /** The Paper value the form describes, or the message for each side that is not acceptable. */

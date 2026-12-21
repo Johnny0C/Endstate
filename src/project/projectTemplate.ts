@@ -67,7 +67,7 @@ export function templateFromProject(
   return ProjectTemplateSchema.parse(template);
 }
 
-export interface FromTemplateOptions {
+interface FromTemplateOptions {
   title?: string;
   now?: Date;
   newId: () => string;

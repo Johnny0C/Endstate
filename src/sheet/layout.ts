@@ -97,7 +97,7 @@ export function resolveSizes(
 }
 
 /** The fractions in force for a split: the project's sizes when they are valid, else the template's. */
-export function fractionsFor(split: SplitNode, splitSizes: Readonly<Record<string, number[]>>): number[] {
+function fractionsFor(split: SplitNode, splitSizes: Readonly<Record<string, number[]>>): number[] {
   const own = splitSizes[split.id];
   if (own && !splitSizeProblem(own, split.children.length)) return own;
   return split.sizes;

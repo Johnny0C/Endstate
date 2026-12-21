@@ -11,9 +11,9 @@ export const LABEL_SIZES_MM = [NORMAL_LABEL_MM, MINIMUM_LABEL_MM] as const;
 export const LABEL_LINE_HEIGHT = 1.15;
 
 /** Width in mm of `text` set in the label's bold face at `sizeMm`. */
-export type Measure = (text: string, sizeMm: number) => number;
+type Measure = (text: string, sizeMm: number) => number;
 
-export interface LabelFit {
+interface LabelFit {
   sizeMm: number;
   lines: string[];
   /** True if the text does not fit even at the minimum size: it is clipped on paper. */
@@ -70,7 +70,7 @@ let context: CanvasRenderingContext2D | null | undefined;
  * Measures with the sheet's own font (Roboto, bold), on a canvas. Measured at 100 px and scaled, so
  * the result does not depend on the screen zoom. Without a canvas (tests, server) it estimates.
  */
-export const canvasMeasure: Measure = (text, sizeMm) => {
+const canvasMeasure: Measure = (text, sizeMm) => {
   if (context === undefined) {
     context = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
   }

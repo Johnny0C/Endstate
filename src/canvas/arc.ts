@@ -5,7 +5,7 @@ import { dist, type Box, type Point } from './geometry';
 
 export const MAX_BEND = 270;
 
-export const clampBend = (deg: number) => Math.min(MAX_BEND, Math.max(-MAX_BEND, Math.round(deg)));
+const clampBend = (deg: number) => Math.min(MAX_BEND, Math.max(-MAX_BEND, Math.round(deg)));
 
 export interface Arc {
   centre: Point;

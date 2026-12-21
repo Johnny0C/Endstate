@@ -13,7 +13,7 @@ type Stroke = {
 
 // ---- Draw order (data model §4) ----
 
-export interface DrawGroup {
+interface DrawGroup {
   /** 'base' for the base level, else the layer id. */
   key: string;
   opacity: number;
@@ -158,7 +158,7 @@ export interface FontSpec {
 /** Width in mm of `text` in `font`. */
 export type TextMeasure = (text: string, font: FontSpec) => number;
 
-export interface TextLayout {
+interface TextLayout {
   sizeMm: number;
   lineHeightMm: number;
   lines: string[];

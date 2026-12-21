@@ -9,11 +9,11 @@ import { turnPoint } from './turn';
 
 type Drawing = Extract<SketchObject, { kind: 'drawing' }>;
 export type TextObject = Extract<Drawing, { shape: 'text' }>;
-export type TextBox = NonNullable<TextObject['box']>;
+type TextBox = NonNullable<TextObject['box']>;
 type TextPart = Pick<TextObject, 'x' | 'y' | 'text' | 'font' | 'box'> & { rotation?: number };
 
 /** The box width `text` needs to stay unwrapped: rounded up, so rounding never causes a wrap. */
-export function snugWidth(text: string, font: TextObject['font'], measure: TextMeasure): number {
+function snugWidth(text: string, font: TextObject['font'], measure: TextMeasure): number {
   const { w } = layoutText(text, font, undefined, measure);
   return Math.ceil((w + 2 * TEXT_PADDING_MM + 0.02) * 10) / 10;
 }

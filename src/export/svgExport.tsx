@@ -148,7 +148,7 @@ async function fontCss(faces: ReadonlySet<string>): Promise<string> {
   return rules.join('\n');
 }
 
-export interface SvgOptions {
+interface SvgOptions {
   /** Embed the fonts (default). Tests leave them out: there is no file server. */
   embedFonts?: boolean;
 }

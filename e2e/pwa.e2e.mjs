@@ -898,7 +898,7 @@ async function suite(kind, port) {
         symbol(120, 60, sidc('10', '140701')),
         symbol(145, 60, sidc('10', '121100', { sector1: '73' })),
         symbol(170, 60, sidc('11', '110100')),
-        // A boundary: not drawn until stage 5.2, but it loads the library for lines and areas.
+        // A boundary: it loads the library for lines and areas.
         {
           id: crypto.randomUUID(),
           hidden: false,

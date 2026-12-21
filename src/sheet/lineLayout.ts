@@ -12,7 +12,7 @@ import { pageSizeMm } from '../model/paper';
 import { textScale } from './textScale';
 
 /** Lines stay at least this far from each other and from the Tijdlijn's left edge. */
-export const LINE_GAP_MM = 2;
+const LINE_GAP_MM = 2;
 /** One arrow-key press moves a line this far; with Shift, ten times as far. */
 export const LINE_KEY_STEP_MM = 1;
 export const LINE_KEY_STEP_BIG_MM = 10;
@@ -70,12 +70,12 @@ export const lineShare = (mm: number, g: LineGeometry) => (g.timeline.w > 0 ? mm
 export const gapShare = (g: LineGeometry) => lineShare(LINE_GAP_MM, g);
 
 /** A piece of a column's text: the name is bold, the start is not. */
-export interface Run {
+interface Run {
   text: string;
   bold: boolean;
 }
 
-export interface PhaseColumn {
+interface PhaseColumn {
   phaseId: string;
   /** x of the column's left edge and its line, in mm on the page. */
   x: number;

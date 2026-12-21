@@ -7,7 +7,7 @@ import type { Phase } from '../model/schema';
 import { formatDateTime, momentsAt, parseDate, parseTime } from '../model/time';
 
 /** A start and, for a phase, the start of the next one. */
-export interface Period {
+interface Period {
   start?: string | undefined;
   end?: string | undefined;
 }
@@ -32,7 +32,7 @@ const NO_START: Start = { start: undefined, startTime: undefined };
 const clockText = (hhmm: string) => hhmm.replace(':', '');
 
 /** The texts in the two fields for a stored time. */
-export function fieldsOf(iso: string | undefined): { date: string; time: string } {
+function fieldsOf(iso: string | undefined): { date: string; time: string } {
   const [date = '', time = ''] = (iso === undefined ? '' : formatDateTime(iso)).split(' ');
   return { date, time };
 }

@@ -10,7 +10,7 @@ import { MINIMUM_LABEL_MM } from './labelFit';
 import { contentRect, type Rect } from './layout';
 
 export const TASK_COLUMNS = ['nr', 'task', 'who', 'time', 'phase'] as const;
-export type TaskColumn = (typeof TASK_COLUMNS)[number];
+type TaskColumn = (typeof TASK_COLUMNS)[number];
 
 /** The headings are sheet labels, so they can be renamed per project (decision 5). */
 export const HEADING_KEYS = {
@@ -51,7 +51,7 @@ export interface TableRow {
   heightMm: number;
 }
 
-export interface TaskTableLayout {
+interface TaskTableLayout {
   sizeMm: number;
   widthsMm: Record<TaskColumn, number>;
   header: TableRow;

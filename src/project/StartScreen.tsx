@@ -64,7 +64,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const orientationLabel = (o: 'portrait' | 'landscape') => t(`orientation.${o}`);
 const hasFiles = (e: DragEvent) => e.dataTransfer.types.includes('Files');
 
-export type ImportOutcome =
+type ImportOutcome =
   | { id: string }
   /** A template file: stored under Templates (stage 7.5), with its name. */
   | { template: string }
@@ -78,7 +78,7 @@ export type ImportOutcome =
  * a stored project. Without a password, a protected file gives `locked`. A template file is stored
  * as a new template, also with a new id.
  */
-export async function importBytes(name: string, bytes: Uint8Array, password?: string): Promise<ImportOutcome> {
+async function importBytes(name: string, bytes: Uint8Array, password?: string): Promise<ImportOutcome> {
   const read: ReadResult =
     password === undefined ? readProjectFile(bytes) : await readEncryptedProjectFile(bytes, password);
   if (!read.ok) {

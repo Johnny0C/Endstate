@@ -22,7 +22,7 @@ interface Place {
   with?: string;
 }
 /** No place: drawn by the library (Q, the arrow for the direction of movement). */
-export type FieldSlot = { field: string } & (Place | { x?: undefined });
+type FieldSlot = { field: string } & (Place | { x?: undefined });
 
 interface PointFieldData {
   layouts: Record<string, FieldSlot[]>;

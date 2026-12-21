@@ -10,7 +10,7 @@ export type SvgPart =
   | { tag: 'text'; attrs: PartAttrs; text: string }
   | { tag: 'g'; attrs: PartAttrs; children: SvgPart[] };
 
-export interface ParsedSvg {
+interface ParsedSvg {
   viewBox: { x: number; y: number; w: number; h: number };
   parts: SvgPart[];
 }

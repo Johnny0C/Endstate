@@ -37,7 +37,7 @@ export async function clearJournal(db: SketchDb, projectId: string): Promise<voi
   await db.transaction('rw', db.journal, () => clearCovered(db, projectId, 'all'));
 }
 
-export type ReplayResult = { ok: true; project: Project } | { ok: false; issues: string[] };
+type ReplayResult = { ok: true; project: Project } | { ok: false; issues: string[] };
 
 /**
  * Applies the entries to the saved project, in order, and checks the result as when a project is

@@ -7,7 +7,7 @@ import type { StoredJournalEntry } from '../storage/db';
 import type { Covered } from '../storage/journal';
 import type { ProjectStore } from './store';
 
-export interface JournalOnChange {
+interface JournalOnChange {
   /** The entries written so far, for the save that is about to take the state as it is now. */
   covered(): Covered;
   dispose(): void;

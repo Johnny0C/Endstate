@@ -7,7 +7,7 @@ import type { Project } from '../model/schema';
 import { fitsCanvas, maxDpi, pixelSize, setJpegDpi, setPngDpi, type RasterFormat } from './raster';
 import { embedFonts, pageOf, pictureSvg, type ExportTarget } from './svgExport';
 
-export interface RasterOptions {
+interface RasterOptions {
   format: RasterFormat;
   dpi: number;
   /** JPG quality in per cent (ignored for PNG). */

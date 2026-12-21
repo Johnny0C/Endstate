@@ -28,7 +28,7 @@ export function classificationOf(level: string, caveat: string): Classification 
   return { level: level as Classification['level'], ...(text ? { caveat: text } : {}) };
 }
 
-export interface MarkingPlace {
+interface MarkingPlace {
   /** The page size in mm. */
   page: { w: number; h: number };
   /** The text scale of the page (decision 65). */

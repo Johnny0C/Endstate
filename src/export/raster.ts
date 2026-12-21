@@ -5,7 +5,7 @@
 export type RasterFormat = 'png' | 'jpg';
 
 /** The dpi choices offered; 300 is the default (plan 8, question 3). */
-export const DPI_CHOICES = [150, 300, 600] as const;
+const DPI_CHOICES = [150, 300, 600] as const;
 export const DEFAULT_DPI = 300;
 /** JPG quality choices in per cent; 90 is the default. */
 export const JPG_QUALITIES = [95, 90, 80, 70] as const;
@@ -16,7 +16,7 @@ export const DEFAULT_JPG_QUALITY = 90;
  * 268,435,456 pixels (16,384²). A canvas past that stays empty, so we refuse first.
  */
 export const CANVAS_MAX_SIDE = 16_384;
-export const CANVAS_MAX_AREA = 268_435_456;
+const CANVAS_MAX_AREA = 268_435_456;
 
 const MM_PER_INCH = 25.4;
 

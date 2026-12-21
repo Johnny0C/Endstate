@@ -24,7 +24,7 @@ export type ToolId =
   | 'graphic';
 
 /** How a tool is used: drag from a to b, draw a path, click points, or click once. */
-export type ToolMode = 'none' | 'drag' | 'path' | 'points' | 'click';
+type ToolMode = 'none' | 'drag' | 'path' | 'points' | 'click';
 
 export const TOOLS: readonly { id: ToolId; key: string; mode: ToolMode }[] = [
   { id: 'select', key: 'V', mode: 'none' },
@@ -49,7 +49,7 @@ export function toolForKey(key: string): ToolId | undefined {
 }
 
 /** Freehand and filled-area strokes are simplified to within this distance (plan choice 5). */
-export const SIMPLIFY_MM = 0.2;
+const SIMPLIFY_MM = 0.2;
 
 type Drawing = Extract<SketchObject, { kind: 'drawing' }>;
 /** A drawing object without its identity and state: what a tool makes. */
@@ -78,7 +78,7 @@ export function closedPaint(tool: ToolId, s: DrawStyle) {
 }
 
 /** Where a drag tool's end point really lands: Shift snaps lines to 45°. */
-export function dragEnd(tool: ToolId, a: Point, b: Point, shift: boolean): Point {
+function dragEnd(tool: ToolId, a: Point, b: Point, shift: boolean): Point {
   return shift && (tool === 'line' || tool === 'arrow') ? constrain45(a, b) : b;
 }
 

@@ -17,7 +17,6 @@ export const en = {
   'footer.flag.nl': 'Flag of the Netherlands',
   'footer.flag.ua': 'Flag of Ukraine',
 
-  'nav.home': 'Projects',
   'nav.notFound.title': 'Page not found',
   'nav.notFound.body': 'There is nothing at this address.',
   'nav.notFound.back': 'Back to projects',
@@ -864,7 +863,6 @@ export const en = {
   'validation.templateSketchTwice': 'Template sketch number {index} is shown more than once.',
   'validation.templateHasObjects': 'A project template stores structure only; its layers must be empty.',
 
-  'menu.help': 'Help',
   'menu.about': 'About',
 
   'about.title': 'About',

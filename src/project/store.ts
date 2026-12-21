@@ -44,7 +44,7 @@ export interface ProjectStore {
   canRedo(): boolean;
 }
 
-export interface StoreOptions {
+interface StoreOptions {
   historyLimit?: number;
   /** Clock for modifiedAt; injectable for tests. */
   now?: () => Date;

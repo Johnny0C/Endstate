@@ -31,9 +31,9 @@ export interface StoredJournalEntry {
 /** A saved symbol, line or area (favorites.ts). Stored as written; validated only when read back. */
 export type StoredFavorite = Record<string, unknown> & { id: string };
 
-export const DB_NAME = 'endstate-db';
+const DB_NAME = 'endstate-db';
 /** The database's name before the product was called Endstate. Copied once, never changed. */
-export const OLD_DB_NAME = 'nato-sketch-tool';
+const OLD_DB_NAME = 'nato-sketch-tool';
 /** The `meta` record that says the old database was dealt with. */
 const COPIED = 'copiedFromOldDatabase';
 

@@ -7,7 +7,7 @@ import type { Recipe } from '../project/store';
 import { CommitField } from '../shell/CommitField';
 import { ConfirmDialog } from '../shell/ConfirmDialog';
 
-export interface PlanItem {
+interface PlanItem {
   id: string;
   name: string;
   /** In front of the name: the number of a phase or task. */

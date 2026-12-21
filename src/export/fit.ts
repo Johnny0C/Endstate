@@ -5,7 +5,7 @@
 /** The room kept free around a fitted sketch, for the marking and the scale (as the sheet's margins). */
 export const FIT_MARGIN_MM = 8;
 
-export interface Fitted {
+interface Fitted {
   /** The page: the project's paper, turned when that fits the sketch better. */
   page: { w: number; h: number };
   /** Where the sketch is drawn on the page, in mm. */

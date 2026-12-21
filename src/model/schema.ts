@@ -19,12 +19,12 @@ export const TEMPLATE_SCHEMA_VERSION = 1;
 
 // ---- Shared value types (data model §1) ----
 
-export const EntityId = z.string().regex(UUID_PATTERN, { error: () => t('validation.id') });
+const EntityId = z.string().regex(UUID_PATTERN, { error: () => t('validation.id') });
 /** ISO 8601 with an offset, e.g. 2026-12-14T17:00:00+01:00 (decision 6). */
-export const DateTime = z.iso.datetime({ offset: true });
+const DateTime = z.iso.datetime({ offset: true });
 /** A time of day without a date, "HH:MM" in Dutch time (decision 61). */
-export const ClockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
-export const Color = z
+const ClockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const Color = z
   .string()
   .regex(/^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/, { error: () => t('validation.color') });
 const Mm = z.number();
@@ -109,7 +109,7 @@ export interface Folder {
 }
 export type LayerNode = Folder | Layer;
 
-export const LayerNodeSchema: z.ZodType<LayerNode> = z.lazy(() =>
+const LayerNodeSchema: z.ZodType<LayerNode> = z.lazy(() =>
   z.discriminatedUnion('kind', [
     LayerSchema,
     z.strictObject({
@@ -136,7 +136,7 @@ const objectBase = {
 };
 
 /** Symbol sets in scope (decision 1). Widened later without redesign. */
-export const SYMBOL_SETS = ['10', '11', '15', '20', '25', '27', '40'] as const;
+const SYMBOL_SETS = ['10', '11', '15', '20', '25', '27', '40'] as const;
 
 /**
  * SIDC fields (§5.1). Only the digit format is checked here. Whether entity and sectors exist in
@@ -182,7 +182,7 @@ export const SymbolObjectSchema = z.strictObject({
 });
 
 /** Point count per code is checked against the code list in Phase 5. */
-export const TacticalGraphicObjectSchema = z.strictObject({
+const TacticalGraphicObjectSchema = z.strictObject({
   ...objectBase,
   kind: z.literal('tacticalGraphic'),
   sidc: SidcSchema,
@@ -196,7 +196,7 @@ export const TacticalGraphicObjectSchema = z.strictObject({
   modifiers: Modifiers,
 });
 
-export const StrokeSchema = z.strictObject({
+const StrokeSchema = z.strictObject({
   color: Color,
   widthMm: z.number().positive(),
   dash: z.union([z.enum(['solid', 'dashed', 'dotted']), z.array(z.number().positive()).min(1)]),
@@ -204,7 +204,7 @@ export const StrokeSchema = z.strictObject({
 });
 const Fill = z.strictObject({ color: Color });
 const Arrow = z.enum(['none', 'open', 'filled']);
-export const FontSchema = z.strictObject({
+const FontSchema = z.strictObject({
   family: z.enum(['Roboto', 'Open Sans', 'Arimo']),
   sizePt: z.number().positive(),
   bold: z.boolean(),
@@ -336,7 +336,7 @@ export const TaskSchema = z.strictObject({
 });
 export type Task = z.infer<typeof TaskSchema>;
 
-export const TimelineEntrySchema = z.strictObject({
+const TimelineEntrySchema = z.strictObject({
   id: EntityId,
   kind: z.enum(['milestone', 'event']),
   time: DateTime,
@@ -345,14 +345,12 @@ export const TimelineEntrySchema = z.strictObject({
   phaseId: EntityId.optional(),
   sketchId: EntityId.optional(),
 });
-export type TimelineEntry = z.infer<typeof TimelineEntrySchema>;
 
-export const TimelineSchema = z.strictObject({
+const TimelineSchema = z.strictObject({
   start: DateTime.optional(),
   end: DateTime.optional(),
   entries: z.array(TimelineEntrySchema),
 });
-export type Timeline = z.infer<typeof TimelineSchema>;
 
 // ---- Classification marking (§3, decision 67) ----
 
@@ -363,7 +361,6 @@ export const CLASSIFICATION_LEVELS = [
   'NATO SECRET',
   'COSMIC TOP SECRET',
 ] as const;
-export type ClassificationLevel = (typeof CLASSIFICATION_LEVELS)[number];
 /** The longest free text after the level, e.g. "REL TO NLD". */
 export const CAVEAT_MAX = 60;
 

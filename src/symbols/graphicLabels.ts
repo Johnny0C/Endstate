@@ -46,14 +46,14 @@ type Row = { text: string; bold?: boolean; color?: string } | { figure: Figure }
 const rowWidth = (r: Row) => ('figure' in r ? r.figure.w : textWidth(r.text, SIZE, r.bold ?? false));
 const rowHeight = (r: Row) => ('figure' in r ? r.figure.h + AIR : LEADING);
 
-export interface PlacedLabel {
+interface PlacedLabel {
   parts: SvgPart[];
   box: TurnedBox;
   /** Interrupts the lines of the graphic too, not only its hatching. */
   onLine: boolean;
 }
 
-export interface LabelSource {
+interface LabelSource {
   entity: string;
   points: Line;
   /** A smooth line or arrow: the curve between each two of its points. */
@@ -139,7 +139,7 @@ function rowsOf(label: GraphicLabel, s: LabelSource): Row[] {
  * The angle that keeps a text along `dir` readable from the bottom of the page; along a vertical line it
  * reads upward, as in the example of a bridge (25:271100).
  */
-export function upright(dir: Pt): number {
+function upright(dir: Pt): number {
   const a = angleOf(dir);
   if (a > Math.PI / 2 - 1e-6) return a - Math.PI;
   return a < -Math.PI / 2 - 1e-6 ? a + Math.PI : a;

@@ -6,8 +6,8 @@ import { z } from 'zod';
 import { t } from '../i18n/t';
 import { SMALLEST_SIDE_MM } from './paper';
 
-export const BLOCK_KINDS = ['text', 'fields', 'timeline', 'sketchArea', 'tasks'] as const;
-export type BlockKind = (typeof BLOCK_KINDS)[number];
+const BLOCK_KINDS = ['text', 'fields', 'timeline', 'sketchArea', 'tasks'] as const;
+type BlockKind = (typeof BLOCK_KINDS)[number];
 
 /** Template node ids and label keys: readable names such as "opdracht". */
 export const NodeId = z.string().regex(/^[A-Za-z][A-Za-z0-9_-]*$/);
@@ -34,7 +34,7 @@ export interface SplitNode {
 }
 export type LayoutNode = SplitNode | BlockNode;
 
-export const LayoutNodeSchema: z.ZodType<LayoutNode> = z.lazy(() =>
+const LayoutNodeSchema: z.ZodType<LayoutNode> = z.lazy(() =>
   z.discriminatedUnion('type', [
     z.strictObject({
       type: z.literal('split'),
@@ -97,7 +97,7 @@ export function minSizeMm(node: LayoutNode): { w: number; h: number } {
   return node.direction === 'row' ? { w: sum('w'), h: max('h') } : { w: max('w'), h: sum('h') };
 }
 
-export const SIZE_SUM_TOLERANCE = 0.001;
+const SIZE_SUM_TOLERANCE = 0.001;
 
 /** Checks one split's fractions (rule 3). Also used for the user's divider sizes in a project. */
 export function splitSizeProblem(sizes: number[], childCount: number): string | undefined {
@@ -111,7 +111,7 @@ export function splitSizeProblem(sizes: number[], childCount: number): string | 
 
 const SINGLE_KINDS: BlockKind[] = ['sketchArea', 'timeline', 'tasks'];
 
-export function templateRuleIssues(tpl: SheetTemplate): RuleIssue[] {
+function templateRuleIssues(tpl: SheetTemplate): RuleIssue[] {
   const issues: RuleIssue[] = [];
   const nodes = walkLayout(tpl.root);
 
@@ -184,7 +184,7 @@ export function templateRuleIssues(tpl: SheetTemplate): RuleIssue[] {
   return issues;
 }
 
-export type TemplatePurpose = 'planningSheet' | 'blankCanvas';
+type TemplatePurpose = 'planningSheet' | 'blankCanvas';
 
 /** Rule 8: a template with no blocks is valid only as the Blank canvas template, and vice versa. */
 export function checkRule8(tpl: Pick<SheetTemplate, 'root'>, purpose: TemplatePurpose): string | undefined {
@@ -194,7 +194,7 @@ export function checkRule8(tpl: Pick<SheetTemplate, 'root'>, purpose: TemplatePu
   return undefined;
 }
 
-export type TemplateCheck = { ok: true; template: SheetTemplate } | { ok: false; issues: string[] };
+type TemplateCheck = { ok: true; template: SheetTemplate } | { ok: false; issues: string[] };
 
 /** Validates a template as loaded or imported. Refuses it with messages naming rule and node id. */
 export function validateTemplate(raw: unknown, purpose: TemplatePurpose): TemplateCheck {

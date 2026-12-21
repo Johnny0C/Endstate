@@ -10,7 +10,7 @@ import { UNITS_PER_L } from '../symbols/engine';
 import { ExportMode } from './exportMode';
 import { BOX, InvalidMark, Placeholder, SvgParts } from './SymbolShape';
 
-export type GraphicObject = Extract<SketchObject, { kind: 'tacticalGraphic' }>;
+type GraphicObject = Extract<SketchObject, { kind: 'tacticalGraphic' }>;
 
 /** The placeholder and the mark have the size they have on a symbol of 10 mm. */
 const MARK_SCALE = 10 / UNITS_PER_L;

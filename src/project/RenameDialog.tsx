@@ -5,7 +5,7 @@ import type { StringKey } from '../i18n/en';
 import { t } from '../i18n/t';
 
 /** The dialog's heading, field label and the message for an empty name. */
-export interface RenameTexts {
+interface RenameTexts {
   title: StringKey;
   label: StringKey;
   empty: StringKey;

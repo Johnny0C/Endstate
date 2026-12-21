@@ -33,7 +33,7 @@ export const isGraphicObject = (o: Selectable): o is GraphicObject => o.kind ===
 /** A symbol's basic size L can be set and resized between these. */
 export const MIN_SYMBOL_MM = 2;
 export const MAX_SYMBOL_MM = 500;
-export const clampSymbolMm = (mm: number) => Math.min(MAX_SYMBOL_MM, Math.max(MIN_SYMBOL_MM, round2(mm)));
+const clampSymbolMm = (mm: number) => Math.min(MAX_SYMBOL_MM, Math.max(MIN_SYMBOL_MM, round2(mm)));
 
 /**
  * The objects that can be selected, in draw order (bottom first): shown, not locked, and on the base
@@ -187,7 +187,7 @@ export const CORNER_HANDLES: readonly Handle[] = ['nw', 'ne', 'se', 'sw'];
 /** A side shorter than this is treated as having no size (a horizontal or vertical line). */
 export const FLAT_MM = 0.01;
 /** Resizing never makes the selection smaller than this, and never flips it. */
-export const MIN_RESIZE_MM = 1;
+const MIN_RESIZE_MM = 1;
 
 /** Where a handle sits on a box. */
 export function handlePoint(box: Box, h: Handle): Point {

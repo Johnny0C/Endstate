@@ -39,7 +39,7 @@ export interface GraphicLabel {
   text: string[];
 }
 
-export interface Graphic {
+interface Graphic {
   /** Printed page of the template. */
   page: number;
   rule: string;

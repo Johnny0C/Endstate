@@ -107,13 +107,13 @@ interface Indexed extends LibraryEntry {
   digits: string;
   placeable: boolean;
 }
-export interface SearchIndex {
+interface SearchIndex {
   entries: readonly Indexed[];
   /** By the abbreviation as it is searched for: "a c" for "A/C". */
   abbreviations: ReadonlyMap<string, readonly Abbreviation[]>;
 }
 
-export interface SearchResult {
+interface SearchResult {
   entries: LibraryEntry[];
   /** How many of the other kind match too: lines and areas, or single symbols. */
   others: number;

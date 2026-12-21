@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { getDb } from '../storage/db';
 import type { Favorite, FavoriteStore } from '../storage/favorites';
 
-export type FavoritesState<T> =
+type FavoritesState<T> =
   | { status: 'loading' }
   | { status: 'failed' }
   | { status: 'ready'; favorites: readonly Favorite<T>[] };

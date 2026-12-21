@@ -30,7 +30,7 @@ export function SaveTemplateDialog({ name, onSave, onClose }: Props) {
 }
 
 /** The form inside the dialog. Exported for component tests (jsdom has no modal dialogs). */
-export function SaveTemplateForm({ name, onSave, onClose }: Props & { name: string }) {
+function SaveTemplateForm({ name, onSave, onClose }: Props & { name: string }) {
   const [value, setValue] = useState(name);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();

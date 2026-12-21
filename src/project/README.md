@@ -9,9 +9,9 @@ Creating, holding and showing a project.
   `projectFromTemplate` (new ids, empty content, the template's paper). Pure.
 - `store.ts`: the store. Immer patches; one user action = one undo step; a gesture (drag) is one
   step on release. `modifiedAt` is set outside the history. `useProject()` subscribes a component.
-- `saveOnChange.ts`: Phase 2 saving: the whole project after each committed change, debounced,
+- `saveOnChange.ts`: saving: the whole project after each committed change, debounced,
   never overlapping, retried after a failure. `flush()` is Save now and Ctrl+S (stage 7.3); the
-  status carries the time of the last save. A recovery journal joins it in stage 7.4.
+  status carries the time of the last save. The recovery journal (below) works beside it.
 - `journalOnChange.ts` (stage 7.4): writes each committed change's patches to the journal at once;
   `covered()` tells the save which entries it includes. `flushAllSaves` in `saveOnChange.ts` is used by
   the update banner's Reload.

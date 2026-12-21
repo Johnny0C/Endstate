@@ -10,7 +10,7 @@ import { canBeSmooth, graphicOf } from '../symbols/graphics';
 import { round2, type Point } from './geometry';
 import type { GraphicObject, SymbolObject } from './selection';
 
-export type Attach = NonNullable<SymbolObject['attach']>;
+type Attach = NonNullable<SymbolObject['attach']>;
 
 /** Axes of advance, directions of attack, Counter-Attack and Advance to Contact (plan 9, question 2). */
 const ATTACK_ARROWS: ReadonlySet<string> = new Set(
@@ -20,7 +20,7 @@ export const isAttackArrow = (o: SketchObject): o is GraphicObject =>
   o.kind === 'tacticalGraphic' && ATTACK_ARROWS.has(o.sidc.entity);
 
 /** Units, equipment and the like; not a control measure. */
-export const canBeAttached = (o: SymbolObject) => o.sidc.symbolSet !== '25';
+const canBeAttached = (o: SymbolObject) => o.sidc.symbolSet !== '25';
 
 /** Rounding must not decide on which side of a bend a place is. In mm. */
 const EPS = 1e-6;

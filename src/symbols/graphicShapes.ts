@@ -113,7 +113,7 @@ const circle = (centre: Pt, radius: number): Shape => ({
 /** How far `p` is from the line through `o` along `dir`; never nothing, so that a shape stays visible. */
 const sideways = (o: Pt, dir: Pt, p: Pt) => Math.max(0.5, Math.abs(dot(minus(p, o), right(dir))));
 
-export function rectangleOf(rule: string, p: Line): Pt[] {
+function rectangleOf(rule: string, p: Line): Pt[] {
   const [a, b, c] = p as [Pt, Pt, Pt];
   const dir = direction(a, b);
   const half = sideways(a, dir, c);
@@ -124,7 +124,7 @@ export function rectangleOf(rule: string, p: Line): Pt[] {
 }
 
 /** One part of a sector range fan, between its own limits: inner and outer range. */
-export interface Band {
+interface Band {
   from: number;
   sweep: number;
   inner: number;

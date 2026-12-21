@@ -12,7 +12,7 @@ export function textFieldName(f: TextField): string {
   return f.name;
 }
 
-export interface Described {
+interface Described {
   field: UndrawnField | 'rotation';
   label: string;
   value: string;

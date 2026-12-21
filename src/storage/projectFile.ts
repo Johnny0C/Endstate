@@ -16,14 +16,14 @@ import { formatDateTime, isoInAmsterdam } from '../model/time';
 import { decrypt, encrypt, isKnownEncryption, newEncryption, type Encryption } from './crypto';
 
 export const FILE_EXTENSION = '.endstate';
-export const FILE_FORMAT = 'endstate';
+const FILE_FORMAT = 'endstate';
 const MANIFEST = 'manifest.json';
 const PROJECT = 'project.json';
 const ENCRYPTED = 'project.json.enc';
 /** A template file (stage 7.5) holds this instead of project.json. Never encrypted (decision 62). */
 const TEMPLATE = 'template.json';
 /** Far more than any real project; stops a damaged or hostile file from filling the memory. */
-export const MAX_UNPACKED_BYTES = 256 * 1024 * 1024;
+const MAX_UNPACKED_BYTES = 256 * 1024 * 1024;
 
 export interface Manifest {
   format: typeof FILE_FORMAT;
@@ -52,7 +52,7 @@ export type ReadFailure = {
 };
 export type ReadResult = { ok: true; project: Project; manifest: Manifest } | ReadFailure;
 
-export type TemplateReadResult = { ok: true; template: ProjectTemplate; manifest: Manifest } | ReadFailure;
+type TemplateReadResult = { ok: true; template: ProjectTemplate; manifest: Manifest } | ReadFailure;
 
 function manifestFor(
   content: { schemaVersion: number },

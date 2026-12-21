@@ -49,7 +49,7 @@ export type Selection = { kind: 'block' | 'sketch' | 'frame' | 'phase' | 'task';
  * the whole-page sketch. With the Select tool, a double-click starts editing, and any press outside
  * the sketch (which selects something else, through onSelect) ends it.
  */
-export interface SheetEditing {
+interface SheetEditing {
   sketchId: string | undefined;
   editor: EditorState;
   onEdit: (sketchId: string) => void;

@@ -37,7 +37,7 @@ export function visibleRows(
 }
 
 /** Every node in the tree, top first. */
-export function allNodes(nodes: readonly LayerNode[]): LayerNode[] {
+function allNodes(nodes: readonly LayerNode[]): LayerNode[] {
   return nodes.flatMap((n) => (n.kind === 'folder' ? [n, ...allNodes(n.children)] : [n]));
 }
 

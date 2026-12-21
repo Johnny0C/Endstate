@@ -4,7 +4,7 @@
 // Lines, the layout, dividers and the sketches in frames do not scale. Pure.
 
 /** The short side of A4, where the sheet's text has its base sizes. */
-export const A4_SHORT_MM = 210;
+const A4_SHORT_MM = 210;
 
 /** The factor for the sheet's text on a page of this size; never below 1. */
 export function textScale(page: { w: number; h: number }): number {

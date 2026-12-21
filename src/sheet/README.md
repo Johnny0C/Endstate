@@ -67,6 +67,6 @@ The planning sheet: where its blocks go, how they are edited, how they are drawn
   do not fit the strip at 8.5 pt, it uses 7 pt; if they still do not fit, it is clipped and marked
   (editor only). Measured with the sheet font (Roboto bold) on a canvas, at 100 px and scaled.
 
-Not yet: the editor marks must be left out of exports (Phase 8). Sheet text in blocks is not yet flagged when it overflows; sheet text
-is not yet measured against the PDF output (Phase 8 check, plan risk 1). Font note: the sheet
-uses Roboto (decision 23, owner 2026-12-15), the same font the export will embed.
+The editor marks (clipped labels, cut-off text, tasks left out) are left out of exports (Phase 8);
+block text that does not fit is marked since stage 9.5. Font: the sheet uses Roboto (decision 23),
+the same font the exports embed.

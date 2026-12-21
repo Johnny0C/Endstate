@@ -84,5 +84,5 @@ metric-compatible stand-in), regular, bold and both italics, bundled through `@f
 The selection is view state in the workspace (never stored, never undoable), cleared when the
 view changes; ids that are gone or no longer selectable are dropped.
 
-Not yet: text position uses a typical ascent (0.8 em) and must be
-checked against the PDF in Phase 8.
+Text baselines use the font's own ascent and descent (`fontBox` in `measure.ts`), as CSS places text
+in a line box; the exports match the screen (Phase 8).

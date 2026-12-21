@@ -26,7 +26,7 @@ import { classificationOf } from './marking';
 import { exportWarnings, type ExportWarnings } from './warnings';
 import { startPrintTab, type PrintTab } from './print';
 
-export type PictureFormat = 'pdf' | 'svg' | 'png' | 'jpg';
+type PictureFormat = 'pdf' | 'svg' | 'png' | 'jpg';
 type What = 'sheet' | 'sketch' | 'project';
 
 /**
@@ -90,7 +90,7 @@ export function PictureExportDialog({ open, project, sketch, onClassify, mode, o
 }
 
 /** The form inside the dialog. Exported for component tests (jsdom has no modal dialogs). */
-export function PictureExportForm({
+function PictureExportForm({
   project,
   sketch,
   onClassify,

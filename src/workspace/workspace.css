@@ -1456,10 +1456,6 @@
   stroke: var(--mark-selection);
   stroke-width: 1.5px;
 }
-.graphic-picker__list {
-  height: auto;
-}
-
 .props__check {
   display: flex;
   align-items: center;

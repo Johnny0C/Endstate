@@ -14,7 +14,7 @@ import { blocksOf, validateTemplate, type SheetTemplate } from '../model/templat
 import { isoInAmsterdam } from '../model/time';
 import { BLANK_CANVAS_TEMPLATE, PLANNING_SHEET_TEMPLATE } from '../templates';
 
-export interface NewProjectOptions {
+interface NewProjectOptions {
   mode: ProjectMode;
   paper: Paper;
   title?: string;

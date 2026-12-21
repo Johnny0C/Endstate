@@ -12,7 +12,7 @@ interface Card {
 }
 
 /** Beside the panel the element is in, level with it; growing up in the lower half of the window. */
-export function besidePanel(el: HTMLElement): Card['place'] {
+function besidePanel(el: HTMLElement): Card['place'] {
   const r = el.getBoundingClientRect();
   const left = (el.closest('.panel')?.getBoundingClientRect().right ?? r.right) + GAP_PX;
   if (r.top + r.height / 2 < window.innerHeight / 2) return { left, top: Math.max(r.top, GAP_PX) };

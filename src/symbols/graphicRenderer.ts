@@ -31,7 +31,7 @@ export type GraphicLibrary = Awaited<ReturnType<typeof loadGraphicLibrary>>;
 const BLACK = '#000000';
 const RED = '#FF0000';
 const GREEN = '#00FF00';
-export function graphicColor(entity: string, standardIdentity: string): string {
+function graphicColor(entity: string, standardIdentity: string): string {
   if (graphicOf(entity)?.green) return GREEN;
   // Suspect (5) and hostile (6), as the library of the single symbols does.
   return standardIdentity === '5' || standardIdentity === '6' ? RED : BLACK;
@@ -43,7 +43,7 @@ const PX_PER_UNIT = 12 / UNITS_PER_LABEL;
 const DEGREES_PER_PX = 1e-5;
 
 /** The library's lines for a graphic, as numbers. Throws when it gives none, or something unusable. */
-export function libraryShapes({ MilStdSymbol, Point2D, clsRenderer }: GraphicLibrary): LibraryShapes {
+function libraryShapes({ MilStdSymbol, Point2D, clsRenderer }: GraphicLibrary): LibraryShapes {
   const k = PX_PER_UNIT * DEGREES_PER_PX;
   const converter = {
     GeoToPixels: (p: InstanceType<typeof Point2D>) =>

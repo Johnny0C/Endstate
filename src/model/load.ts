@@ -12,7 +12,7 @@ import {
 import { formatIssues } from './template';
 
 /** A migration turns version n into n + 1. Pure. Each one gets a test with a stored fixture. */
-export type Migration = (data: Record<string, unknown>) => Record<string, unknown>;
+type Migration = (data: Record<string, unknown>) => Record<string, unknown>;
 
 /** Keyed by the version they migrate FROM. */
 export const MIGRATIONS: Readonly<Record<number, Migration>> = {
@@ -24,11 +24,11 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
 };
 
 /** Template migrations, keyed the same way. Templates have their own, because their shape differs. */
-export const TEMPLATE_MIGRATIONS: Readonly<Record<number, Migration>> = {};
+const TEMPLATE_MIGRATIONS: Readonly<Record<number, Migration>> = {};
 
 export type LoadFailure = { ok: false; reason: 'newerVersion' | 'invalid'; issues: string[] };
 export type LoadResult = { ok: true; project: Project } | LoadFailure;
-export type TemplateLoadResult = { ok: true; template: ProjectTemplate } | LoadFailure;
+type TemplateLoadResult = { ok: true; template: ProjectTemplate } | LoadFailure;
 
 /** The version check and the migrations, shared by projects and templates. */
 export function migrate(

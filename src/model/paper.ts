@@ -37,7 +37,7 @@ export function pageSizeMm(paper: Paper): { w: number; h: number } {
   return paper.orientation === 'portrait' ? { w, h } : { w: h, h: w };
 }
 
-export type SideCheck = { ok: true; value: number } | { ok: false; error: StringKey };
+type SideCheck = { ok: true; value: number } | { ok: false; error: StringKey };
 
 /**
  * Checks one custom side as typed by the user. Accepts a number or text ("297", "297.5", "297,5").
@@ -50,10 +50,6 @@ export function checkCustomSide(input: string | number): SideCheck {
   const value = Number(text);
   if (value < CUSTOM_MIN_MM || value > CUSTOM_MAX_MM) return { ok: false, error: 'paper.custom.range' };
   return { ok: true, value };
-}
-
-export function isCustomSideValid(mm: number): boolean {
-  return Number.isFinite(mm) && mm >= CUSTOM_MIN_MM && mm <= CUSTOM_MAX_MM;
 }
 
 /** Short description for lists, e.g. "A4 landscape" or "500 × 300 mm". Not translated: sizes are names. */

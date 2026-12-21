@@ -39,7 +39,7 @@ export function ClassificationDialog({ current, onSave, onClose }: Props) {
 }
 
 /** The form inside the dialog. Exported for component tests (jsdom has no modal dialogs). */
-export function ClassificationForm({
+function ClassificationForm({
   current,
   onSave,
   onClose,

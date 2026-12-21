@@ -95,7 +95,7 @@ export async function rawProject(db: SketchDb, id: string): Promise<StoredProjec
   return { ...record, sketches };
 }
 
-export type ChangeResult = { ok: true; project: Project } | { ok: false; issues: string[] };
+type ChangeResult = { ok: true; project: Project } | { ok: false; issues: string[] };
 
 const failed = (r: Exclude<StoredLoadResult, { ok: true }>): ChangeResult => ({
   ok: false,

@@ -10,7 +10,7 @@ export type Zoom = 'fit' | number;
 /** Room left around the paper when it is fitted, in CSS px. */
 export const FIT_PADDING_PX = 24;
 
-export const clampZoom = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
+const clampZoom = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
 
 /** The zoom factor at which the page fits the view; never above 4 (400%), never zero. */
 export function fitZoom(page: { w: number; h: number }, view: { w: number; h: number }): number {
