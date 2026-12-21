@@ -2744,6 +2744,7 @@ async function suite(kind, port) {
       await page.getByTestId('graphic-details').getByLabel('Tactical assembly area (TAA)').check();
       const areaTexts = page.locator(`[data-testid="paper"] [data-object-id="${line_areaId}"] text`);
       const written = await areaTexts.allTextContents();
+      const [taaTop, nameTop] = await areaTexts.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
       const namedArea = await stored(lineSketch, line_areaId);
       await shot('area-named');
       await page.getByLabel('Identity of the selected lines and areas').selectOption('6');
@@ -2766,8 +2767,9 @@ async function suite(kind, port) {
         JSON.stringify({ id: filledArea.sidc.standardIdentity, mm: filledArea.labelMm, redArea }),
       );
       check(
-        'an assembly area gets a name and is written as TAA; its code stays the same',
-        written.join() === 'TAA RAVEN' &&
+        'an assembly area gets a name below its letters and is written as TAA; its code stays the same',
+        written.join() === 'TAA,RAVEN' &&
+          nameTop > taaTop &&
           namedArea.tactical === true &&
           namedArea.modifiers.T === 'Raven' &&
           namedArea.sidc.entity === '150200',
@@ -3433,6 +3435,43 @@ async function suite(kind, port) {
         return { name: file.suggestedFilename(), text: bytes.toString('latin1'), bytes };
       };
       const svgExport = (what) => pictureExport('svg', what);
+
+      // ---- Stage 9.5: text that does not fit its block is marked on screen, not in the export. ----
+      const opdrachtBox = page.getByTestId('text-opdracht');
+      const longEnough = await opdrachtBox.inputValue();
+      const cutState = () =>
+        opdrachtBox.evaluate((el) => ({
+          marked: el.classList.contains('sheet-text--overflow'),
+          outline: getComputedStyle(el).outlineStyle,
+          scrolled: el.scrollTop,
+          title: el.title,
+        }));
+      await opdrachtBox.fill('Een regel tekst.\n'.repeat(40) + 'Slot.');
+      await page.mouse.click(paperBox.x + 3, paperBox.y + 3);
+      const cutMarked = await cutState();
+      const cutSvg = await svgExport('sheet');
+      await opdrachtBox.click();
+      const cutProps = await page.getByTestId('props-text-cut').textContent({ timeout: 3000 }).catch(() => '');
+      if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(repo, `out/${kind}-text-cut.png`) });
+      await opdrachtBox.fill('Kort.');
+      await page.mouse.click(paperBox.x + 3, paperBox.y + 3);
+      const cutGone = await cutState();
+      await opdrachtBox.fill(longEnough);
+      await page.mouse.click(paperBox.x + 3, paperBox.y + 3);
+      check(
+        'text that does not fit (9.5): a dashed mark and a line in Properties, the text shows from its start, no mark in the export, and none when it fits',
+        cutMarked.marked &&
+          cutMarked.outline === 'dashed' &&
+          cutMarked.scrolled === 0 &&
+          cutMarked.title !== '' &&
+          cutProps.includes('does not fit') &&
+          cutSvg.text.includes('Een regel tekst.') &&
+          !/e0a526|224, ?165, ?38/i.test(cutSvg.text) &&
+          !cutGone.marked &&
+          cutGone.title === '',
+        JSON.stringify({ cutMarked, cutProps, cutGone }),
+      );
+
       const sheetSvg = await svgExport('sheet');
       const paperMm = await page
         .getByTestId('paper')

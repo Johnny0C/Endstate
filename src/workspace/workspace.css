@@ -416,6 +416,13 @@
   border: 0;
   outline: 0;
   resize: none;
+  /* A scrollbar would make the lines shorter than in print; a long text still scrolls while typing. */
+  scrollbar-width: none;
+}
+/* Editor only: part of this text is cut off (stage 9.5). Exports leave marks out. */
+.sheet-text--overflow {
+  outline: 1px dashed var(--mark-warning);
+  outline-offset: -1px;
 }
 .sheet-text--beside-strip {
   margin-left: var(--strip);

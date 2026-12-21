@@ -179,3 +179,4 @@ offline use. Its network function, `SVGLookup.getData()`, is not called anywhere
 - "Name" is field T of the template, 1 to 30 characters, shown where the template has it. It is drawn in capitals.
 - "Tactical assembly area (TAA)" writes TAA for AA in 25:150200. **This is not in APP-6(E) Ver 1**, which has no
   symbol or text for a TAA; AAP-15 has the abbreviation. The code stays that of an assembly area.
+- The name stands below "AA" or "TAA", in the middle of the area (owner; stage 9.5). The standard prints it beside it, "AA BLUE" (p. 420).

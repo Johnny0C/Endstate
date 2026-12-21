@@ -278,6 +278,7 @@ export const en = {
   'sheet.editHint': 'Double-click to draw in it here; Enter opens it full-size',
   'sheet.editing': 'Sketch "{name}", being edited',
   'sheet.clipped': 'clipped',
+  'sheet.textCut': 'This text does not fit: the end is cut off, also in print.',
   'sheet.taskMissing': '1 task does not fit',
   'sheet.tasksMissing': '{n} tasks do not fit',
   'sheet.phaseLine': 'End of phase "{name}": drag, or use the arrow keys (Shift: 10 mm), to move it',
@@ -666,6 +667,10 @@ export const en = {
   'props.size': 'Size: {w} × {h} mm',
   'props.label': 'Label "{name}"',
   'props.heading': 'Column heading "{name}"',
+  'props.textCut':
+    'The text does not fit: the end is cut off, also in print. Make this block larger or the text shorter.',
+  'props.fieldsCut':
+    'The text does not fit in: {names}. The end is cut off, also in print. Make this block larger or the text shorter.',
   'props.taskMissing': '1 task does not fit on the sheet. Make this block higher with the line above or below it.',
   'props.tasksMissing':
     '{n} tasks do not fit on the sheet. Make this block higher with the line above or below it.',
@@ -914,7 +919,7 @@ export const en = {
   'about.cannot.graphicSense':
     'Whether a line or area makes tactical sense, such as boundaries that cross, or an opening that should face the enemy.',
   'about.cannot.graphicOwn':
-    'Not from the standard: the exact curve of a "Smooth" line, the angle at which boundary names become level, and the text "TAA" for a tactical assembly area.',
+    'Not from the standard: the exact curve of a "Smooth" line, the angle at which boundary names become level, the text "TAA" for a tactical assembly area, and the name of an assembly area below "AA" instead of beside it.',
   'about.cannot.planning':
     'Phases and tasks: a task that starts outside its phase gets a note but is allowed. A start of only a time is not compared with other starts, and where a phase line stands on the sheet does not follow from the times.',
   'about.cannot.marking':

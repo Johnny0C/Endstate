@@ -366,10 +366,9 @@ describe('the geometry', () => {
 
 describe('names, and the tactical assembly area (decision 53)', () => {
   it('writes the name in an assembly area, as AA or as TAA', () => {
-    expect(textsOf(draw('150200', { T: 'Raven' }))).toContain('AA RAVEN');
+    expect(textsOf(draw('150200', { T: 'Raven' }))).toEqual(['AA', 'RAVEN']);
     const tactical = engine.drawing({ ...graphic('150200', { T: 'Raven' }), tactical: true });
-    expect(textsOf(tactical)).toContain('TAA RAVEN');
-    expect(textsOf(tactical)).not.toContain('AA RAVEN');
+    expect(textsOf(tactical)).toEqual(['TAA', 'RAVEN']);
     // Also without a name, and only for the assembly area.
     expect(textsOf(engine.drawing({ ...graphic('150200'), tactical: true }))).toContain('TAA');
     expect(textsOf(engine.drawing({ ...graphic('140300'), tactical: true }))).toEqual(['PL', 'PL']);

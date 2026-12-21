@@ -5,7 +5,7 @@
 // "clipped" marks, the overflow marks of labels, the task table and phase columns, and the frames'
 // outlines and names (owner, 2026-12-19): a frame prints as its sketch on white paper.
 import type { TextMeasure } from '../canvas/render';
-import { PT_TO_MM, wrapWords } from '../canvas/render';
+import { PT_TO_MM } from '../canvas/render';
 import { pageSizeMm } from '../model/paper';
 import type { Project } from '../model/schema';
 import type { BlockNode } from '../model/template';
@@ -27,6 +27,14 @@ import {
   tableRect,
   type TableRow,
 } from '../sheet/taskLayout';
+import {
+  baseline,
+  LABEL_MM,
+  layoutBlockTexts,
+  LINE_MM,
+  SHEET_LINE_HEIGHT,
+  type FontBox,
+} from '../sheet/textFit';
 import { textScale } from '../sheet/textScale';
 import { markingItems, markingText } from './marking';
 import { FIT_MARGIN_MM, fitToPaper, scaleText } from './fit';
@@ -40,17 +48,9 @@ export const PAPER = {
   phase: '#1a3a8a',
 } as const;
 
-/** The sheet's sizes, as in SheetView.tsx and workspace.css, in mm on A4 (times the text scale). */
-const TEXT_MM = 3.5;
-const LABEL_MM = 3;
-const SHEET_LINE_HEIGHT = 1.25;
+/** The line spacing of a label in the left strip, as in workspace.css. */
 const LABEL_LINE_HEIGHT = 1.15;
-/** Block borders, phase lines and the task table's rules (not scaled with the text). */
-export const LINE_MM = 0.35;
 const RULE_MM = 0.18;
-
-/** A font's ascent and descent, in em: where the baseline sits in a CSS line box. */
-export type FontBox = (family: string, bold: boolean) => { ascent: number; descent: number };
 
 export interface TextRun {
   text: string;
@@ -107,45 +107,12 @@ export interface SheetPictureLayout {
   missingTasks: number;
 }
 
-/** Where the baseline of a line of text lies below the top of its line box (CSS line-height). */
-export function baseline(
-  sizeMm: number,
-  lineHeight: number,
-  box: { ascent: number; descent: number },
-): number {
-  return (lineHeight * sizeMm - (box.ascent + box.descent) * sizeMm) / 2 + box.ascent * sizeMm;
-}
-
 /** Text cut to fit `maxMm`, with "…" (CSS text-overflow: ellipsis). */
 export function ellipsize(text: string, maxMm: number, width: (s: string) => number): string {
   if (width(text) <= maxMm) return text;
   let cut = text;
   while (cut && width(`${cut}…`) > maxMm) cut = cut.slice(0, -1);
   return cut ? `${cut}…` : '';
-}
-
-/**
- * Wraps text as a textarea does (white-space: pre-wrap, overflow-wrap: break-word): typed line breaks
- * start new lines, lines break between words, and a word wider than the line is broken anywhere.
- */
-export function wrapTextArea(text: string, maxMm: number, width: (s: string) => number): string[] {
-  const broken = (word: string): string[] => {
-    if (width(word) <= maxMm) return [word];
-    const parts: string[] = [];
-    let current = '';
-    for (const char of word) {
-      if (current && width(current + char) > maxMm) {
-        parts.push(current);
-        current = char;
-      } else current += char;
-    }
-    parts.push(current);
-    return parts;
-  };
-  return text.split('\n').flatMap((paragraph) => {
-    const words = paragraph.split(' ').flatMap((w) => (w ? broken(w) : [w]));
-    return wrapWords(words.join(' '), maxMm, width);
-  });
 }
 
 /** Lays out the sheet of `project`, with the text widths of `measure` and the font boxes of `fontBox`. */
@@ -159,6 +126,7 @@ export function layoutSheetPicture(
   const layout = layoutSheet(project.sheet.template, project.sheet.splitSizes, page);
   const { labels, pageSketch } = project.sheet;
   const overSketch = pageSketch !== undefined;
+  const texts = layoutBlockTexts(project.sheet, page, measure, fontBox);
   const clips: Clip[] = [];
   const items: PictureItem[] = [];
   let missingTasks = 0;
@@ -247,7 +215,7 @@ export function layoutSheetPicture(
     blockBody(block, rect, inside, id, blockClip);
   });
 
-  function topLabel(text: string, inside: Rect, top: number, padRight: number, clipId: string): number {
+  function topLabel(text: string, inside: Rect, top: number, padRight: number, clipId: string) {
     const sizeMm = LABEL_MM * k;
     const room = inside.w - 1.5 * k - padRight;
     lines(
@@ -259,56 +227,38 @@ export function layoutSheetPicture(
       true,
       clipId,
     );
-    return top + k + sizeMm * SHEET_LINE_HEIGHT;
   }
 
-  /** A textarea's text: padding 1 mm (×k) above and below, 1.5 mm at the sides. */
-  function textArea(text: string, box: Rect, padTop: number, id: string) {
-    const sizeMm = TEXT_MM * k;
-    const areaClip = clip(id, box);
-    const wrapped = wrapTextArea(text, box.w - 3 * k, roboto(sizeMm, false));
-    lines(wrapped, box.x + 1.5 * k, box.y + padTop, sizeMm, SHEET_LINE_HEIGHT, false, areaClip);
+  /** The text of a block or field, laid out in textFit.ts, clipped to its box. */
+  function blockText(blockId: string, fieldId: string | undefined, id: string) {
+    const t = texts.find((x) => x.blockId === blockId && x.fieldId === fieldId);
+    if (t) lines(t.lines, t.x, t.top, t.sizeMm, SHEET_LINE_HEIGHT, false, clip(id, t.box));
   }
 
   function blockBody(block: BlockNode, rect: Rect, inside: Rect, id: string, blockClip: string) {
     const label = block.labelKey !== undefined ? (labels[block.labelKey] ?? '') : '';
-    const content = project.sheet.blocks[block.id];
 
-    if (block.kind === 'fields' && content?.kind === 'fields') {
+    if (block.kind === 'fields') {
       const fields = block.fields ?? [];
       const fh = inside.h / Math.max(1, fields.length);
       fields.forEach((f, i) => {
         const top = inside.y + i * fh;
         const fieldLabel = labels[f.labelKey] ?? '';
-        const text = content.fields[f.id] ?? '';
         if (block.labelPosition === 'top') {
-          const below = topLabel(fieldLabel, inside, top, 1.5 * k, blockClip);
-          textArea(text, { x: inside.x, y: below, w: inside.w, h: top + fh - below }, 0.5 * k, `${id}f${i}`);
+          topLabel(fieldLabel, inside, top, 1.5 * k, blockClip);
         } else {
-          // Beside its text: as wide as the label (nowrap), at least 16 mm (×k).
-          const sizeMm = LABEL_MM * k;
-          const labelW = Math.max(16 * k, 1.5 * k + roboto(sizeMm, true)(fieldLabel));
-          lines([fieldLabel], inside.x + 1.5 * k, top + k, sizeMm, SHEET_LINE_HEIGHT, true, blockClip);
-          textArea(text, { x: inside.x + labelW, y: top, w: inside.w - labelW, h: fh }, k, `${id}f${i}`);
+          lines([fieldLabel], inside.x + 1.5 * k, top + k, LABEL_MM * k, SHEET_LINE_HEIGHT, true, blockClip);
         }
+        blockText(block.id, f.id, `${id}f${i}`);
       });
       return;
     }
 
     const strip = block.labelPosition === 'left-vertical';
-    let top = inside.y;
     if (strip) verticalLabel(label, inside, id);
-    else top = topLabel(label, inside, inside.y, block.labelPosition === 'top' ? 1.5 * k : 0, blockClip);
+    else topLabel(label, inside, inside.y, block.labelPosition === 'top' ? 1.5 * k : 0, blockClip);
 
-    if (block.kind === 'text' && content?.kind === 'text') {
-      const left = strip ? Math.min(LABEL_STRIP_MM * k, inside.w) : 0;
-      textArea(
-        content.text,
-        { x: inside.x + left, y: top, w: inside.w - left, h: inside.y + inside.h - top },
-        k,
-        `${id}t`,
-      );
-    }
+    if (block.kind === 'text') blockText(block.id, undefined, `${id}t`);
     if (block.kind === 'tasks') taskTable(block, rect, id);
     if (block.kind === 'sketchArea') {
       const area = contentRect(block, rect, k);

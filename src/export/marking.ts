@@ -3,7 +3,8 @@
 // SheetPicture.tsx (exports) and SheetView's MarkingOverlay (screen) alike.
 import { PT_TO_MM, type TextMeasure } from '../canvas/render';
 import type { Classification } from '../model/schema';
-import { baseline, ellipsize, PAPER, type FontBox, type PictureItem } from './pictureLayout';
+import { baseline, type FontBox } from '../sheet/textFit';
+import { ellipsize, PAPER, type PictureItem } from './pictureLayout';
 
 /** The marking's size on A4, before the text scale (decision 65). */
 export const MARKING_PT = 9;

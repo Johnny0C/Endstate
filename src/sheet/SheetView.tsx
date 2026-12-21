@@ -33,6 +33,8 @@ import {
 } from './frames';
 import { SketchCanvas, type EditorState } from '../canvas/SketchCanvas';
 import { fitVerticalLabel } from './labelFit';
+import { LABEL_MM, TEXT_MM, type BlockText } from './textFit';
+import { useCutTexts } from './useBlockTexts';
 import { setBlockField, setBlockText, setFrameRect, setSplitSizes } from './ops';
 import { TaskTable } from './TaskTable';
 import { PhaseLines } from './PhaseLines';
@@ -55,10 +57,6 @@ export interface SheetEditing {
   onMiss: () => void;
 }
 
-/** Sheet type sizes in mm on A4: about 10 pt text and 8.5 pt bold labels. Larger paper multiplies
- * them by textScale(), and the CSS multiplies the room around text with `--tmm`. */
-const TEXT_MM = 3.5;
-const LABEL_MM = 3;
 /** One arrow-key press on a focused divider or frame moves it this far. */
 const KEY_STEP_MM = 1;
 /** A press on a frame becomes a drag only after the pointer moves this far (CSS px). */
@@ -93,6 +91,8 @@ export function SheetView({ project, store, scale, selection, onSelect, onOpen, 
   const editedFrame = project.sheet.frames.find((f) => f.sketchId === editing.sketchId);
   const area = editedFrame && sketchAreaRect(project);
   const spotlight = editedFrame && area && visibleFrameRect(editedFrame, area);
+  // Texts that are cut off at the edge of their block (stage 9.5).
+  const cut = useCutTexts(project);
   const px = (mm: number) => mm * scale;
   const box = (r: Rect) => ({ left: px(r.x), top: px(r.y), width: px(r.w), height: px(r.h) });
 
@@ -123,6 +123,11 @@ export function SheetView({ project, store, scale, selection, onSelect, onOpen, 
         if (e.target !== e.currentTarget || e.button !== 0) return;
         if (drawing) editing.onMiss();
         else onSelect(null);
+      }}
+      // A long text scrolls while it is typed. Afterwards the sheet shows its start again, as it prints.
+      onBlur={(e) => {
+        if (e.target instanceof HTMLTextAreaElement && e.target.classList.contains('sheet-text'))
+          e.target.scrollTop = 0;
       }}
     >
       {pageSketch && (
@@ -199,6 +204,7 @@ export function SheetView({ project, store, scale, selection, onSelect, onOpen, 
           <BlockBody
             block={block}
             rect={rect}
+            cut={cut}
             project={project}
             store={store}
             scale={scale}
@@ -276,6 +282,7 @@ function VerticalLabel({ text, lengthMm, scale, k }: { text: string; lengthMm: n
 function BlockBody({
   block,
   rect,
+  cut,
   project,
   store,
   scale,
@@ -286,6 +293,7 @@ function BlockBody({
 }: {
   block: BlockNode;
   rect: Rect;
+  cut: readonly BlockText[];
   project: Project;
   store: ProjectStore;
   scale: number;
@@ -299,6 +307,8 @@ function BlockBody({
   const content = project.sheet.blocks[block.id];
   const k = textScale(pageSizeMm(project.paper));
 
+  const isCut = (fieldId?: string) => cut.some((x) => x.blockId === block.id && x.fieldId === fieldId);
+
   if (block.kind === 'fields' && content?.kind === 'fields') {
     // Each field has its own label: above its text ("top") or beside it (any other position).
     const fieldLabels = block.labelPosition === 'top' ? 'top' : 'inline';
@@ -309,7 +319,8 @@ function BlockBody({
             <Label text={labels[f.labelKey] ?? ''} position={fieldLabels} scale={scale} k={k} />
             <CommitField
               multiline
-              className="sheet-text"
+              className={`sheet-text ${isCut(f.id) ? 'sheet-text--overflow' : ''}`}
+              title={isCut(f.id) ? t('sheet.textCut') : undefined}
               label={labels[f.labelKey] ?? f.id}
               value={content.fields[f.id] ?? ''}
               onCommit={(text) => store.commit(setBlockField(block.id, f.id, text))}
@@ -332,7 +343,8 @@ function BlockBody({
       {block.kind === 'text' && content?.kind === 'text' && (
         <CommitField
           multiline
-          className={`sheet-text ${strip ? 'sheet-text--beside-strip' : ''}`}
+          className={`sheet-text ${strip ? 'sheet-text--beside-strip' : ''} ${isCut() ? 'sheet-text--overflow' : ''}`}
+          title={isCut() ? t('sheet.textCut') : undefined}
           label={label || block.id}
           value={content.text}
           onCommit={(text) => store.commit(setBlockText(block.id, text))}

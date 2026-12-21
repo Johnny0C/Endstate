@@ -83,6 +83,7 @@
   "220100": "Changed: the letter is level, and the information stands beside the line, near its end.",
   "220101": "Changed: the letter is level, and the information stands beside the line, near its end.",
   "220102": "Changed: the letter is level, and the information stands beside the line, near its end.",
+  "150200": "Changed at the owner's request: the name stands below AA (or TAA). The standard prints it beside AA.",
   "220103": "Changed: the letter is level, and the information stands beside the line, near its end.",
   "220104": "Changed: the letter is level, and the information stands beside the line, near its end.",
   "220105": "Changed: the letter is level, and the information stands beside the line, near its end.",
@@ -123,6 +124,7 @@
  },
  "redrawn": {
   "110100": "3d5f59766558",
+  "150200": "a0b076c221e8",
   "151000": "c54aa93b9a00",
   "270503": "d001d4a5ac09",
   "271204": "23b4f2d20677",

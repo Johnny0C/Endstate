@@ -3,15 +3,8 @@ import type { TextMeasure } from '../canvas/render';
 import { pageSizeMm } from '../model/paper';
 import { createProject } from '../project/factory';
 import { idMaker, NOW, richProject } from '../test/fixtures';
-import {
-  baseline,
-  ellipsize,
-  layoutSheetPicture,
-  LINE_MM,
-  PAPER,
-  wrapTextArea,
-  type PictureItem,
-} from './pictureLayout';
+import { baseline, LINE_MM, wrapTextArea } from '../sheet/textFit';
+import { ellipsize, layoutSheetPicture, PAPER, type PictureItem } from './pictureLayout';
 
 /** 0.5 mm per character per 10 mm of font size: simple, so wrapping is predictable. */
 const measure: TextMeasure = (text, font) => text.length * 0.05 * font.sizePt * (25.4 / 72);

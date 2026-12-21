@@ -1314,11 +1314,11 @@
  "amplifiers": {
   "context/3/20": {
    "verdict": "same",
-   "drawing": "70d2783157c7"
+   "drawing": "97f26af3c07f"
   },
   "context/4/20": {
    "verdict": "same",
-   "drawing": "0b5435830a7e"
+   "drawing": "414badbf818f"
   },
   "frame/0/11": {
    "verdict": "same",
@@ -1386,7 +1386,7 @@
   },
   "modifier/10/1/51": {
    "verdict": "same",
-   "drawing": "63b8f9528722"
+   "drawing": "78467a6762b3"
   },
   "modifier/10/1/56": {
    "verdict": "same",
@@ -1410,15 +1410,15 @@
   },
   "modifier/10/1/83": {
    "verdict": "same",
-   "drawing": "24b250e6b481"
+   "drawing": "ea53721cd313"
   },
   "modifier/10/2/48": {
    "verdict": "same",
-   "drawing": "f552208fe0c6"
+   "drawing": "9484696a098d"
   },
   "modifier/20/1/12": {
    "verdict": "same",
-   "drawing": "398d51273d40"
+   "drawing": "65e089d9b815"
   },
   "modifier/20/2/05": {
    "verdict": "same",
@@ -1426,7 +1426,7 @@
   },
   "modifier/40/1/15": {
    "verdict": "same",
-   "drawing": "189a4f56badc"
+   "drawing": "688387610b0b"
   },
   "status/5/10": {
    "verdict": "same",

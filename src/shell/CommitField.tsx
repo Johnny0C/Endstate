@@ -17,6 +17,7 @@ interface Props {
   testId?: string;
   /** Shown while the field is empty. */
   placeholder?: string | undefined;
+  title?: string | undefined;
   autoFocus?: boolean;
   /** The text while it is being typed; undefined when the field is left. */
   onType?: (text: string | undefined) => void;
@@ -37,6 +38,7 @@ export const CommitField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Pr
     style,
     testId,
     placeholder,
+    title,
     autoFocus,
     onType,
     onCancel,
@@ -73,6 +75,7 @@ export const CommitField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Pr
     'aria-label': label,
     'data-testid': testId,
     placeholder,
+    title,
     autoFocus,
     value: draft ?? value,
     onFocus: () => setDraft(value),

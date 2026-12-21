@@ -7,7 +7,7 @@ Exports of the planning sheet (or a blank canvas page) and of single sketches (P
   dotted and dashed lines, lines of text (with their baselines), sketches, and clip boxes. Pure, and
   built from the same layout functions as the sheet on screen (`sheet/layout.ts`, `labelFit.ts`,
   `taskLayout.ts`, `lineLayout.ts`, `textScale.ts`) with the sizes of `SheetView.tsx` and its CSS.
-  Block texts are wrapped as a textarea wraps them (`wrapTextArea`).
+  Block texts come from `sheet/textFit.ts`, which wraps them as a textarea does and tells what does not fit.
 - `SheetPicture.tsx`: draws those items as SVG, and sketches with the same `SketchScene` as on
   screen. `SketchPicture` is one sketch on a page of its own size, at 1:1 (decision 69).
 - `svgExport.tsx`: loads the engines and fonts, draws the picture into a hidden element inside

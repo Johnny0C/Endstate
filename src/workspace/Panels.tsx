@@ -22,6 +22,7 @@ import {
 } from '../sheet/ops';
 import type { Selection } from '../sheet/SheetView';
 import { defaultHeading, HEADING_KEYS, headingOf, TASK_COLUMNS } from '../sheet/taskLayout';
+import { useCutTexts } from '../sheet/useBlockTexts';
 import { useTaskTable } from '../sheet/useTaskTable';
 import { ObjectStyle, type DrawingPanel } from '../drawing/ObjectStyle';
 import type { NewSymbol } from '../canvas/objectOps';
@@ -621,6 +622,7 @@ function Properties({
       <div className="props">
         <p className="panel-line">{t(`block.kind.${block.kind}`)}</p>
         {rect && <p className="panel-line">{t('props.size', { w: mm(rect.w), h: mm(rect.h) })}</p>}
+        <TextCut project={project} block={block} />
         {keys.map((key) =>
           key === undefined ? null : (
             <label key={key} className="props__field">
@@ -736,6 +738,18 @@ function Properties({
     );
   }
   return <p className="panel-note">{t('props.none')}</p>;
+}
+
+/** Says which text of a block is cut off at its edge (stage 9.5). */
+function TextCut({ project, block }: { project: Project; block: BlockNode }) {
+  const cut = useCutTexts(project).filter((x) => x.blockId === block.id);
+  if (cut.length === 0) return null;
+  const names = cut.map((x) => project.sheet.labels[x.labelKey ?? ''] ?? '').join(', ');
+  return (
+    <p className="panel-line panel-line--warning" data-testid="props-text-cut">
+      {block.kind === 'fields' ? t('props.fieldsCut', { names }) : t('props.textCut')}
+    </p>
+  );
 }
 
 /** The block with the table of tasks: the column headings, and how many tasks do not fit. */

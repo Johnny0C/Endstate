@@ -15,6 +15,9 @@ The planning sheet: where its blocks go, how they are edited, how they are drawn
   `max(1, short side / 210 mm)`. The sizes in `labelFit.ts`, `taskLayout.ts`, `lineLayout.ts` and
   `SheetView.tsx` are the A4 values; the CSS uses `--tmm` (a mm times the factor) for room around
   text, and `--mm` for lines and layout, which do not scale.
+- `textFit.ts` (stage 9.5): the text of every block and field, pure: its box, how it wraps, and whether its end is
+  cut off. The exports draw these lines; `useBlockTexts.ts` gives the sheet and Properties the ones that do not fit.
+  The dashed mark is for the editor only.
 - `frames.ts`: frame geometry, pure: the sketch area's rectangle, where a new frame goes (100 × 70
   mm, smaller to fit, cascaded 5 mm), the clipped test, and move/resize by a drag. A drag keeps a
   frame inside the area and each side at least 10 mm; a frame already outside may stay or come

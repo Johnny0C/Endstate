@@ -163,7 +163,9 @@ describe('a new symbol', () => {
   it('says which field the drawing does not show', () => {
     render(<Harness />);
     openMore();
-    choose('Context', '4');
+    expect(screen.queryByText(/not drawn on it/)).toBeNull();
+    // The library has no place for a special designator on a unit.
+    choose(screen.getByLabelText(/\(AR\)$/).getAttribute('aria-label')!, 'NRT');
     expect(screen.getByText(/not drawn on it/)).toBeTruthy();
     expect(screen.getByText('More fields (1 used)')).toBeTruthy();
   });

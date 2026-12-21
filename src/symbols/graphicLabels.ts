@@ -98,13 +98,16 @@ const BOLD: ReadonlySet<string> = new Set(['FREE', 'LAA', 'DHA', 'CATK', 'N']);
 /** Green obstacles whose examples have the user's texts in black. */
 const BLACK_TEXTS: ReadonlySet<string> = new Set(['270300', '270400', '290100']);
 
+/** The name of an assembly area stands below "AA" (owner, 2026-12-19); the standard prints "AA BLUE". */
+const NAME_BELOW: ReadonlySet<string> = new Set(['150200']);
+
 /** A period takes two lines, as in the standard's examples, when both ends are filled in. */
 const PERIOD = '{W} - {W1}';
 
 function rowsOf(label: GraphicLabel, s: LabelSource): Row[] {
   const rows: Row[] = [];
   const templates = label.text
-    .flatMap((t) => (t === PERIOD ? ['{W} -', '{W1}'] : [t]))
+    .flatMap((t) => (t === PERIOD ? ['{W} -', '{W1}'] : t === 'AA {T}' && NAME_BELOW.has(s.entity) ? ['AA', '{T}'] : [t]))
     .map((t) => (s.tactical ? t.replace(/^AA\b/, 'TAA') : t));
   templates.forEach((template, i) => {
     if (template === '{sector1}') {
