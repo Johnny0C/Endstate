@@ -870,7 +870,7 @@ export const en = {
   'about.features.offline': 'Works offline, and can be installed from Edge or Chrome',
   'about.good': 'Good to know',
   'about.good.data':
-    '**Your data:** projects are stored unencrypted, only in this browser. Nothing is sent anywhere. Export a project to keep a backup.',
+    '**Your data:** projects are stored unencrypted, only in this browser. Your projects are not sent anywhere. Export a project to keep a backup.',
   'about.good.symbols':
     '**Symbols:** not every drawing has been checked against the standard, so Endstate does not claim full APP-6(E) compliance. Check your symbols before you rely on them. The library shows the status of each one, and **Known limits** below has the details.',
   'about.limits': 'Known limits',
@@ -884,20 +884,20 @@ export const en = {
   'about.checked.graphicsOne':
     'Lines and areas: {checked} of {total}. {missing} has no approved drawing and shows the same box. The AI that helped build this app compared all of them with the standard.',
   'about.yourself': 'Check these yourself',
-  'about.yourself.parts': "Frames, echelons and modifiers were not compared with the standard's pictures.",
+  'about.yourself.parts': "The modifiers of control measures were not compared with the standard's pictures.",
   'about.yourself.prose': 'Rules the standard gives only in running text are not enforced.',
   'about.yourself.modifiers':
     'Common modifiers are accepted everywhere, even where the combination makes little sense.',
   'about.yourself.usOnly':
     'Exercise, simulation, Joker and Faker are for United States use only in the standard, but the app does not refuse them.',
   'about.yourself.undrawn':
-    'Some values are stored but not drawn, such as "restricted target". The app tells you when you use one.',
+    'Some values are stored but not drawn, such as the special designator. The app tells you when you use one.',
   'about.yourself.pointFields': 'For 14 control points the text fields are not known, so none are offered.',
   'about.yourself.texts':
     'Location (Y), IFF/SIF/AIS (P) and the engagement bar (AO) are checked only for length. Days are not checked against the month.',
   'about.yourself.sense': 'The app does not judge whether a line or area makes tactical sense.',
   'about.yourself.own':
-    'The curve of a "Smooth" line, the angle at which boundary names become level, and the text "TAA" are the app\'s own choices, not the standard\'s.',
+    'The curve of a "Smooth" line, the angle at which boundary names become level, the text "TAA" and the name below "AA" are the app\'s own choices, not the standard\'s.',
   'about.yourself.timing':
     'Task timing is only partly checked: a task that starts outside its phase gets a note, and a start given only as a time is not compared with others.',
   'about.yourself.phaseLines': 'Phase lines on the sheet are not positioned by time.',
