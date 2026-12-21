@@ -1,7 +1,7 @@
 // The symbol library (plan 4, stages 4.3 to 4.5): find a symbol in the tree or by searching, fill in its
 // fields (SymbolForm) with a live preview, then place it with "Place on sketch" (click, several in a row)
-// or by dragging its tile onto a sketch. Picking another symbol keeps the fields that still apply; picking
-// a favourite (stage 4.6) replaces them all.
+// or by dragging its tile onto a sketch. Picking another symbol keeps the fields that still apply, except the
+// name (T); picking a favourite (stage 4.6) replaces them all.
 import { useCallback, useState, type DragEvent } from 'react';
 import type { NewSymbol } from '../canvas/objectOps';
 import { MAX_SYMBOL_MM, MIN_SYMBOL_MM } from '../canvas/selection';
@@ -19,6 +19,7 @@ import {
   fitToEntity,
   type SymbolConfig,
   type SymbolIssue,
+  withoutName,
 } from '../symbols/validate';
 import { Favorites, SaveFavorite, symbolFavorites } from './Favorites';
 import { LibraryBrowser, type LibraryView } from './LibraryBrowser';
@@ -108,7 +109,7 @@ function Picker({
   );
   const pick = ({ key, set, entity: { code } }: LibraryEntry) => {
     if (key === pickedKey) return;
-    setConfig(fitToEntity(list, symbol.config, set, code));
+    setConfig(fitToEntity(list, withoutName(symbol.config, ['T']), set, code));
   };
   /** `pickIt` makes the dragged tile the picked symbol, which is the one that is dropped. */
   const startDrag = (e: DragEvent, key: string, pickIt?: () => void) => {

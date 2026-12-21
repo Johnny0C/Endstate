@@ -119,9 +119,19 @@ describe('tactical graphics panel', () => {
     expect(graphic.tactical).toBe(true);
     pick('140300');
     expect(graphic.tactical).toBeUndefined();
+    expect(graphic.modifiers).toEqual({}); // a name belongs to one line or area
     fireEvent.click(screen.getByRole('button', { name: 'Clear all fields' }));
     expect(graphic.modifiers).toEqual({});
     expect(graphic.sidc.standardIdentity).toBe('6');
+  });
+
+  it('a boundary keeps neither of its two names for the next line', () => {
+    render(<Harness />);
+    pick('110100');
+    for (const id of ['T', 'T1']) type(screen.getByLabelText(new RegExp(`\\(${id}\\)`)).getAttribute('aria-label')!, 'A');
+    expect(graphic.modifiers).toEqual({ T: 'A', T1: 'A' });
+    pick('140300');
+    expect(graphic.modifiers).toEqual({});
   });
 
   it('a mobility corridor always has an echelon', () => {

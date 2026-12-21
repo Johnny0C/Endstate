@@ -133,13 +133,15 @@ describe('a new symbol', () => {
     expect(screen.getByTestId('symbol-tile').textContent).not.toContain('1-11');
   });
 
-  it('keeps what still applies when another symbol is picked, and says what was left out', () => {
+  it('keeps what still applies when another symbol is picked, but not the name, and says what was left out', () => {
     render(<Harness />);
     choose('Echelon or mobility', '16');
     type('Unique Designation (T)', '1-11');
+    openMore();
+    type('Date-Time Group (DTG) (W)', '151700ADEC26');
     pick('15110100');
     expect(symbol.config.sidc).toEqual(plainSidc('15', '110100'));
-    expect(symbol.config.modifiers).toEqual({ T: '1-11' });
+    expect(symbol.config.modifiers).toEqual({ W: '151700ADEC26' });
     expect(screen.getByTestId('symbol-dropped').textContent).toContain('BATTALION/SQUADRON');
     expect(validateSymbol(list, symbol.config)).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Clear all fields' }));

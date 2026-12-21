@@ -323,6 +323,16 @@ function attributeProblems(list: CodeList, config: SymbolConfig): SymbolIssue[] 
 }
 
 /**
+ * The configuration without its name: a name belongs to one unit or line, so it does not go along when
+ * another one is picked in a library (owner, 2026-12-21). T1 is a name only on lines and areas; on
+ * points it is the purpose.
+ */
+export function withoutName(config: SymbolConfig, fields: readonly ('T' | 'T1')[]): SymbolConfig {
+  const kept = Object.entries(config.modifiers).filter(([id]) => !fields.some((f) => f === id));
+  return { ...config, modifiers: Object.fromEntries(kept) };
+}
+
+/**
  * The configuration moved to another base symbol: everything that is still valid there is kept, the
  * rest goes back to its neutral value. `dropped` lists what was lost, to tell the user.
  */

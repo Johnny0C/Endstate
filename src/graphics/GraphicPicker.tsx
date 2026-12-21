@@ -20,6 +20,7 @@ import {
   allowedValues,
   changeConfig,
   fitToEntity,
+  withoutName,
   type SymbolConfig,
   type SymbolIssue,
 } from '../symbols/validate';
@@ -95,7 +96,8 @@ function Picker({
   };
   const pick = ({ entity: { code } }: LibraryEntry) => {
     if (code === sidc.entity) return;
-    set({ ...graphic, tactical: undefined, smooth: startsSmooth(code) }, fitToEntity(list, graphic, '25', code));
+    const unnamed = withoutName(graphic, ['T', 'T1']);
+    set({ ...graphic, tactical: undefined, smooth: startsSmooth(code) }, fitToEntity(list, unnamed, '25', code));
   };
   const picture = useCallback(
     ({ entity: { code } }: LibraryEntry) => (

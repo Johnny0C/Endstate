@@ -920,7 +920,7 @@ export const en = {
   'about.exports.browsers': 'Safari, Macs, phones and tablets are not tested yet.',
   'about.missing': 'Not supported',
   'about.missing.domains': 'Air, sea, space and cyberspace symbols',
-  'about.missing.attach': 'Attaching symbols to lines or areas',
+  'about.missing.attach': 'Attaching symbols to lines or areas other than attack arrows',
   'about.missing.timeline': 'A planning timeline',
   'about.missing.together': 'Working together on one project',
   'about.sources': 'Sources and licences',
