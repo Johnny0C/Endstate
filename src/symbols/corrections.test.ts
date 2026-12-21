@@ -3,7 +3,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Sidc } from '../model/schema';
 import { indexCodeList, loadCodeList, type CodeList, type CodeListData } from './codelist';
-import { correctedLibraries, iconFits, ownDrawings } from './corrections';
+import { correctedLibraries, iconFits, ownDrawings, ownModifiers } from './corrections';
 import { createSymbolEngine, type Picture } from './engine';
 import { milsymbolRenderer, ownRenderer, uncorrectedRenderer } from './milsymbolRenderer';
 import { plainSidc } from './sidc';
@@ -78,12 +78,16 @@ describe('icons at the size of the standard', () => {
 
 describe('our own drawings', () => {
   it('can all be drawn, for every identity, and differ from the library only in the icon', () => {
-    expect(Object.keys(ownDrawings)).toHaveLength(47);
+    expect(Object.keys(ownDrawings)).toHaveLength(52);
     for (const key of Object.keys(ownDrawings)) {
       for (const standardIdentity of ['0', '3', '4', '6'] as const) {
         const c = config(key, { standardIdentity });
         const [library, own] = [uncorrectedRenderer.draw(c), ownRenderer.draw(c)];
-        expect(JSON.stringify(own.parts), key).not.toBe(JSON.stringify(library.parts));
+        const drawing = ownDrawings[key]!;
+        // An empty edit: the library has the standard's drawing, only under another name.
+        const asLibrary = 'edit' in drawing && !drawing.edit.length;
+        expect(JSON.stringify(own.parts) === JSON.stringify(library.parts), key).toBe(asLibrary);
+        if (asLibrary) expect(drawing.missing, key).toBe(true);
         expect(own.parts.length, key).toBeGreaterThan(0);
         if (key.startsWith('25:')) continue;
         expect(own.parts[0], key).toEqual(library.parts[0]);
@@ -127,5 +131,79 @@ describe('our own drawings', () => {
     const full = config(key, { sector1: '02', amplifier: '16' }, { T: 'A' });
     expect(engine.drawing(full)).toMatchObject({ state: 'drawn', issues: [] });
     expect(engine.undrawn(full)).toEqual([]);
+  });
+});
+
+describe('our own sector modifiers (stage 9.4)', () => {
+  const sectorOf = (key: string) => (key.split('/')[1] === '1' ? 'sector1' : 'sector2');
+  const texts = (p: Picture) => p.parts.flatMap((x) => (x.tag === 'text' ? [x.text] : []));
+  /** The code list with our signs and the colour of civilians approved, or not. */
+  const engineWith = (approved: boolean) => {
+    const data = structuredClone(list.data) as CodeListData;
+    for (const key of Object.keys(ownModifiers)) {
+      const [set, , code] = key.split('/');
+      const table = data.symbolSets.find((s) => s.code === set)?.[sectorOf(key)];
+      const modifier = table?.modifiers.find((m) => m.code === code);
+      if (!modifier) throw new Error(`${key} does not exist`);
+      modifier.render = { engine: approved ? 'own' : 'milsymbol' };
+    }
+    if (approved) data.standardCivilians = true;
+    else delete data.standardCivilians;
+    return createSymbolEngine(indexCodeList(data), [milsymbolRenderer, ownRenderer]);
+  };
+  const ENTITY: Record<string, string> = { '10': '10:121100', '20': '20:110600' };
+
+  it('replace only that sign, for every identity, once they are approved', () => {
+    const [before, after] = [engineWith(false), engineWith(true)];
+    expect(Object.keys(ownModifiers)).toHaveLength(10);
+    for (const key of Object.keys(ownModifiers)) {
+      const [set, , code] = key.split('/') as [string, string, string];
+      for (const standardIdentity of ['0', '3', '4', '6'] as const) {
+        const c = config(ENTITY[set]!, { standardIdentity, [sectorOf(key)]: code }, LABELS);
+        const [a, b] = [before.drawing(c), after.drawing(c)];
+        if (a.state !== 'drawn' || b.state !== 'drawn') throw new Error(`${key} is not drawn`);
+        // One sign of the library goes; the rest stays, in place.
+        expect(changed(a, b), key).toHaveLength(1);
+        expect(changed(b, a).length, key).toBeGreaterThan(0);
+        expect([b.anchor, b.bounds], key).toEqual([a.anchor, a.bounds]);
+        expect(after.undrawn(c), key).toEqual(before.undrawn(c));
+      }
+    }
+  });
+
+  it('take the right sector next to another modifier, own or common, also on our own icon', () => {
+    const engine = engineWith(true);
+    const shown = (key: string, more: Partial<Sidc>) => {
+      const d = engine.drawing(config(key, more));
+      if (d.state !== 'drawn') throw new Error(`${key} is not drawn`);
+      return texts(d);
+    };
+    expect(shown('10:121100', { sector1: '73', sector2: '45' })).toEqual(['LHS', 'SPT']);
+    expect(shown('10:121100', { sector1: '74', sector2: '10', commonSector2: '1' })).toEqual(['PLS', 'AUT']);
+    expect(shown('10:121801', { sector1: '56', sector2: '45' })).toEqual(['WPN', 'SPT']);
+    expect(shown('20:110600', { sector1: '06', sector2: '05' }).slice(-2)).toEqual(['CO', 'AER']);
+    // The same digits as a common modifier are another sign.
+    expect(shown('10:121100', { sector1: '30', commonSector1: '1' })).toEqual([]);
+    expect(shown('10:121100', { sector1: '43', commonSector1: '1' })).toEqual(['CIV']);
+  });
+
+  it('do not leak into the next symbol', () => {
+    const c = config('10:121100', { sector1: '73' });
+    engineWith(true).drawing(c);
+    expect(texts(milsymbolRenderer.draw(c))).toEqual(['CIV']);
+  });
+
+  it('give civilians the colour of their identity instead of pink', () => {
+    const fill = (approved: boolean, key: string, standardIdentity: '1' | '3' | '4' | '6') => {
+      const d = engineWith(approved).drawing(config(key, { standardIdentity }));
+      return d.state === 'drawn' ? d.parts[0]?.attrs.fill : undefined;
+    };
+    for (const key of ['11:110100', '15:160400']) {
+      const like = key.startsWith('11') ? '10:121100' : '15:110100';
+      for (const identity of ['1', '3', '4', '6'] as const) {
+        expect(fill(true, key, identity)).toBe(fill(true, like, identity));
+        if (identity !== '6') expect(fill(false, key, identity)).not.toBe(fill(true, key, identity));
+      }
+    }
   });
 });

@@ -873,7 +873,7 @@ async function suite(kind, port) {
       const symbols = [
         symbol(20, 60, sidc('10', '121100')),
         symbol(50, 60, sidc('10', '121100', { amplifier: '16', standardIdentity: '6' }), { T: '<b>&1' }),
-        symbol(55, 30, sidc('10', '140701')), // no checked drawing: the placeholder
+        symbol(55, 30, sidc('10', '165400')), // no checked drawing: the placeholder
         symbol(85, 30, sidc('10', '121100'), { AM: '100 M' }), // not allowed for a unit: marked
         symbol(85, 60, sidc('15', '110100')), // a rifle: the library's icon is twice the standard's size
         // A hostile checkpoint with every field of its template (stage 4.3b).
@@ -1050,7 +1050,7 @@ async function suite(kind, port) {
       'markup in a symbol label stays text; a missing drawing and an invalid symbol are marked',
       symbolInfo.label.includes('<b>&1') &&
         symbolInfo.markup === 0 &&
-        symbolInfo.placeholder.includes('10 140701') &&
+        symbolInfo.placeholder.includes('10 165400') &&
         symbolInfo.placeholder.includes('Symbol not available') &&
         symbolInfo.marks === '0 0 0 1 0 0',
     );

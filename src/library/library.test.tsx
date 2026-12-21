@@ -134,7 +134,7 @@ describe('symbol library', () => {
 
   it('a symbol without a checked drawing can be picked, and says so', () => {
     render(<Harness />);
-    search('140701');
+    search('165400');
     fireEvent.click(screen.getAllByTestId('library-tile')[0]!);
     expect(screen.getByTestId('symbol-tile').textContent).toContain('Symbol not available');
     expect(screen.getAllByText(/No checked drawing/).length).toBeGreaterThan(0);

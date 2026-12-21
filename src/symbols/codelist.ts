@@ -90,6 +90,8 @@ export interface CodeListData {
   sidcVersion: string;
   acknowledgement: string;
   reasons: Record<string, string>;
+  /** The owner approved civilians in the colour of their identity (stage 9.4); until then the library's pink. */
+  standardCivilians?: true;
   sidcFields: Record<CodeField, { table: string; values: FieldValue[] }>;
   textFields: TextField[];
   symbolSets: {

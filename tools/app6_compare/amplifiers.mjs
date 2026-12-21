@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
+import { CIVILIAN_FRAMES, CIVILIANS } from '../app6_codelist/drawing.mjs';
 import { drawingId } from './review.mjs';
 import { contactSheets } from './sheets.mjs';
 
@@ -104,6 +105,7 @@ export async function amplifierItems() {
   }
   const codeList = read('data/app6e-v1/codelist.json');
   const found = read('data/app6e-v1/symbol-review.json').amplifiers;
+  const own = read('data/app6e-v1/own-modifiers.json').modifiers;
   const list = wanted(codeList, JSON.parse(fs.readFileSync(index, 'utf8')));
   const keys = new Set(list.map((w) => w.key));
   const unknown = Object.keys({ ...found.different, ...found.small }).filter((k) => !keys.has(k));
@@ -119,7 +121,11 @@ export async function amplifierItems() {
     const { milsymbolRenderer } = await vite.ssrLoadModule('/src/symbols/milsymbolRenderer.ts');
     const { SymbolGraphic } = await vite.ssrLoadModule('/src/canvas/SymbolShape.tsx');
     return list.map((w) => {
-      const picture = milsymbolRenderer.draw({ sidc: { ...plainSidc(w.set, '000000'), ...w.sidc }, modifiers: w.modifiers });
+      // Our correction, shown before it is approved; the verdict is about the correction itself.
+      const sign = own[w.key.replace(/^modifier\//, '')];
+      const correction = sign ?? (CIVILIAN_FRAMES.includes(w.key) ? CIVILIANS : undefined);
+      const approved = sign ? { ownModifiers: [w.sidc.sector1 ? 'sector1' : 'sector2'] } : { standardCivilians: !!correction };
+      const picture = milsymbolRenderer.draw({ sidc: { ...plainSidc(w.set, '000000'), ...w.sidc }, modifiers: w.modifiers }, approved);
       const b = picture.bounds;
       const svg = renderToStaticMarkup(createElement(SymbolGraphic, { drawing: { state: 'drawn', issues: [], ...picture } }));
       return {
@@ -133,8 +139,10 @@ export async function amplifierItems() {
         folder: w.folder,
         type: `~${w.group}`,
         typeName: w.group.slice(2),
-        amplifier: drawingId(svg),
-        ...noteOf(found, w.key),
+        amplifier: drawingId(correction ?? svg),
+        ...(correction
+          ? { corrected94: true, note: `Corrected. The library: ${found.different[w.key]} Ours is used in the app once you mark it “same”.` }
+          : noteOf(found, w.key)),
         viewBox: `${b.x - picture.anchor.x} ${b.y - picture.anchor.y} ${b.w} ${b.h}`,
         svg,
         difference: null,

@@ -26,15 +26,23 @@ export interface Picture {
   bounds: { x: number; y: number; w: number; h: number };
 }
 
+/** The corrections that are approved, so that they may be used. The library's own drawing is used for the rest. */
+export interface Approved {
+  /** The sectors whose modifier we draw ourselves. */
+  ownModifiers?: readonly Sector[];
+  /** Civilians in the colour of their identity instead of the library's pink. */
+  standardCivilians?: boolean;
+}
+
 export interface SymbolRenderer {
   readonly name: RenderInfo['engine'];
   readonly version: string;
   /** The library that draws its sector modifiers. */
   readonly modifiersFrom: RenderInfo['engine'];
   /** Throws when it cannot draw the symbol completely. */
-  draw(config: SymbolConfig): Picture;
+  draw(config: SymbolConfig, approved?: Approved): Picture;
   /** A value that differs whenever the drawing differs. */
-  fingerprint(config: SymbolConfig): string;
+  fingerprint(config: SymbolConfig, approved?: Approved): string;
 }
 
 export type SymbolDrawing = {
@@ -84,11 +92,16 @@ export function createSymbolEngine(list: CodeList, renderers: readonly SymbolRen
     for (const sector of SECTORS) {
       const used = modifierOf(list, sidc, sector);
       if (used === null) return 'symbol.placeholder.unknown';
-      if (used && used.modifier.render.engine !== renderer.modifiersFrom)
+      if (used && ![renderer.modifiersFrom, 'own'].includes(used.modifier.render.engine))
         return 'symbol.placeholder.modifier';
     }
     return renderer;
   };
+
+  const approved = ({ sidc }: SymbolConfig): Approved => ({
+    ownModifiers: SECTORS.filter((s) => modifierOf(list, sidc, s)?.modifier.render.engine === 'own'),
+    standardCivilians: !!list.data.standardCivilians,
+  });
 
   const make = (config: SymbolConfig): SymbolDrawing => {
     const { sidc } = config;
@@ -96,7 +109,7 @@ export function createSymbolEngine(list: CodeList, renderers: readonly SymbolRen
     let reason = pick(config);
     if (typeof reason !== 'string') {
       try {
-        return { issues, state: 'drawn', ...reason.draw(config) };
+        return { issues, state: 'drawn', ...reason.draw(config, approved(config)) };
       } catch (e) {
         console.error('Symbol not drawn:', e);
         reason = 'symbol.placeholder.failed';
@@ -144,8 +157,8 @@ export function createSymbolEngine(list: CodeList, renderers: readonly SymbolRen
       ];
       // A placeholder shows none of them.
       if (typeof renderer === 'string') return without.map(([field]) => field);
-      const full = renderer.fingerprint(config);
-      return without.filter(([, c]) => renderer.fingerprint(c) === full).map(([field]) => field);
+      const full = renderer.fingerprint(config, approved(config));
+      return without.filter(([, c]) => renderer.fingerprint(c, approved(c)) === full).map(([field]) => field);
     },
   };
 }

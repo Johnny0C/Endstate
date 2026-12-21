@@ -6,14 +6,14 @@ These 31 usable codes are valid and selectable, but are drawn as the neutral pla
 
 | Set | Code | Official name (Ver 1) | Geometry | Reason | Library name |
 |---|---|---|---|---|---|
-| 10 | 121105 | Mechanised Infantry with Main Gun System/Heavy Weapon | point | name-differs | Infantry Fighting Vehicle |
+| 10 | 121105 | Mechanised Infantry with Main Gun System/Heavy Weapon | point | own-drawing-waiting | Infantry Fighting Vehicle |
 | 10 | 140105 | Reconnaissance Motorised | point | name-differs | Reconnaissance Equipped |
-| 10 | 140701 | Armour | point | name-differs | Mechanized |
-| 10 | 150504 | Jamming | point | not-in-mil-sym-ts |  |
+| 10 | 140701 | Armour | point | own-drawing-waiting | Mechanized |
+| 10 | 150504 | Jamming | point | own-drawing-waiting |  |
 | 10 | 150505 | Search | point | not-in-mil-sym-ts |  |
 | 10 | 150800 | Jamming | point | not-in-mil-sym-ts |  |
 | 10 | 165400 | Contractor Support | point | name-differs | Contracting Services |
-| 15 | 140100 | Utility | point | name-differs | Vehicle (Generic) |
+| 15 | 140100 | Utility | point | own-drawing-waiting | Vehicle (Generic) |
 | 15 | 201000 | Laser | point | name-differs | Directed Energy |
 | 20 | 112107 | Police | point | not-in-mil-sym-ts |  |
 | 20 | 121301 | Air Terminal | point | name-differs | Airport/Air Base |
@@ -24,7 +24,7 @@ These 31 usable codes are valid and selectable, but are drawn as the neutral pla
 | 25 | 270501 | Block | area | drawing-differs |  |
 | 25 | 340000 | Mission Tasks | point | milsymbol-rejects |  |
 | 25 | 342200 | Security | point | milsymbol-rejects |  |
-| 25 | 344300 | Defeat | point | milsymbol-rejects |  |
+| 25 | 344300 | Defeat | point | own-drawing-waiting |  |
 | 25 | 350000 | Space Debris | point | milsymbol-rejects |  |
 | 25 | 350100 | Human Made Space Debris | point | milsymbol-rejects |  |
 | 25 | 350200 | Natural Space Debris | point | milsymbol-rejects |  |

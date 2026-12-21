@@ -1,0 +1,16 @@
+{
+ "about": "Sector modifiers that milsymbol draws as another sign than APP-6(E) Ver 1, drawn by us after the standard's picture (Phase 9, stage 9.4; keys: symbol set / sector / code). Format and units as in own-drawings.json; in an edit, size is the new font size. Until the owner approves one on the review page (drawing-review.json, amplifiers, under modifier/<key>) the library's sign stays in use; npm run codelist applies the approval.",
+ "library": "milsymbol 3.0.6",
+ "modifiers": {
+  "10/1/01": {"parts":[{"d":"M78.4,60.6 H94.4 V70.2 H78.4 Z M96.2,60.6 H103.8 V70.2 H96.2 Z M105.6,60.6 H121.6 V70.2 H105.6 Z","fill":true},{"d":"M94.4,65.4 H105.6","stroke":1.7},{"d":"M100,70.2 V72.4 M85.5,78.2 Q100,66.6 114.5,78.2","stroke":2}]},
+  "10/1/30": {"parts":[{"d":"M100,56 V77","stroke":4}]},
+  "10/1/38": {"parts":[{"d":"M95,56 V77 M105,56 V77","stroke":4}]},
+  "10/1/47": {"parts":[{"d":"M81.6,59.2 L100,69.8 L118.4,59.2 V68 L100,78.8 L81.6,68 Z","fill":true}]},
+  "10/1/56": {"edit":[{"text":"SCM","to":"WPN"}]},
+  "10/1/71": {"edit":[{"text":"ACC","to":"MA","size":28}]},
+  "10/1/72": {"parts":[{"d":"M92.9,56 H107.1 V64.4 L117.5,62.4 L103.2,76 H115.5 V79 H100 L82.5,62.4 L92.9,64.4 Z","fill":true}]},
+  "10/1/73": {"edit":[{"text":"CIV","to":"LHS"}]},
+  "10/1/74": {"edit":[{"text":"P","to":"PLS","size":25}]},
+  "20/2/05": {"edit":[{"text":"A","to":"AER","size":25}]}
+ }
+}

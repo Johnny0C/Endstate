@@ -5,6 +5,7 @@
 //         data/app6e-v1/drawing-review.json  (verdicts on the drawings, from tools/app6_compare)
 //         data/app6e-v1/graphic-review.json  (lines and areas that were corrected, used once they are approved)
 //         data/app6e-v1/own-drawings.json    (our own drawings, used once they are approved)
+//         data/app6e-v1/own-modifiers.json   (the same for sector modifiers)
 // Output: data/app6e-v1/codelist.json        (committed; the app's allow-list with official names)
 //         docs/phase1/coverage.md, docs/phase1/placeholders.md
 //         tools/app6_codelist/out/review-candidates.json (git-ignored; what still needs review)
@@ -19,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import ms from 'milsymbol';
 import * as R from '@armyc2.c5isr.renderer/mil-sym-ts';
 import { GEOMETRY, HAS_TEMPLATE, NO_OWN_SYMBOL, onlyWithFor, sidcFields, textFields } from './fields.mjs';
-import { checkOwn, checkReview, withGraphicVerdict, withVerdict } from './drawing.mjs';
+import { checkOwn, checkReview, civiliansApproved, withGraphicVerdict, withModifierVerdict, withVerdict } from './drawing.mjs';
 
 const GENERATOR_VERSION = '2.0.0';
 const LIBS = { milsymbol: '3.0.6', 'mil-sym-ts': '2.11.1' };
@@ -47,6 +48,7 @@ const reviewPath = p('data/app6e-v1/name-review.json');
 const drawingReview = JSON.parse(fs.readFileSync(p('data/app6e-v1/drawing-review.json'), 'utf8'));
 const graphicReview = JSON.parse(fs.readFileSync(p('data/app6e-v1/graphic-review.json'), 'utf8'));
 const ownDrawings = JSON.parse(fs.readFileSync(p('data/app6e-v1/own-drawings.json'), 'utf8'));
+const ownModifiers = JSON.parse(fs.readFileSync(p('data/app6e-v1/own-modifiers.json'), 'utf8'));
 const review = fs.existsSync(reviewPath) ? JSON.parse(fs.readFileSync(reviewPath, 'utf8')).codes : {};
 
 // ---------- library queries (same method as spikes/a-symbols/compare.mjs) ----------
@@ -157,7 +159,7 @@ function entityRow(ss, r) {
   const given = drawingReview.graphics?.[key];
   const stale = given && given.drawing === graphicReview.redrawn[r.code];
   out.render = withGraphicVerdict(judged, stale ? undefined : given?.verdict, corrected);
-  if (!corrected && reason && (reason === 'name-differs' || reason === 'not-in-mil-sym-ts')) out.render.libraryName = mstName ?? null;
+  if (!corrected && out.render.engine === 'placeholder' && reason && (reason === 'name-differs' || reason === 'not-in-mil-sym-ts')) out.render.libraryName = mstName ?? null;
   return out;
 }
 
@@ -180,7 +182,10 @@ function modifierRows(t, loc) {
       code = loc === 1 ? sidc(ss, ent, two, '00', flag, '0') : sidc(ss, ent, '00', two, '0', flag);
     } else code = loc === 1 ? sidc(ss, ent, r.code) : sidc(ss, ent, '00', r.code);
     const ok = new ms.Symbol(code, { size: 30 }).isValid() && svgOf(code) !== base;
-    out.render = ok ? { engine: 'milsymbol' } : { engine: 'placeholder', reason: 'milsymbol-rejects' };
+    const key = `${t.symbol_set}/${loc}/${r.code}`;
+    out.render = ok
+      ? withModifierVerdict({ engine: 'milsymbol' }, { drawing: ownModifiers.modifiers[key], review: drawingReview.amplifiers?.[`modifier/${key}`] })
+      : { engine: 'placeholder', reason: 'milsymbol-rejects' };
     return out;
   });
 }
@@ -201,6 +206,7 @@ const symbolSets = IN_SCOPE.map((ss) => {
 });
 checkReview(drawingReview, `milsymbol ${LIBS.milsymbol}`, new Set(symbolSets.flatMap((s) => s.entities.map((e) => `${s.code}:${e.code}`))));
 checkOwn(ownDrawings, `milsymbol ${LIBS.milsymbol}`, drawingReview);
+if (ownModifiers.library !== ownDrawings.library) throw new Error(`own-modifiers.json is made for ${ownModifiers.library}`);
 const commonMods = {
   sector1: { table: 'A-50', modifiers: modifierRows(oracle.tables['A-50'], 1) },
   sector2: { table: 'A-51', modifiers: modifierRows(oracle.tables['A-51'], 2) },
@@ -229,6 +235,7 @@ const codelist = {
   ],
   reasons: REASONS,
   crossReferences: oracle.cross_references,
+  ...(civiliansApproved(drawingReview.amplifiers) ? { standardCivilians: true } : {}),
   sidcFields: sidcFields(oracle, IN_SCOPE),
   textFields: textFields(oracle, IN_SCOPE),
   symbolSets,

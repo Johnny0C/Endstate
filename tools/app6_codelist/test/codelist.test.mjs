@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { checkOwn, checkReview, withGraphicVerdict, withVerdict } from '../drawing.mjs';
+import { CIVILIAN_FRAMES, CIVILIANS, checkOwn, checkReview, civiliansApproved, withGraphicVerdict, withModifierVerdict, withVerdict } from '../drawing.mjs';
 import { drawingId, verdictsFor } from '../../app6_compare/review.mjs';
 
 const read = (rel) => fs.readFileSync(new URL('../../../' + rel, import.meta.url), 'utf8');
@@ -69,6 +69,7 @@ test('line and area codes are never sent to milsymbol, point codes never to mil-
 });
 
 test('a library name difference is drawn only when reviewed as wording', () => {
+  const own = JSON.parse(read('data/app6e-v1/own-drawings.json')).drawings;
   const { corrected } = JSON.parse(read('data/app6e-v1/graphic-review.json'));
   for (const [key, r] of Object.entries(review)) {
     const [ss, code] = key.split(':');
@@ -77,7 +78,8 @@ test('a library name difference is drawn only when reviewed as wording', () => {
     assert.equal(e.name, r.ver1Name, `review is stale for ${key}`);
     // Unless it is a line or area that we draw ourselves, and the owner approved that drawing (stage 5.6).
     const ours = ss === '25' && code in corrected && e.render.checked;
-    if (r.verdict !== 'wording' && !ours) assert.equal(e.render.engine, 'placeholder', key);
+    // Or a symbol that was missing and that we draw now (stage 9.4).
+    if (r.verdict !== 'wording' && !ours && !(own[key]?.missing && e.render.checked)) assert.equal(e.render.engine, 'placeholder', key);
   }
   const reviewed = new Set(Object.keys(review));
   for (const e of entities.filter((x) => x.render.reason === 'name-differs' || x.render.reason === 'not-in-mil-sym-ts')) {
@@ -140,7 +142,7 @@ test('every symbol judged different has a drawing of our own', () => {
   const refining = Object.keys(own).filter((k) => own[k].refines);
   assert.deepEqual(refining, ['11:110500', '11:110600', '27:110213', '27:110214', '27:110215', '40:110108']);
   assert.deepEqual(
-    Object.keys(own).filter((k) => !refining.includes(k)),
+    Object.keys(own).filter((k) => !refining.includes(k) && !own[k].missing),
     Object.keys(codes).filter((k) => codes[k] === 'different'),
   );
 });
@@ -190,11 +192,22 @@ test('the committed code list follows the committed verdicts', () => {
     // A refining drawing (decision 37) replaces the library's once it is approved, whatever was said about that.
     const key = `${e.ss}:${e.code}`;
     const refined = !!drawings[key]?.refines && own[key]?.verdict === 'same' && own[key].drawing === drawingId(drawings[key]);
-    assert.equal(replaced, verdict === 'different' || refined, `${e.ss}:${e.code}`);
+    assert.equal(replaced, verdict === 'different' || refined || !!drawings[key]?.missing, `${e.ss}:${e.code}`);
     if (e.render.engine === 'own') assert.equal(own[`${e.ss}:${e.code}`].verdict, 'same');
     const checked = (verdict === 'same' && e.render.engine === 'milsymbol') || e.render.engine === 'own';
     assert.equal(e.render.checked === true, checked, `${e.ss}:${e.code}`);
   }
+  const { modifiers } = JSON.parse(read('data/app6e-v1/own-modifiers.json'));
+  const { amplifiers } = JSON.parse(read('data/app6e-v1/drawing-review.json'));
+  for (const s of cl.symbolSets)
+    for (const sector of [1, 2])
+      for (const m of s[`sector${sector}`]?.modifiers ?? []) {
+        const key = `${s.code}/${sector}/${m.code}`;
+        const given = amplifiers[`modifier/${key}`];
+        const approved = !!modifiers[key] && given?.verdict === 'same' && given.drawing === drawingId(modifiers[key]);
+        assert.equal(m.render.engine === 'own', approved, key);
+      }
+  assert.equal(!!cl.standardCivilians, civiliansApproved(amplifiers));
 });
 
 test('names carry no text-extraction artifacts', () => {
@@ -283,4 +296,35 @@ test('generator is deterministic: a fresh run reproduces the committed file', ()
   execFileSync(process.execPath, [new URL('../generate.mjs', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')], { stdio: 'ignore' });
   const after = crypto.createHash('sha256').update(read('data/app6e-v1/codelist.json')).digest('hex');
   assert.equal(after, before);
+});
+
+test('a code that was missing, a modifier and the colour of civilians wait for their own approval', () => {
+  const drawing = { missing: true, edit: [] };
+  const review = (verdict, d = drawing) => ({ verdict, drawing: drawingId(d) });
+  const placeholder = { engine: 'placeholder', reason: 'name-differs' };
+  assert.equal(withVerdict(placeholder, undefined, { drawing }).reason, 'own-drawing-waiting');
+  assert.equal(withVerdict(placeholder, 'same', { drawing }).reason, 'own-drawing-waiting');
+  assert.equal(withVerdict(placeholder, undefined, { drawing, review: review('different') }).reason, 'drawing-differs');
+  assert.deepEqual(withVerdict(placeholder, undefined, { drawing, review: review('same') }), { engine: 'own', checked: true });
+
+  const drawn = { engine: 'milsymbol' };
+  assert.deepEqual(withModifierVerdict(drawn, {}), drawn);
+  for (const v of ['different', 'unsure']) assert.deepEqual(withModifierVerdict(drawn, { drawing, review: review(v) }), drawn);
+  assert.deepEqual(withModifierVerdict(drawn, { drawing, review: review('same', { edit: [1] }) }), drawn);
+  assert.deepEqual(withModifierVerdict(drawn, { drawing, review: review('same') }), { engine: 'own', checked: true });
+
+  const frames = (n, d = CIVILIANS) => Object.fromEntries(CIVILIAN_FRAMES.slice(0, n).map((k) => [k, review('same', d)]));
+  assert.equal(civiliansApproved(frames(5)), true);
+  for (const f of [undefined, frames(4), frames(5, {})]) assert.equal(civiliansApproved(f), false);
+});
+
+test('every modifier of our own is one the library draws, and was found to be another sign', () => {
+  const { modifiers } = JSON.parse(read('data/app6e-v1/own-modifiers.json'));
+  const { different } = JSON.parse(read('data/app6e-v1/symbol-review.json')).amplifiers;
+  for (const key of Object.keys(modifiers)) {
+    const [set, sector, code] = key.split('/');
+    const m = cl.symbolSets.find((s) => s.code === set)[`sector${sector}`].modifiers.find((x) => x.code === code);
+    assert.ok(['milsymbol', 'own'].includes(m.render.engine), key);
+    assert.ok(different[`modifier/${key}`], key);
+  }
 });

@@ -23,12 +23,12 @@ Source: APP-6 Edition E Version 1 (SHA-256 `74D11BB630C2A76F003F95E7D023AB49D163
 
 | Reason | Meaning | Codes |
 |---|---|---|
-| milsymbol-rejects | milsymbol 3.0.6 does not accept this code | 14 |
+| milsymbol-rejects | milsymbol 3.0.6 does not accept this code | 13 |
 | milsymbol-no-icon | milsymbol 3.0.6 accepts the code but draws no icon | 0 |
-| not-in-mil-sym-ts | Not in mil-sym-ts 2.11.1: the libraries follow later revisions and may not mean the Ver 1 symbol | 6 |
-| name-differs | The library name for this code differs from Ver 1, so it may draw a different symbol | 10 |
+| not-in-mil-sym-ts | Not in mil-sym-ts 2.11.1: the libraries follow later revisions and may not mean the Ver 1 symbol | 5 |
+| name-differs | The library name for this code differs from Ver 1, so it may draw a different symbol | 7 |
 | drawing-differs | Compared with the picture in the standard: the library draws a different symbol | 1 |
-| own-drawing-waiting | The library draws a different symbol. Our own drawing is ready, but not yet approved | 0 |
+| own-drawing-waiting | The library draws a different symbol. Our own drawing is ready, but not yet approved | 5 |
 | geometry-unknown | No library gives the geometry (point, line or area) for this code | 0 |
 | no-line-renderer | mil-sym-ts 2.11.1 does not draw this line or area | 0 |
 

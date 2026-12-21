@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import common from '../../data/app6e-v1/common-symbols.json';
 import review from '../../data/app6e-v1/symbol-review.json';
 import { loadCodeList } from './codelist';
+import { ownDrawings } from './corrections';
 
 const list = await loadCodeList();
 const codes = common.groups.flatMap((g) => Object.entries(g.codes));
@@ -25,9 +26,10 @@ describe('the common symbols', () => {
     expect(found.filter((k) => !keys.includes(k))).toEqual([]);
   });
 
-  it('without a drawing are exactly those listed as missing', () => {
+  it('have a drawing, or one that waits for the owner', () => {
     const undrawn = codes.map(([key]) => key).filter((k) => render(k)?.render.engine === 'placeholder');
-    expect(undrawn.sort()).toEqual(Object.keys(review.symbols.missing).sort());
+    for (const key of Object.keys(review.symbols.missing)) expect(ownDrawings[key]?.missing, key).toBe(true);
+    expect(undrawn.filter((k) => !(k in review.symbols.missing))).toEqual([]);
   });
 });
 

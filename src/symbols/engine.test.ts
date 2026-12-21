@@ -132,10 +132,10 @@ describe('a drawing', () => {
 
 describe('the placeholder', () => {
   it('carries the code, the official name and the reason', () => {
-    expect(draw(plainSidc('10', '140701'))).toEqual({
+    expect(draw(plainSidc('10', '165400'))).toEqual({
       state: 'placeholder',
-      code: '10 140701',
-      name: 'Armour',
+      code: '10 165400',
+      name: 'Contractor Support',
       reason: 'symbol.placeholder.entity',
       issues: [],
     });
@@ -179,7 +179,7 @@ describe('issues and undrawn fields', () => {
     expect(undrawn({ ...INFANTRY, context: '4' })).toEqual(['context']);
     // T1 is not in the template of this point (pointFields.test.ts has those that are).
     expect(undrawn(plainSidc('25', '130100'), { T: 'A', T1: 'B' })).toEqual(['text:T1']);
-    expect(undrawn(plainSidc('10', '140701'), { T: 'A' })).toEqual(['text:T']);
+    expect(undrawn(plainSidc('10', '165400'), { T: 'A' })).toEqual(['text:T']);
   });
 });
 

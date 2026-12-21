@@ -94,7 +94,7 @@ describe('the box of a symbol', () => {
 
   it('is a square of the basic size until the engine is there; a placeholder has the size of its box', () => {
     expect(symbolBoxFor({ status: 'loading' })(at(50, 40))).toEqual({ x: 45, y: 35, w: 10, h: 10 });
-    const b = box(at(0, 0, { sidc: plainSidc('10', '140701') }));
+    const b = box(at(0, 0, { sidc: plainSidc('10', '165400') }));
     expect([b.x, b.y, b.w, b.h]).toEqual([-9.5, -6, 19, 12]);
   });
 });

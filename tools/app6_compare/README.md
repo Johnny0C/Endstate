@@ -47,7 +47,12 @@ standard's template and example, with the same kind of points, in `out/graphics/
 **Common symbols** and **Frames and amplifiers** (Phase 9, decision 73) were compared by eye. The two lists "to judge" hold the
 pairs where a difference was found; the full lists show the rest too. The codes are in `data/app6e-v1/common-symbols.json`, the
 findings in `data/app6e-v1/symbol-review.json`. Verdicts on frames, amplifiers and sector modifiers go to `amplifiers` in
-`drawing-review.json`, with a hash of the drawing; `npm run codelist` does not use them yet (stage 9.4).
+`drawing-review.json`, with a hash of the drawing.
+
+**New, waiting for you** (stage 9.4) holds everything that we corrected and that is not approved yet: new symbols, sector modifiers
+(`data/app6e-v1/own-modifiers.json`) and the colour of civilians (all five frames must be "same"). Until then the app keeps the
+placeholder for a symbol, and the library's sign or colour for the rest. `npm run codelist` applies the approval.
+
 Contact sheets in `out/graphics/`: `node tools/app6_compare/symbols.mjs [set:code ...]` and
 `node tools/app6_compare/amplifiers.mjs [beginning of a key, e.g. modifier/10/1]`.
 

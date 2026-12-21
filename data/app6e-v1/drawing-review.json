@@ -20,15 +20,19 @@
   "10:130900": "different",
   "10:140102": "same",
   "10:140104": "same",
+  "10:140700": "same",
   "10:140702": "same",
   "10:140703": "same",
   "10:141702": "same",
   "10:150400": "different",
+  "10:150502": "same",
+  "10:150503": "same",
   "10:150900": "same",
   "10:161000": "same",
   "10:161600": "different",
   "10:162400": "same",
   "10:163500": "same",
+  "10:163600": "same",
   "10:164000": "same",
   "10:164400": "same",
   "10:164500": "same",
@@ -76,6 +80,8 @@
   "15:130903": "same",
   "15:131003": "same",
   "15:131100": "same",
+  "15:131200": "same",
+  "15:131300": "same",
   "15:131400": "same",
   "15:131500": "same",
   "15:131600": "same",
@@ -1283,6 +1289,136 @@
   "25:344700": {
    "verdict": "same",
    "drawing": "019d50505ccf"
+  }
+ },
+ "amplifiers": {
+  "context/3/20": {
+   "verdict": "same",
+   "drawing": "70d2783157c7"
+  },
+  "context/4/20": {
+   "verdict": "same",
+   "drawing": "0b5435830a7e"
+  },
+  "frame/0/11": {
+   "verdict": "different",
+   "drawing": "49c39a666198"
+  },
+  "frame/1/11": {
+   "verdict": "different",
+   "drawing": "3b4966cabe65"
+  },
+  "frame/2/11": {
+   "verdict": "different",
+   "drawing": "1f557bb07db3"
+  },
+  "frame/3/11": {
+   "verdict": "different",
+   "drawing": "60cb47d0adb8"
+  },
+  "frame/4/11": {
+   "verdict": "different",
+   "drawing": "e96488861112"
+  },
+  "mobility/31/3": {
+   "verdict": "same",
+   "drawing": "0fe714e812f0"
+  },
+  "mobility/32/3": {
+   "verdict": "same",
+   "drawing": "90c701458350"
+  },
+  "mobility/35/3": {
+   "verdict": "same",
+   "drawing": "d1efb6ee367d"
+  },
+  "mobility/36/3": {
+   "verdict": "same",
+   "drawing": "897afbc59c68"
+  },
+  "mobility/37/3": {
+   "verdict": "same",
+   "drawing": "924dd61ae18a"
+  },
+  "mobility/41/3": {
+   "verdict": "same",
+   "drawing": "a45aaac84b62"
+  },
+  "mobility/42/3": {
+   "verdict": "same",
+   "drawing": "b57e8e9d56d7"
+  },
+  "modifier/10/1/01": {
+   "verdict": "different",
+   "drawing": "5d1a1c57aabe"
+  },
+  "modifier/10/1/30": {
+   "verdict": "different",
+   "drawing": "f9f503da7c18"
+  },
+  "modifier/10/1/38": {
+   "verdict": "different",
+   "drawing": "97206e933eb1"
+  },
+  "modifier/10/1/47": {
+   "verdict": "different",
+   "drawing": "8a806ab6db2b"
+  },
+  "modifier/10/1/51": {
+   "verdict": "same",
+   "drawing": "63b8f9528722"
+  },
+  "modifier/10/1/56": {
+   "verdict": "different",
+   "drawing": "744bbb212d8d"
+  },
+  "modifier/10/1/71": {
+   "verdict": "different",
+   "drawing": "8fa2a2657e3c"
+  },
+  "modifier/10/1/72": {
+   "verdict": "different",
+   "drawing": "c6ed942a30ff"
+  },
+  "modifier/10/1/73": {
+   "verdict": "different",
+   "drawing": "8cf8971f1686"
+  },
+  "modifier/10/1/74": {
+   "verdict": "different",
+   "drawing": "fc33e23510aa"
+  },
+  "modifier/10/1/83": {
+   "verdict": "same",
+   "drawing": "24b250e6b481"
+  },
+  "modifier/10/2/48": {
+   "verdict": "same",
+   "drawing": "f552208fe0c6"
+  },
+  "modifier/20/1/12": {
+   "verdict": "same",
+   "drawing": "398d51273d40"
+  },
+  "modifier/20/2/05": {
+   "verdict": "different",
+   "drawing": "5495967f9393"
+  },
+  "modifier/40/1/15": {
+   "verdict": "same",
+   "drawing": "189a4f56badc"
+  },
+  "status/5/10": {
+   "verdict": "same",
+   "drawing": "eadf9dc8a0f0"
+  },
+  "status/5/15": {
+   "verdict": "same",
+   "drawing": "5e55f68a0b30"
+  },
+  "status/5/20": {
+   "verdict": "same",
+   "drawing": "3de37ed33e8e"
   }
  }
 }

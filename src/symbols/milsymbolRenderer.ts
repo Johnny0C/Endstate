@@ -1,6 +1,6 @@
 // milsymbol (MIT) behind the SymbolRenderer interface: single-point symbols. Its output is parsed
 // against an allow-list (svgParts.ts), never inserted as markup.
-// The main icon is corrected to the standard on the way (corrections.ts).
+// The main icon and sector modifiers are corrected to the standard on the way (corrections.ts).
 import ms, { type DrawInstruction, type ExtensionFunction, type SymbolOptions } from 'milsymbol';
 import {
   fitted,
@@ -8,10 +8,12 @@ import {
   iconFits,
   ownDrawings,
   ownIcon,
+  ownModifiers,
   type IconFit,
   type OwnDrawing,
 } from './corrections';
-import { UNITS_PER_L, type Picture, type SymbolRenderer } from './engine';
+import type { Sector } from './codelist';
+import { UNITS_PER_L, type Approved, type Picture, type SymbolRenderer } from './engine';
 import { withPointFields } from './pointFields';
 import { sidcToString } from './sidc';
 import { parseSvg } from './svgParts';
@@ -51,14 +53,34 @@ const TEXT_OPTIONS: Readonly<Record<string, keyof SymbolOptions>> = {
 type Correction = { fit: IconFit } | { own: OwnDrawing };
 /** The correction for the symbol being made now. The library makes a symbol in one go, in its constructor. */
 let correction: Correction | undefined;
+/** Our own signs for its sector modifiers. */
+let modifierSigns: Partial<Record<Sector, OwnDrawing>> & { withSector2?: boolean } = {};
 
 // The library builds a symbol from parts, and lets us replace them. The third one draws the icon and
-// the sector modifiers; ours calls it and changes only the icon, the first thing in its result.
+// the sector modifiers, in that order; ours calls it and changes the icon or a modifier.
 const ICON_PART = 2;
 const symbolParts = ms.getSymbolParts();
 const libraryIcon = symbolParts[ICON_PART] as ExtensionFunction;
+const correctedModifiers: ExtensionFunction = function (lib) {
+  const result = libraryIcon.call(this, lib);
+  const { sector1, sector2, withSector2 } = modifierSigns;
+  if (!sector1 && !sector2) return result;
+  const color = iconColor(this.getColors(), this.getMetadata().affiliation);
+  const post = [...result.post];
+  // The last ones: before them the library may add more than the icon.
+  const last = post.length - 1;
+  const replace = (sign: OwnDrawing | undefined, at: number) => {
+    const library = post[at];
+    if (!sign) return;
+    if (!library) throw new Error('The library has no modifier to correct');
+    post[at] = ownIcon(sign, structuredClone(library), color, 'Arimo') as DrawInstruction;
+  };
+  replace(sector1, withSector2 ? last - 1 : last);
+  replace(sector2, last);
+  return { ...result, post };
+};
 const correctedIcon: ExtensionFunction = function (lib) {
-  if (!correction) return libraryIcon.call(this, lib);
+  if (!correction) return correctedModifiers.call(this, lib);
   // Equipment and weapons get a smaller icon when there are modifiers, because the library's icons
   // are too large for the main sector. Ours fit in it, so they start from the icon without modifiers.
   const metadata = this.getMetadata();
@@ -73,7 +95,7 @@ const correctedIcon: ExtensionFunction = function (lib) {
     },
   }) as typeof this;
   const icon = structuredClone(libraryIcon.call(plain, lib).post[0]);
-  const result = libraryIcon.call(this, lib);
+  const result = correctedModifiers.call(this, lib);
   const [shown, ...modifiers] = result.post;
   if (!icon || !shown) throw new Error('The library has no icon to correct');
   if ('fit' in correction) {
@@ -91,7 +113,20 @@ const correctedIcon: ExtensionFunction = function (lib) {
 };
 ms.setSymbolParts(symbolParts.map((part, i) => (i === ICON_PART ? correctedIcon : part)));
 
-function symbolOf({ sidc, modifiers }: SymbolConfig, corrected?: Correction) {
+/** Our signs for the sector modifiers in use that are approved. */
+function signsOf({ sidc }: SymbolConfig, { ownModifiers: sectors = [] }: Approved) {
+  const signs: typeof modifierSigns = { withSector2: sidc.sector2 !== '00' || sidc.commonSector2 !== '0' };
+  for (const sector of sectors) {
+    const key = `${sidc.symbolSet}/${sector === 'sector1' ? 1 : 2}/${sidc[sector]}`;
+    const sign = ownModifiers[key];
+    if (!sign) throw new Error(`No modifier of our own for ${key}`);
+    signs[sector] = sign;
+  }
+  return signs;
+}
+
+function symbolOf(config: SymbolConfig, approved: Approved, corrected?: Correction) {
+  const { sidc, modifiers } = config;
   const options: Record<string, string | number> = {};
   for (const [id, text] of Object.entries(modifiers)) {
     // Field Q, the direction of movement, is three digits in the standard and a number here.
@@ -101,6 +136,7 @@ function symbolOf({ sidc, modifiers }: SymbolConfig, corrected?: Correction) {
       options[TEXT_OPTIONS[id] as string] = text;
     }
   }
+  modifierSigns = signsOf(config, approved);
   correction = corrected;
   try {
     // APP6 rather than the library's default (MIL-STD-2525): 38 of our symbols differ.
@@ -109,9 +145,12 @@ function symbolOf({ sidc, modifiers }: SymbolConfig, corrected?: Correction) {
       size: UNITS_PER_L,
       standard: 'APP6',
       fontfamily: 'Arimo',
+      // The library's default is the pink of MIL-STD-2525. APP-6(E) gives civilians the colour of their identity.
+      civilianColor: !approved.standardCivilians,
     });
   } finally {
     correction = undefined;
+    modifierSigns = {};
   }
 }
 
@@ -129,9 +168,10 @@ function renderer(
   name: SymbolRenderer['name'],
   correctionFor: (config: SymbolConfig) => Correction | undefined,
 ): SymbolRenderer {
-  const make = (config: SymbolConfig) => symbolOf(libraryPart(config), correctionFor(config));
-  const draw = (config: SymbolConfig): Picture => {
-    const symbol = make(config);
+  const make = (config: SymbolConfig, approved: Approved) =>
+    symbolOf(libraryPart(config), approved, correctionFor(config));
+  const draw = (config: SymbolConfig, approved: Approved = {}): Picture => {
+    const symbol = make(config, approved);
     const { viewBox, parts } = parseSvg(symbol.asSVG());
     // At this size one pixel is one drawing unit; the library measures its anchor from the top left.
     const anchor = symbol.getAnchor();
@@ -146,8 +186,8 @@ function renderer(
     modifiersFrom: 'milsymbol',
     version: ms.getVersion(),
     draw,
-    fingerprint: (config) =>
-      isControlMeasure(config) ? JSON.stringify(draw(config).parts) : make(config).asSVG(),
+    fingerprint: (config, approved = {}) =>
+      isControlMeasure(config) ? JSON.stringify(draw(config).parts) : make(config, approved).asSVG(),
   };
 }
 

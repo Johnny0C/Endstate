@@ -1,9 +1,11 @@
 // Corrections to the library's drawings, so that they match the pictures in the standard (decisions 32,
-// 35 and 36). Only the main icon changes: the frame, modifiers and labels stay as they are.
+// 35 and 36). The frame and labels stay as they are.
 // - icon-fit.json: the right icon at another size or place. Measured by tools/app6_compare.
 // - own-drawings.json: a wrong drawing, corrected or drawn anew by us.
+// - own-modifiers.json: the same for a sector modifier (stage 9.4).
 import type { DrawInstruction, SymbolColors } from 'milsymbol';
 import fitData from '../../data/app6e-v1/icon-fit.json';
+import ownModifierData from '../../data/app6e-v1/own-modifiers.json';
 import ownData from '../../data/app6e-v1/own-drawings.json';
 
 /** Scaled around the middle of the octagon (100, 100), then moved; in drawing units. */
@@ -29,19 +31,23 @@ type OwnPart = Look &
     | { text: string; at: [number, number]; size: number }
   );
 /** A change to one shape or text of the library's icon. `to`: the new one; null removes it. */
-type IconEdit = { d: string; to?: string | null; fill?: boolean } | { text: string; to: string | null };
+type IconEdit = { d: string; to?: string | null; fill?: boolean } | { text: string; to: string | null; size?: number };
 
 export type OwnDrawing = {
   /** The library has the right symbol, but lines that follow the frame: its drawing stays until ours is approved. */
   refines?: boolean;
+  /** The library does not know the code, or names it otherwise, so it was a placeholder. */
+  missing?: boolean;
   /** The space it takes; only for control measures, which have no frame. */
   box?: [x1: number, y1: number, x2: number, y2: number];
 } & ({ parts: OwnPart[] } | { edit: IconEdit[] });
 
 export const iconFits = fitData.fits as Readonly<Record<string, IconFit>>;
 export const ownDrawings = ownData.drawings as unknown as Readonly<Record<string, OwnDrawing>>;
+/** By symbol set / sector / code, e.g. "10/1/47". */
+export const ownModifiers = ownModifierData.modifiers as unknown as Readonly<Record<string, OwnDrawing>>;
 /** The library version that the corrections were made for. */
-export const correctedLibraries = [fitData.library, ownData.library];
+export const correctedLibraries = [fitData.library, ownData.library, ownModifierData.library];
 
 type Instructions = DrawInstruction | Instructions[];
 /** Thinnest line of a scaled icon: the standard's thin lines are about this wide. */
@@ -113,7 +119,8 @@ export function ownIcon(
       }
       if ('text' in edit && leaf.type === 'text' && leaf.text === edit.text) {
         unused.delete(edit);
-        return edit.to === null ? null : { ...leaf, text: edit.to };
+        if (edit.to === null) return null;
+        return { ...leaf, text: edit.to, ...(edit.size ? { fontsize: edit.size } : {}) };
       }
     }
     return leaf;

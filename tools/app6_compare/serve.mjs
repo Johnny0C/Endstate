@@ -10,7 +10,7 @@ import { amplifierItems, noteOf } from './amplifiers.mjs';
 import { build, out } from './build.mjs';
 import { fieldItems } from './fields.mjs';
 import { lineItems } from './lines.mjs';
-import { saveVerdict, VERDICTS, verdictsFor } from './review.mjs';
+import { drawingId, saveVerdict, VERDICTS, verdictsFor } from './review.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
@@ -25,7 +25,13 @@ if (!fs.existsSync(path.join(out, 'icons.json'))) {
   );
   process.exit(1);
 }
-if (process.argv.includes('--build') || !fs.existsSync(path.join(out, 'data.json'))) {
+/** A drawing of ours was changed or added since the comparison: a verdict would be about the old one. */
+function stale() {
+  const own = JSON.parse(fs.readFileSync(path.join(root, 'data/app6e-v1/own-drawings.json'), 'utf8')).drawings;
+  const shown = new Map(JSON.parse(fs.readFileSync(path.join(out, 'data.json'), 'utf8')).map((i) => [i.key, i.own]));
+  return Object.entries(own).some(([key, drawing]) => shown.get(key) !== drawingId(drawing));
+}
+if (process.argv.includes('--build') || !fs.existsSync(path.join(out, 'data.json')) || stale()) {
   console.log('Comparing the drawings (about two minutes)...');
   await build();
 }
@@ -47,6 +53,9 @@ for (const i of items) {
   i.type = `${i.set}:${heading}`;
   i.typeName = sets.get(i.set).entities.find((e) => e.code === heading)?.name ?? heading;
 }
+// Our own drawings that wait for a verdict, when the page is started.
+const given = verdictsFor(data('drawing-review.json'), items);
+for (const i of items) if ((i.own || i.corrected94) && given[i.key] !== 'same') i.waits = true;
 const byKey = new Map(items.map((i) => [i.key, i]));
 const readReview = () => JSON.parse(fs.readFileSync(reviewFile, 'utf8'));
 

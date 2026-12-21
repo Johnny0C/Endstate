@@ -63,12 +63,13 @@
   // Lower for control measures: one extra line moves their score very little.
   const FLAG = { octagon: 0.25, search: 0.1 };
   const VERDICTS = ['same', 'different', 'unsure'];
-  let items, verdicts, filter = 'symbolsToJudge', type = '', shown = [], current = 0;
+  let items, verdicts, filter = 'waits', type = '', shown = [], current = 0;
 
   // A fixed pseudo-random order, so the sample is the same on every visit.
   const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 
   const filters = {
+    waits: ['New, waiting for you', (i) => i.waits],
     symbolsToJudge: ['Common symbols to judge', (i) => i.commonSymbol && i.judge],
     amplifiersToJudge: ['Frames and amplifiers to judge', (i) => i.amplifier && i.judge],
     symbols: ['Common symbols', (i) => i.commonSymbol],
