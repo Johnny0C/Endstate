@@ -146,6 +146,8 @@ function sketchIssues(p: Project, issues: RuleIssue[]) {
     }
     const layerIds = new Set(layers.flatMap(({ node }) => (node.kind === 'layer' ? [node.id] : [])));
     sketch.objects.forEach((obj, oi) => {
+      if (obj.kind === 'symbol' && obj.attach && objects.get(obj.attach.to)?.kind !== 'tacticalGraphic')
+        issues.push({ path: [...base, 'objects', oi], message: t('validation.attachMissing', { id: obj.id }) });
       if (obj.layerId === undefined) return; // the base level
       const path = [...base, 'objects', oi];
       if (!layerIds.has(obj.layerId))

@@ -74,6 +74,10 @@ Sketches: how they are drawn, and (from stage 3.2) how they are drawn on.
 - `SketchEditor.tsx`: pointer handling over the page. The shape in progress is a local preview drawn
   with the same renderer; the finished shape is one `commit` (one undo step).
 
+- `attach.ts` (stage 9.6): a symbol attached to an attack arrow, pure. It stores where it stands along the
+  arrow (`t`, 0 at the tip to 1 at the rear) and beside it (`offset`, mm); its x and y stay what is drawn.
+  `replaceObjects` moves it with every change of the arrow, in the same undo step.
+
 Fonts for text annotations (master prompt §6.6): Roboto, Open Sans and Arimo (shown as Arial, its
 metric-compatible stand-in), regular, bold and both italics, bundled through `@fontsource`.
 

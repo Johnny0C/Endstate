@@ -19,6 +19,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // 1 → 2 (stage 8.4): the optional classification marking was added. A version-1 project has none,
   // so nothing changes; the new number only makes an older app refuse files that may carry one.
   1: (data) => data,
+  // 2 → 3 (stage 9.6): the optional `attach` of a symbol was added. Nothing changes here either.
+  2: (data) => data,
 };
 
 /** Template migrations, keyed the same way. Templates have their own, because their shape differs. */

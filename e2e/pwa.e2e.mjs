@@ -12,6 +12,7 @@ import { execSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { unzipSync, strFromU8 } from 'fflate';
 import { inflateSync } from 'node:zlib';
@@ -263,6 +264,8 @@ function jpegFacts(jpeg) {
 
 /** The project file exported by the first server's run, imported by the second (decision 11). */
 let carried;
+/** A project file with a unit attached to an arrow (stage 9.6), for the import in a fresh browser. */
+let attachFile;
 
 
 async function suite(kind, port) {
@@ -2882,6 +2885,81 @@ async function suite(kind, port) {
         JSON.stringify({ gSuggested, entity: axisMade?.sidc.entity, axisCardText }),
       );
 
+      // ---- Stage 9.6: a unit dropped on the attack arrow is attached to it and goes with it. ----
+      await library.getByTestId('symbol-tile').scrollIntoViewIfNeeded();
+      const unitTile = await library.getByTestId('symbol-tile').boundingBox();
+      const dropAt = lp(63, 49);
+      await page.mouse.move(unitTile.x + unitTile.width / 2, unitTile.y + unitTile.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(unitTile.x + unitTile.width / 2 + 20, unitTile.y + unitTile.height / 2, { steps: 3 });
+      await page.waitForTimeout(100); // the workspace switches the symbol tool on
+      await page.mouse.move(dropAt.x - 20, dropAt.y - 10, { steps: 5 });
+      await page.mouse.move(dropAt.x, dropAt.y, { steps: 3 });
+      await page.mouse.up();
+      const unitShape = page.locator('[data-testid="paper"] [data-layer-id] [data-shape="symbol"]').last();
+      await unitShape.waitFor({ timeout: 3000 });
+      const unitId = await unitShape.getAttribute('data-object-id');
+      const attachedNote = await details.getByTestId('attached').textContent({ timeout: 3000 }).catch(() => '');
+      const unit0 = await stored(lineSketch, unitId);
+      await shot('attached');
+      await details.getByRole('button', { name: 'Detach' }).click();
+      const detached = await stored(lineSketch, unitId);
+      await details.getByRole('button', { name: 'Attach to arrow' }).click();
+      const reattached = await stored(lineSketch, unitId);
+      check(
+        'offline, a unit dropped on an attack arrow is attached to it; it can be detached and attached again in place',
+        attachedNote.includes('Main Attack (Axis of Advance)') &&
+          unit0.attach?.to === axisId &&
+          detached.attach === undefined &&
+          JSON.stringify(reattached) === JSON.stringify(unit0),
+        JSON.stringify({ attachedNote, attach: unit0?.attach, detached: detached?.attach, again: reattached?.attach }),
+      );
+      // The arrow is dragged by its line, then by its tip; the unit goes with both.
+      await page.mouse.click(lp(5, 5).x, lp(5, 5).y);
+      const [onLine, there] = [{ x: tip.x - 1, y: tip.y }, { x: tip.x - 1, y: tip.y - 12 * lineMm }];
+      await page.mouse.move(onLine.x, onLine.y);
+      await page.mouse.down();
+      await page.mouse.move(there.x, there.y, { steps: 6 });
+      const liftedToo = await page.locator(`.sketch-drag-layer [data-object-id="${unitId}"]`).count();
+      await page.mouse.up();
+      const unitMoved = await stored(lineSketch, unitId);
+      await press(lp(88, 30), lp(88, 12));
+      const unitBent = await stored(lineSketch, unitId);
+      await page.keyboard.press('Control+z');
+      await page.keyboard.press('Control+z');
+      const unitBack = await stored(lineSketch, unitId);
+      check(
+        'an attached unit moves with its arrow, also while it is dragged, and with one of its points; one undo step each',
+        liftedToo === 1 &&
+          near(unitMoved.x, unit0.x, 0.1) &&
+          near(unitMoved.y, unit0.y - 12, 0.6) &&
+          Math.hypot(unitBent.x - unitMoved.x, unitBent.y - unitMoved.y) > 0.5 &&
+          JSON.stringify(unitBack) === JSON.stringify(unit0),
+        JSON.stringify({ liftedToo, from: [unit0.x, unit0.y], moved: [unitMoved.x, unitMoved.y], bent: [unitBent.x, unitBent.y], back: [unitBack.x, unitBack.y] }),
+      );
+      // Deleting the arrow asks first.
+      await page.keyboard.press('Escape'); // the point, then the selection
+      await page.keyboard.press('Escape');
+      await page.mouse.click(onLine.x, onLine.y);
+      const both = () => page.locator(`[data-testid="paper"] [data-object-id="${unitId}"], [data-testid="paper"] [data-object-id="${axisId}"]`).count();
+      await page.keyboard.press('Delete');
+      const question = page.locator('dialog[open]');
+      const asked = await question.textContent({ timeout: 3000 }).catch(() => '');
+      await page.keyboard.press('Escape');
+      const [closedByEsc, kept2] = [(await question.count()) === 0, await both()];
+      await page.waitForTimeout(200); // keys do nothing until the question has gone
+      await page.keyboard.press('Delete');
+      await question.getByRole('button', { name: 'Delete' }).click();
+      const gone2 = await both();
+      await page.keyboard.press('Control+z');
+      const back2 = await both();
+      check(
+        'deleting an arrow with a unit attached asks, says how many, and deletes both; Escape keeps them, undo brings them back',
+        asked.includes('1 symbol is attached') && closedByEsc && kept2 === 2 && gone2 === 0 && back2 === 2,
+        JSON.stringify({ asked, closedByEsc, kept2, gone2, back2 }),
+      );
+      await page.keyboard.press('Escape');
+
       // On the sheet: the tool draws straight into a frame.
       await page.getByTestId('back-to-sheet').click();
       const onSheetFrame = page.locator(`[data-sketch-id="${lineSketch}"][data-frame-id]`);
@@ -2907,6 +2985,14 @@ async function suite(kind, port) {
           (await onSheetFrame.locator('[data-shape="graphic"]').count()) === 4,
         JSON.stringify({ stillOpen, keptFavorite, n: await onSheetFrame.locator('[data-shape="graphic"]').count() }),
       );
+      await page.getByRole('button', { name: /^Project/ }).click();
+      await page.getByTestId('menu-export').click();
+      const [attachDownload] = await Promise.all([
+        page.waitForEvent('download', { timeout: 15000 }),
+        page.getByTestId('export-submit').click(),
+      ]);
+      attachFile = { path: path.join(repo, `out/e2e-${kind}-attached.endstate`), unit: unit0 };
+      await attachDownload.saveAs(attachFile.path);
       // Decision 52 on the sheet: a text is turned in its frame, edited while turned, and kept.
       const onFrame = (x, y) => ({ x: line_frameRect.x + x * line_sheetMm, y: line_frameRect.y + y * line_sheetMm });
       await page.locator('[data-tool="text"]').click();
@@ -4041,8 +4127,8 @@ async function suite(kind, port) {
         download.suggestedFilename().startsWith(exportedTitle) &&
         fileManifest.format === 'endstate' &&
         fileManifest.kind === 'project' &&
-        fileManifest.schemaVersion === 2 &&
-        fileProject.schemaVersion === 2 &&
+        fileManifest.schemaVersion === 3 &&
+        fileProject.schemaVersion === 3 &&
         fileProject.classification?.level === 'NATO UNCLASSIFIED' &&
         fileManifest.appVersion === V1 &&
         fileProject.id === exportedId &&
@@ -4181,6 +4267,30 @@ async function suite(kind, port) {
         check(`import: a file exported under ${carried.kind} opens under ${kind}`, title === carried.title, title);
         await backToProjects(other);
       }
+
+      await other.getByTestId('import-file').setInputFiles(attachFile.path);
+      await other.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
+      const attachProject = await other.getAttribute('.project-page', 'data-project-id');
+      const attachObjects = await other.evaluate(async (projectId) => {
+        const db = await new Promise((ok) => {
+          const r = indexedDB.open('endstate-db');
+          r.onsuccess = () => ok(r.result);
+        });
+        const rows = await new Promise((ok) => {
+          const r = db.transaction('sketches').objectStore('sketches').getAll();
+          r.onsuccess = () => ok(r.result);
+        });
+        db.close();
+        return rows.filter((x) => x.projectId === projectId).flatMap((x) => x.objects);
+      }, attachProject);
+      const importedUnit = attachObjects.find((o) => o.id === attachFile.unit.id);
+      check(
+        'export and import keep a unit attached to its arrow (stage 9.6)',
+        isDeepStrictEqual(importedUnit, attachFile.unit) &&
+          attachObjects.some((o) => o.id === importedUnit?.attach?.to),
+        JSON.stringify(importedUnit?.attach),
+      );
+      await backToProjects(other);
 
       // Managing projects (stage 7.3), in this fresh browser: duplicate, Ctrl+S, rename, export from
       // the list, and the backup note with the clock set 8 days ahead.

@@ -13,7 +13,7 @@ import { projectIntegrityIssues, projectTemplateIssues } from './integrity';
  * The stored format version of projects (data model §10.3). 1 from stage 7.1; 2 from stage 8.4, which
  * added the optional classification marking (decision 67).
  */
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 /** The stored format version of project templates: they have no marking, so they stay at 1. */
 export const TEMPLATE_SCHEMA_VERSION = 1;
 
@@ -170,6 +170,14 @@ export const SymbolObjectSchema = z.strictObject({
   sizeMm: z.number().positive(),
   /** only for codes the standard lets rotate (checked in Phase 4) */
   rotation: z.number().optional(),
+  /**
+   * Attached to an attack arrow of the same sketch (version 3): its place along the arrow's centre line, from
+   * the tip (0) to the rear (1), `offset` mm to the right of it, and `ahead` mm further on where the line
+   * bends or ends. x and y are always what is drawn.
+   */
+  attach: z
+    .strictObject({ to: EntityId, t: z.number().min(0).max(1), offset: z.number(), ahead: z.number().optional() })
+    .optional(),
   modifiers: Modifiers,
 });
 

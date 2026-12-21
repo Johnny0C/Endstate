@@ -4,10 +4,12 @@
 //   the staff for a headquarters) at the pointer, on the active layer, as one undo step. The tool stays
 //   on, so several can be placed; Esc goes back to Select (Workspace).
 // - A symbol dragged from the library is dropped in the same way, and is then selected.
+// - Placed in an attack arrow on the same layer, it is attached to it (attach.ts).
 // - A hidden or locked active layer refuses both; the Tools panel says why.
 import { useRef, useState, type DragEvent, type PointerEvent } from 'react';
 import type { Sketch } from '../model/schema';
 import type { ProjectStore } from '../project/store';
+import { arrowUnder, attachTo } from './attach';
 import { screenToSketch, type Point } from './geometry';
 import { addObject, drawTarget, symbolObject, type NewSymbol } from './objectOps';
 import { SymbolShape } from './SymbolShape';
@@ -38,7 +40,9 @@ export function SymbolPlacer({ sketch, store, symbol, activeLayerId, onDropped }
 
   const place = (p: Point): string | undefined => {
     if ('refused' in target) return undefined;
-    const object = symbolObject(symbol, p, target.layerId);
+    const free = symbolObject(symbol, p, target.layerId);
+    const arrow = arrowUnder(sketch, free);
+    const object = arrow ? { ...free, attach: attachTo(arrow, free) } : free;
     return store.commit(addObject(sketch.id, object)) ? object.id : undefined;
   };
 

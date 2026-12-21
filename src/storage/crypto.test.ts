@@ -28,7 +28,7 @@ describe('encrypted project files', () => {
     const files = unzipSync(await file);
     expect(Object.keys(files).sort()).toEqual(['manifest.json', 'project.json.enc']);
     const manifest = JSON.parse(strFromU8(files['manifest.json']!)) as Record<string, unknown>;
-    expect(manifest).toMatchObject({ format: 'endstate', kind: 'project', schemaVersion: 2 });
+    expect(manifest).toMatchObject({ format: 'endstate', kind: 'project', schemaVersion: 3 });
     expect(manifest.encryption).toMatchObject({ method: METHOD, iterations: ITERATIONS });
     const text = strFromU8(files['project.json.enc']!, true);
     expect(text).not.toContain(richProject().title);

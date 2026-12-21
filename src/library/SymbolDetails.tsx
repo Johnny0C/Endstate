@@ -2,6 +2,7 @@
 // selected symbols, in the same form as a new symbol (SymbolForm). Several symbols are changed together.
 // Each change is one undo step.
 import { useState } from 'react';
+import { arrowUnder, attachTo } from '../canvas/attach';
 import { replaceObjects, type NewSymbol } from '../canvas/objectOps';
 import {
   isSymbol,
@@ -11,6 +12,7 @@ import {
   type SymbolObject,
 } from '../canvas/selection';
 import { NumberInput } from '../drawing/StyleFields';
+import { graphicName } from '../graphics/names';
 import { t } from '../i18n/t';
 import type { Sketch } from '../model/schema';
 import type { ProjectStore } from '../project/store';
@@ -51,6 +53,7 @@ export function SymbolDetails({ store, sketch, selectedIds, picked }: Props) {
     <Details
       // A new selection starts with fresh fields.
       key={symbols.map((o) => o.id).join()}
+      sketch={sketch}
       symbols={symbols}
       change={(f) => {
         const now = store.getState().sketches.find((s) => s.id === sketch.id);
@@ -66,6 +69,7 @@ export function SymbolDetails({ store, sketch, selectedIds, picked }: Props) {
 }
 
 function Details({
+  sketch,
   symbols,
   change,
   list,
@@ -74,6 +78,7 @@ function Details({
   moreOpen,
   onMoreOpen,
 }: {
+  sketch: Sketch;
   symbols: readonly SymbolObject[];
   change: (f: (o: SymbolObject) => SymbolObject) => void;
   list: CodeList;
@@ -129,6 +134,7 @@ function Details({
         </>
       )}
       {lost?.from === first && <DroppedNote dropped={lost.issues} />}
+      {only && <Attachment sketch={sketch} symbol={only} list={list} change={change} />}
       <NumberInput
         name={t('library.size')}
         label={t('details.size')}
@@ -168,6 +174,46 @@ function Details({
         </button>
       )}
     </div>
+  );
+}
+
+/** Attached to an attack arrow, or standing in one (stage 9.6). */
+function Attachment({
+  sketch,
+  symbol,
+  list,
+  change,
+}: {
+  sketch: Sketch;
+  symbol: SymbolObject;
+  list: CodeList;
+  change: (f: (o: SymbolObject) => SymbolObject) => void;
+}) {
+  const { attach } = symbol;
+  const arrow = attach ? sketch.objects.find((o) => o.id === attach.to) : arrowUnder(sketch, symbol);
+  if (arrow?.kind !== 'tacticalGraphic') return null;
+  const name = graphicName(list, arrow.sidc.entity);
+  return (
+    <>
+      {attach && (
+        <p className="panel-line" data-testid="attached">
+          {t('attach.attached', { name })}
+        </p>
+      )}
+      <button
+        type="button"
+        className="btn"
+        title={attach ? undefined : t('attach.hint', { name })}
+        onClick={() =>
+          change((o) => {
+            const { attach: _old, ...free } = o;
+            return attach ? free : { ...o, attach: attachTo(arrow, o) };
+          })
+        }
+      >
+        {t(attach ? 'attach.detach' : 'attach.attach')}
+      </button>
+    </>
   );
 }
 

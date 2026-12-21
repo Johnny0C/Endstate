@@ -2,6 +2,7 @@
 // user action (one undo step) when committed; setSplitSizes is also used as a drag preview.
 // They keep the project valid (integrity.ts): e.g. a deleted sketch takes its frame with it.
 import { current, type Draft } from 'immer';
+import { reattached } from '../canvas/attach';
 import { uuidv7 } from '../model/ids';
 import { pageSizeMm } from '../model/paper';
 import type { Classification, LayerNode, Project, Sketch } from '../model/schema';
@@ -130,10 +131,11 @@ export function copyOfSketch(sketch: Sketch, id: string, name: string): Sketch {
     return { ...node, id: newId, objectIds: node.objectIds.flatMap((o) => objectIds.get(o) ?? []) };
   };
   const layerTree = sketch.layerTree.map(copyNode);
-  const objects = sketch.objects.map((o) => {
+  const copies = sketch.objects.map((o) => {
     const layerId = o.layerId === undefined ? undefined : layerIds.get(o.layerId);
     return { ...o, id: objectIds.get(o.id) as string, ...(layerId === undefined ? {} : { layerId }) };
   });
+  const objects = reattached(copies, objectIds);
   return { ...sketch, id, name, layerTree, objects, phaseIds: [...sketch.phaseIds] };
 }
 

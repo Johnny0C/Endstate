@@ -5,6 +5,7 @@ import type { LayerNode, Project, Sidc, Sketch, SketchObject } from '../model/sc
 import { uuidv7 } from '../model/ids';
 import type { Recipe } from '../project/store';
 import type { SymbolConfig } from '../symbols/validate';
+import { attachedTo, attachTo, placeOn } from './attach';
 import { round2, roundPoint, type Point } from './geometry';
 import type { NewShape } from './tools';
 
@@ -121,33 +122,58 @@ export function addObjects(sketchId: string, objects: readonly SketchObject[]): 
 
 /**
  * Replaces objects by id with new versions (moved, resized), keeping their place in the z-order.
- * Ids that are not in the sketch are ignored.
+ * Ids that are not in the sketch are ignored. Symbols attached to a line that changes go with it, and one
+ * that is moved itself gets its new place along the arrow (attach.ts).
  */
 export function replaceObjects(sketchId: string, objects: readonly SketchObject[]): Recipe {
   const byId = new Map(objects.map((o) => [o.id, o]));
   return (draft: Draft<Project>) => {
     const sketch = draft.sketches.find((s) => s.id === sketchId);
     if (!sketch) return;
+    const lines = new Map<string, Extract<SketchObject, { kind: 'tacticalGraphic' }>>();
+    const moved = new Set<string>();
     sketch.objects.forEach((o, i) => {
       const next = byId.get(o.id);
-      if (next) sketch.objects[i] = next as Draft<SketchObject>;
+      if (!next) return;
+      if (next.kind === 'tacticalGraphic') lines.set(next.id, next);
+      if (next.kind === 'symbol' && o.kind === 'symbol' && next.attach && (next.x !== o.x || next.y !== o.y))
+        moved.add(next.id);
+      sketch.objects[i] = next as Draft<SketchObject>;
+    });
+    if (lines.size === 0 && moved.size === 0) return;
+    sketch.objects.forEach((o, i) => {
+      if (o.kind !== 'symbol' || !o.attach) return;
+      const { to } = o.attach;
+      const line = lines.get(to);
+      if (line) {
+        const { x, y } = placeOn(line, o.attach);
+        if (x !== o.x || y !== o.y) sketch.objects[i] = { ...o, x, y };
+      } else if (moved.has(o.id)) {
+        const arrow = sketch.objects.find((a) => a.id === to);
+        if (arrow?.kind === 'tacticalGraphic') sketch.objects[i] = { ...o, attach: attachTo(arrow, o) };
+      }
     });
   };
 }
 
-function removeIds(nodes: Draft<LayerNode>[], ids: ReadonlySet<string>) {
+/** Takes ids out of the lists of the layers. */
+export function removeIds(nodes: Draft<LayerNode>[], ids: ReadonlySet<string>) {
   for (const n of nodes) {
     if (n.kind === 'folder') removeIds(n.children, ids);
     else if (n.objectIds.some((id) => ids.has(id))) n.objectIds = n.objectIds.filter((id) => !ids.has(id));
   }
 }
 
-/** Deletes objects: from `Sketch.objects` and from their layer's `objectIds`. */
+/**
+ * Deletes objects: from `Sketch.objects` and from their layer's `objectIds`. The symbols attached to them are
+ * deleted too; the editor asks first.
+ */
 export function deleteObjects(sketchId: string, ids: readonly string[]): Recipe {
-  const gone = new Set(ids);
   return (draft: Draft<Project>) => {
+    const gone = new Set(ids);
     const sketch = draft.sketches.find((s) => s.id === sketchId);
     if (!sketch || !sketch.objects.some((o) => gone.has(o.id))) return;
+    for (const id of attachedTo(sketch.objects, gone)) gone.add(id);
     sketch.objects = sketch.objects.filter((o) => !gone.has(o.id));
     removeIds(sketch.layerTree, gone);
   };

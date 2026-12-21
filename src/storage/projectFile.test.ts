@@ -84,7 +84,7 @@ describe('the stored version-1 file', () => {
     expect(read.project).toEqual(fixtureProject());
   });
 
-  it('is migrated from version 1 to 2 without any change but the number (stage 8.4)', () => {
+  it('is migrated from version 1 to 3 without any change but the number (stages 8.4 and 9.6)', () => {
     const files = unzipSync(new Uint8Array(readFileSync(V1_FILE)));
     const raw = JSON.parse(strFromU8(files['project.json']!)) as Record<string, unknown>;
     expect(raw.schemaVersion).toBe(1);
@@ -92,17 +92,17 @@ describe('the stored version-1 file', () => {
     const loaded = parseProject(raw);
     expect(loaded.ok).toBe(true);
     if (!loaded.ok) return;
-    expect(loaded.project.schemaVersion).toBe(2);
+    expect(loaded.project.schemaVersion).toBe(3);
     expect({ ...loaded.project, schemaVersion: 1 }).toEqual(raw);
   });
 
-  it('a version-2 project with a marking is refused by an app that knows only version 1', () => {
+  it('a project with a marking is refused by an app that knows only version 1', () => {
     const marked = { ...fixtureProject(), classification: { level: 'NATO RESTRICTED', caveat: 'REL TO NLD' } };
     expect(parseProject(marked).ok).toBe(true);
     // What the 0.7 app ran: its current version was 1, with no migrations.
     expect(parseProject(marked, {}, 1)).toMatchObject({ ok: false, reason: 'newerVersion' });
     const read = readProjectFile(writeProjectFile(marked as Project, '0.8.0', NOW));
-    expect(read).toMatchObject({ ok: true, project: marked, manifest: { schemaVersion: 2 } });
+    expect(read).toMatchObject({ ok: true, project: marked, manifest: { schemaVersion: 3 } });
   });
 });
 

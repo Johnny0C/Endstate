@@ -63,13 +63,13 @@ describe('salvage for the read-only view', () => {
   it('shows nothing when the paper, title or layout is broken, or the version is another', () => {
     expect(salvageProject({ ...richProject(), paper: 'A4' })).toBeUndefined();
     expect(salvageProject({ ...richProject(), title: 5 })).toBeUndefined();
-    expect(salvageProject({ ...richProject(), schemaVersion: 3 })).toBeUndefined();
+    expect(salvageProject({ ...richProject(), schemaVersion: 4 })).toBeUndefined();
     expect(salvageProject('nonsense')).toBeUndefined();
   });
 
   it('migrates older stored data first (version 1, stage 8.4)', () => {
     const raw = { ...richProject(), schemaVersion: 1 };
-    expect(salvageProject(raw)?.project.schemaVersion).toBe(2);
+    expect(salvageProject(raw)?.project.schemaVersion).toBe(3);
     expect(raw.schemaVersion).toBe(1);
   });
 

@@ -14,6 +14,7 @@
 //   evenly.
 // - One line or arrow selected has a handle in the middle that bends it (decision 50); back near the
 //   straight line it snaps straight.
+// - Symbols attached to an attack arrow go with it (stage 9.6); deleting the arrow asks, and deletes them too.
 // - Double-click on a text, or Enter with one text selected, edits it in place (TextEditBox.tsx).
 // - Lines and areas (stage 5.3) are picked by their lines and texts. With one selected, its control
 //   points show: drag one, drag a + to add one, click one and press Delete to remove it, arrows move it.
@@ -23,10 +24,14 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import type { Sketch, SketchObject } from '../model/schema';
 import type { ProjectStore } from '../project/store';
+import { t } from '../i18n/t';
+import { uuidv7 } from '../model/ids';
+import { ConfirmDialog } from '../shell/ConfirmDialog';
 import type { GraphicEngine } from '../symbols/graphicEngine';
 import { mmPerUnit } from '../symbols/graphicUnits';
 import { useGraphicEngine } from '../symbols/useGraphicEngine';
 import { useSymbolEngine } from '../symbols/useSymbolEngine';
+import { attachedTo, reattached } from './attach';
 import { arcOf, arcPath, bendHandle, bendThrough } from './arc';
 import { screenToSketch, type Box, type Point } from './geometry';
 import { graphicBoxFor } from './graphicBox';
@@ -159,6 +164,8 @@ export function SelectionEditor(props: Props) {
   /** The object under the last press, for double-click (pointer capture hides it from that event). */
   const pressedRef = useRef<string | undefined>(undefined);
   const turnTextRef = useRef<SVGTextElement>(null);
+  /** Deleting these waits for an answer: symbols are attached to them. */
+  const [asking, setAsking] = useState<{ ids: string[]; attached: number } | null>(null);
   const [marquee, setMarquee] = useState<Box | null>(null);
   const [turning, setTurning] = useState(false);
   /** The hit shapes stay as they were during a resize: the pointer is captured, nobody presses them. */
@@ -232,6 +239,10 @@ export function SelectionEditor(props: Props) {
     if (lifted && g?.kind === 'turn') showTurn(g);
   });
 
+  const remove = (ids: readonly string[]) => {
+    store.commit(deleteObjects(sketch.id, ids));
+    onSelected([]);
+  };
   const commitReplace = (objects: Selectable[]) => store.commit(replaceObjects(sketch.id, objects));
 
   /** Stops a gesture in progress and puts everything back. Returns false when there was none. */
@@ -256,7 +267,7 @@ export function SelectionEditor(props: Props) {
   // Keys: Delete, arrows, Ctrl+A, Ctrl+D, Esc. Not while typing in a field.
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.defaultPrevented || e.altKey || isEditable(e.target)) return;
+      if (asking || e.defaultPrevented || e.altKey || isEditable(e.target)) return;
       const ctrl = e.ctrlKey || e.metaKey;
       const key = e.key;
       if (key === 'Escape') {
@@ -272,7 +283,11 @@ export function SelectionEditor(props: Props) {
       } else if (ctrl && key.toLowerCase() === 'd') {
         // Always claimed: the browser's Ctrl+D would add a bookmark.
         if (selObjects.length) {
-          const copies = selObjects.map((o) => duplicateOf(o));
+          const ids = new Map(selIds.map((id) => [id, uuidv7()]));
+          const copies = reattached(
+            selObjects.map((o) => duplicateOf(o, ids.get(o.id))),
+            ids,
+          );
           store.commit(addObjects(sketch.id, copies));
           onSelected(copies.map((o) => o.id));
         }
@@ -285,8 +300,9 @@ export function SelectionEditor(props: Props) {
           setActive(null);
         }
       } else if ((key === 'Delete' || key === 'Backspace') && selIds.length) {
-        store.commit(deleteObjects(sketch.id, selIds));
-        onSelected([]);
+        const attached = attachedTo(sketch.objects, new Set(selIds)).length;
+        if (attached) setAsking({ ids: selIds, attached });
+        else remove(selIds);
       } else if (key === 'Enter' && only && isText(only) && !isPressable(e.target)) {
         onEditText(only.id);
       } else if (key.startsWith('Arrow') && selObjects.length) {
@@ -398,7 +414,9 @@ export function SelectionEditor(props: Props) {
       if (!g.moved) {
         if (!far(g.startPx)) return;
         g.moved = true;
-        onLift(new Set(g.ids));
+        // What is attached to the dragged arrows moves with them.
+        const ids = new Set(g.ids);
+        onLift(new Set([...ids, ...attachedTo(sketch.objects, ids)]));
       }
       g.d = { x: p.x - g.start.x, y: p.y - g.start.y };
       setLift(g.d);
@@ -506,7 +524,7 @@ export function SelectionEditor(props: Props) {
         return true;
       });
 
-  return (
+  const editor = (
     <svg
       ref={svgRef}
       className="sketch-page__editor sketch-page__editor--select"
@@ -637,6 +655,27 @@ export function SelectionEditor(props: Props) {
         />
       )}
     </svg>
+  );
+  return (
+    <>
+      {editor}
+      {/* Its presses are not presses on the sheet. */}
+      <div onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+        <ConfirmDialog
+          open={asking !== null}
+          title={t('attach.deleteTitle')}
+          body={asking ? t(asking.attached === 1 ? 'attach.deleteOne' : 'attach.deleteMany', { n: asking.attached }) : ''}
+          confirmLabel={t('layers.delete')}
+          cancelLabel={t('attach.cancel')}
+          danger
+          onConfirm={() => {
+            if (asking) remove(asking.ids);
+            setAsking(null);
+          }}
+          onCancel={() => setAsking(null)}
+        />
+      </div>
+    </>
   );
 }
 

@@ -82,8 +82,12 @@ All well within use: a file of this size can be mailed, and the file limit (256 
   - The recovery check uses a tab closed with its pagehide save stopped instead of a CDP crash.
   - Safari cannot be tested on Windows; About says so.
 - **Touch:** not tested; the mobile phase comes after Phase 9 (decision 71).
-- **Block text that does not fit** is cut off without a mark: stage 9.5.
 - **Symbols not checked:** see Symbol accuracy; stages 9.3 and 9.4.
+
+### Attached symbols (stage 9.6)
+
+- Unit: `src/canvas/attach.test.ts` (the place along straight, bent and smooth arrows; moving, one point, smooth, resizing, reversed points; undo and redo; deleting, copying, layers, a copied sketch; a broken link is refused), the migration tests in `src/storage/projectFile.test.ts` and `projects.test.ts` (the v1 file opens as version 3).
+- End to end: dropped from the library on an arrow, detached and attached again, dragged along with the arrow and with its tip, the question on Delete, export and import.
 
 ## 5. Found and fixed in stages 9.1 and 9.2
 

@@ -216,9 +216,17 @@ interface SymbolObject extends ObjectBase {
   x: number; y: number;             // mm, the symbol's anchor point
   sizeMm: number;                   // uniform size (decision 14); no separate width/height
   rotation?: number;                // degrees; only 25:130400, 218600, 281300, 281301 may rotate
+  attach?: {                        // attached to an attack arrow (stage 9.6, format version 3)
+    to: string;                     // the arrow, a tactical graphic in the same sketch
+    t: number;                      // place along its centre line, from the tip (0) to the rear (1)
+    offset: number;                 // mm to the right of that line, seen from the tip
+    ahead?: number;                 // mm further along it, only beside a bend or past an end
+  };
   modifiers: Record<string, string>;// text amplifiers by APP-6 field id (e.g. "T" unique designation)
 }
 ```
+
+- `x` and `y` are always what is drawn, also for an attached symbol. The recipes keep `attach` and `x`, `y` in step (`src/canvas/attach.ts`).
 
 ### 5.3 Tactical graphic (lines, areas, multi-point control measures)
 
@@ -386,6 +394,7 @@ Called `.nsk` until 2026-12-16 (CLAUDE.md decision 39); no such files were ever 
 - Each migration has a test with a stored fixture file of the old version. The version-1 file is `src/storage/fixtures/project-v1.endstate` (stage 7.1, with every kind of stored entity); it is never written again.
 - **The format is frozen from stage 7.1 (2026-12-18):** every change to the stored format from then on ships with a migration.
 - **Version 2 (stage 8.4, 2026-12-19):** adds the optional `classification`. The migration 1 → 2 changes nothing (a version-1 project has no marking); the new number makes the 0.7 app refuse a file that may carry a marking ("made with a newer version") instead of calling it invalid. Tested on the version-1 fixture.
+- **Version 3 (stage 9.6, 2026-12-21):** adds the optional `attach` of a symbol. The migration 2 → 3 changes nothing. Tested on the version-1 fixture.
 - Templates have their own version (`TEMPLATE_SCHEMA_VERSION`, still 1): they carry no marking, so template files and stored templates did not change.
 
 ## 11. Undo and redo

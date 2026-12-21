@@ -2,6 +2,8 @@
 // undo step. Recipes that cannot be done (over the layer limit, a folder into itself) change nothing,
 // so `commit` returns false.
 import { current, type Draft } from 'immer';
+import { attachedTo, reattached } from '../canvas/attach';
+import { removeIds } from '../canvas/objectOps';
 import { uuidv7 } from '../model/ids';
 import { countLayers, MAX_LAYERS_PER_SKETCH } from '../model/integrity';
 import type { Folder, Layer, LayerNode, Project, Sketch } from '../model/schema';
@@ -103,10 +105,14 @@ export function duplicateLayer(sketchId: string, id: string, newId: string, name
     if (at?.node.kind !== 'layer' || layerLimitReached(sketch)) return;
     const layer = current(at.node as Draft<Layer>);
     const byId = new Map(current(sketch).objects.map((o) => [o.id, o]));
-    const copies = layer.objectIds.flatMap((objectId) => {
-      const o = byId.get(objectId);
-      return o ? [{ ...o, id: uuidv7(), layerId: newId }] : [];
-    });
+    const ids = new Map(layer.objectIds.map((objectId) => [objectId, uuidv7()]));
+    const copies = reattached(
+      layer.objectIds.flatMap((objectId) => {
+        const o = byId.get(objectId);
+        return o ? [{ ...o, id: ids.get(objectId) as string, layerId: newId }] : [];
+      }),
+      ids,
+    );
     sketch.objects.push(...copies);
     (at.siblings as Nodes).splice(at.index, 0, {
       ...layer,
@@ -123,22 +129,30 @@ export function deleteNode(sketchId: string, id: string): Recipe {
     const at = locate(sketch.layerTree, id);
     if (!at) return;
     const gone = new Set(allLayers([at.node]).flatMap((l) => l.objectIds));
-    if (gone.size) sketch.objects = sketch.objects.filter((o) => !gone.has(o.id));
+    if (gone.size) {
+      // An attached symbol is on the layer of its arrow; one that is not would be left without it.
+      const attached = attachedTo(sketch.objects, gone);
+      for (const objectId of attached) gone.add(objectId);
+      sketch.objects = sketch.objects.filter((o) => !gone.has(o.id));
+      if (attached.length) removeIds(sketch.layerTree, new Set(attached));
+    }
     (at.siblings as Nodes).splice(at.index, 1);
   });
 }
 
 /**
  * Moves objects on top of a layer, or of the base level (undefined), keeping their order among each
- * other. Objects already there stay where they are.
+ * other. Objects already there stay where they are. Symbols attached to a moved arrow go with it; a symbol
+ * that leaves its arrow behind is detached, so that both are always on one layer.
  */
 export function moveObjectsToLayer(
   sketchId: string,
   ids: readonly string[],
   layerId: string | undefined,
 ): Recipe {
-  const wanted = new Set(ids);
   return onSketch(sketchId, (sketch) => {
+    const wanted = new Set(ids);
+    for (const id of attachedTo(sketch.objects, wanted)) wanted.add(id);
     const target = layerId === undefined ? undefined : locate(sketch.layerTree, layerId)?.node;
     if (layerId !== undefined && target?.kind !== 'layer') return;
     const byId = new Map(sketch.objects.map((o) => [o.id, o]));
@@ -155,6 +169,10 @@ export function moveObjectsToLayer(
       if (!o) continue;
       if (layerId === undefined) delete o.layerId;
       else o.layerId = layerId;
+    }
+    for (const id of moving) {
+      const o = byId.get(id);
+      if (o?.kind === 'symbol' && o.attach && byId.get(o.attach.to)?.layerId !== layerId) delete o.attach;
     }
     if (target?.kind === 'layer') {
       (target as Draft<Layer>).objectIds.push(...moving);
