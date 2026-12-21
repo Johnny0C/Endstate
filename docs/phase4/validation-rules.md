@@ -63,7 +63,8 @@ of 90°, p. 498), Chemical Event (281300) and Toxic Industrial Material (281301)
 Found by leaving each field out and comparing the drawings (`undrawn()` in `src/symbols/engine.ts`).
 milsymbol 3.0.6 does not show:
 
-- context 3 to 8 (restricted target, no strike entity); on control measures, no context at all, and no
+- context 3 to 8 (restricted target, no strike entity): drawn by the app itself once approved (stage 9.4, `targetSigns.ts`);
+  on control measures, no context at all, and no
   "planned" status on the one tried (25:130100);
 - fields T2, AM, AN and AT: it has no option for them, and no single symbol's template has them;
 - AR (special designator) on the symbols tried so far;

@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import ms from 'milsymbol';
 import * as R from '@armyc2.c5isr.renderer/mil-sym-ts';
 import { GEOMETRY, HAS_TEMPLATE, NO_OWN_SYMBOL, onlyWithFor, sidcFields, textFields } from './fields.mjs';
-import { checkOwn, checkReview, civiliansApproved, withGraphicVerdict, withModifierVerdict, withVerdict } from './drawing.mjs';
+import { checkOwn, checkReview, civiliansApproved, targetSignsApproved, withGraphicVerdict, withModifierVerdict, withVerdict } from './drawing.mjs';
 
 const GENERATOR_VERSION = '2.0.0';
 const LIBS = { milsymbol: '3.0.6', 'mil-sym-ts': '2.11.1' };
@@ -236,6 +236,7 @@ const codelist = {
   reasons: REASONS,
   crossReferences: oracle.cross_references,
   ...(civiliansApproved(drawingReview.amplifiers) ? { standardCivilians: true } : {}),
+  ...(targetSignsApproved(drawingReview.amplifiers, ownModifiers.targetSigns) ? { targetSigns: true } : {}),
   sidcFields: sidcFields(oracle, IN_SCOPE),
   textFields: textFields(oracle, IN_SCOPE),
   symbolSets,

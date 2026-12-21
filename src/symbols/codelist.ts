@@ -92,6 +92,8 @@ export interface CodeListData {
   reasons: Record<string, string>;
   /** The owner approved civilians in the colour of their identity (stage 9.4); until then the library's pink. */
   standardCivilians?: true;
+  /** The owner approved our restricted target and no strike signs; until then they are not drawn. */
+  targetSigns?: true;
   sidcFields: Record<CodeField, { table: string; values: FieldValue[] }>;
   textFields: TextField[];
   symbolSets: {

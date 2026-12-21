@@ -50,7 +50,8 @@ findings in `data/app6e-v1/symbol-review.json`. Verdicts on frames, amplifiers a
 `drawing-review.json`, with a hash of the drawing.
 
 **New, waiting for you** (stage 9.4) holds everything that we corrected and that is not approved yet: new symbols, sector modifiers
-(`data/app6e-v1/own-modifiers.json`) and the colour of civilians (all five frames must be "same"). Until then the app keeps the
+(`data/app6e-v1/own-modifiers.json`), the restricted target and no strike signs (both must be "same") and the colour of
+civilians (all five frames must be "same"). Until then the app keeps the
 placeholder for a symbol, and the library's sign or colour for the rest. `npm run codelist` applies the approval.
 
 Contact sheets in `out/graphics/`: `node tools/app6_compare/symbols.mjs [set:code ...]` and

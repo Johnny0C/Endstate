@@ -884,6 +884,10 @@ async function suite(kind, port) {
           { H: 'WEAPONS', T: '7', T1: '2BDE', W: '080700ZMAY2026', W1: '120700ZMAY2026' },
           20,
         ),
+        // Released in stage 9.4: a drawing of our own, a corrected modifier and a civilian in its own colour.
+        symbol(120, 60, sidc('10', '140701')),
+        symbol(145, 60, sidc('10', '121100', { sector1: '73' })),
+        symbol(170, 60, sidc('11', '110100')),
         // A boundary: not drawn until stage 5.2, but it loads the library for lines and areas.
         {
           id: crypto.randomUUID(),
@@ -953,6 +957,8 @@ async function suite(kind, port) {
           [...all[5].querySelectorAll('text')].find((t) => t.textContent === '2BDE').getBoundingClientRect()
             .width / k,
         rifleMm: rifle.height / k,
+        modifier: all[7].textContent,
+        civilian: all[8].querySelector('path').getAttribute('fill'),
         wMm: frame.width / k,
         hMm: frame.height / k,
         xMm: (frame.x + frame.width / 2 - paper.x) / k,
@@ -962,7 +968,7 @@ async function suite(kind, port) {
     if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(repo, `out/symbols-${kind}.png`) });
     check(
       'offline, stored symbols are drawn at their size and point in mm (a unit frame is 1.5 × 1 of 10 mm)',
-      symbolInfo.states === 'drawn drawn placeholder drawn drawn drawn' &&
+      symbolInfo.states === 'drawn drawn placeholder drawn drawn drawn drawn drawn drawn' &&
         Math.abs(symbolInfo.wMm - 15) < 0.5 &&
         Math.abs(symbolInfo.hMm - 10) < 0.5 &&
         Math.abs(symbolInfo.xMm - 20) < 0.2 &&
@@ -1052,7 +1058,12 @@ async function suite(kind, port) {
         symbolInfo.markup === 0 &&
         symbolInfo.placeholder.includes('10 165400') &&
         symbolInfo.placeholder.includes('Symbol not available') &&
-        symbolInfo.marks === '0 0 0 1 0 0',
+        symbolInfo.marks === '0 0 0 1 0 0 0 0 0',
+    );
+    check(
+      'the approved corrections are in use: Load Handling System reads LHS, and a civilian unit is not pink',
+      symbolInfo.modifier === 'LHS' && symbolInfo.civilian?.toLowerCase() === 'rgb(128,224,255)',
+      `${symbolInfo.modifier}, ${symbolInfo.civilian}`,
     );
     check(
       'a control point shows every field of its template, and ENY when hostile; the text inside fits its box',

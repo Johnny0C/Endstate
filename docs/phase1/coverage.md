@@ -10,14 +10,14 @@ Source: APP-6 Edition E Version 1 (SHA-256 `74D11BB630C2A76F003F95E7D023AB49D163
 
 | Symbol set | Codes | Training only | No symbol of its own | Usable: point | Usable: line/area | Drawn by milsymbol | Own drawing | Drawn by mil-sym-ts | Placeholder |
 |---|---|---|---|---|---|---|---|---|---|
-| 10 LAND UNIT | 192 | 8 | 0 | 184 | 0 | 171 | 6 | 0 | 7 |
+| 10 LAND UNIT | 192 | 8 | 0 | 184 | 0 | 171 | 9 | 0 | 4 |
 | 11 LAND CIVILIAN UNIT/ORGANIZATION | 12 | 1 | 0 | 11 | 0 | 9 | 2 | 0 | 0 |
-| 15 LAND EQUIPMENT | 184 | 9 | 0 | 175 | 0 | 169 | 4 | 0 | 2 |
+| 15 LAND EQUIPMENT | 184 | 9 | 0 | 175 | 0 | 169 | 5 | 0 | 1 |
 | 20 LAND INSTALLATIONS | 86 | 9 | 0 | 77 | 0 | 73 | 1 | 0 | 3 |
-| 25 CONTROL MEASURES | 636 | 56 | 2 | 276 | 302 | 235 | 27 | 301 | 15 |
+| 25 CONTROL MEASURES | 636 | 56 | 2 | 276 | 302 | 235 | 28 | 301 | 14 |
 | 27 DISMOUNTED INDIVIDUAL | 49 | 6 | 0 | 43 | 0 | 36 | 5 | 0 | 2 |
 | 40 STABILITY AND CIVIL SUPPORT ACTIVITIES SYMBOLS | 91 | 15 | 0 | 76 | 0 | 72 | 2 | 0 | 2 |
-| **Total** | 1250 | 104 | 2 | 842 | 302 | 765 | 47 | 301 | 31 |
+| **Total** | 1250 | 104 | 2 | 842 | 302 | 765 | 52 | 301 | 26 |
 
 ## Why codes get the placeholder (usable codes)
 
@@ -28,7 +28,7 @@ Source: APP-6 Edition E Version 1 (SHA-256 `74D11BB630C2A76F003F95E7D023AB49D163
 | not-in-mil-sym-ts | Not in mil-sym-ts 2.11.1: the libraries follow later revisions and may not mean the Ver 1 symbol | 5 |
 | name-differs | The library name for this code differs from Ver 1, so it may draw a different symbol | 7 |
 | drawing-differs | Compared with the picture in the standard: the library draws a different symbol | 1 |
-| own-drawing-waiting | The library draws a different symbol. Our own drawing is ready, but not yet approved | 5 |
+| own-drawing-waiting | The library draws a different symbol. Our own drawing is ready, but not yet approved | 0 |
 | geometry-unknown | No library gives the geometry (point, line or area) for this code | 0 |
 | no-line-renderer | mil-sym-ts 2.11.1 does not draw this line or area | 0 |
 
@@ -38,14 +38,14 @@ Codes with "name-differs" or "not-in-mil-sym-ts" can be released to the library 
 
 | Symbol set | Table | Modifiers (excluding "00") | Drawn by milsymbol | Placeholder |
 |---|---|---|---|---|
-| 10 | A-21 | 70 | 70 | 0 |
+| 10 | A-21 | 70 | 61 | 0 |
 | 10 | A-22 | 67 | 67 | 0 |
 | 11 | A-24 | 14 | 14 | 0 |
 | 11 | A-25 | 1 | 1 | 0 |
 | 15 | A-27 | 5 | 5 | 0 |
 | 15 | A-28 | 1 | 1 | 0 |
 | 20 | A-30 | 6 | 6 | 0 |
-| 20 | A-31 | 8 | 8 | 0 |
+| 20 | A-31 | 8 | 7 | 0 |
 | 25 | A-33 | 51 | 39 | 12 |
 | 25 | A-34 | 5 | 5 | 0 |
 | 27 | A-36 | 23 | 23 | 0 |

@@ -17,6 +17,7 @@ import { UNITS_PER_L, type Approved, type Picture, type SymbolRenderer } from '.
 import { withPointFields } from './pointFields';
 import { sidcToString } from './sidc';
 import { parseSvg } from './svgParts';
+import { targetContext, withTargetSign } from './targetSigns';
 import type { SymbolConfig } from './validate';
 
 /**
@@ -168,8 +169,17 @@ function renderer(
   name: SymbolRenderer['name'],
   correctionFor: (config: SymbolConfig) => Correction | undefined,
 ): SymbolRenderer {
-  const make = (config: SymbolConfig, approved: Approved) =>
-    symbolOf(libraryPart(config), approved, correctionFor(config));
+  const targetOf = (config: SymbolConfig, approved: Approved) =>
+    approved.targetSigns && !isControlMeasure(config) ? targetContext(config.sidc.context) : undefined;
+  const make = (config: SymbolConfig, approved: Approved) => {
+    const part = libraryPart(config);
+    const target = targetOf(config, approved);
+    return symbolOf(
+      target ? { ...part, sidc: { ...part.sidc, context: target.library } } : part,
+      approved,
+      correctionFor(config),
+    );
+  };
   const draw = (config: SymbolConfig, approved: Approved = {}): Picture => {
     const symbol = make(config, approved);
     const { viewBox, parts } = parseSvg(symbol.asSVG());
@@ -177,9 +187,9 @@ function renderer(
     const anchor = symbol.getAnchor();
     const picture = { parts, bounds: viewBox, anchor: { x: viewBox.x + anchor.x, y: viewBox.y + anchor.y } };
     const { sidc, modifiers } = config;
-    return isControlMeasure(config)
-      ? withPointFields(picture, sidc.entity, modifiers, sidc.standardIdentity)
-      : picture;
+    if (isControlMeasure(config)) return withPointFields(picture, sidc.entity, modifiers, sidc.standardIdentity);
+    const target = targetOf(config, approved);
+    return target ? withTargetSign(picture, target.sign) : picture;
   };
   return {
     name,
@@ -187,7 +197,9 @@ function renderer(
     version: ms.getVersion(),
     draw,
     fingerprint: (config, approved = {}) =>
-      isControlMeasure(config) ? JSON.stringify(draw(config).parts) : make(config, approved).asSVG(),
+      isControlMeasure(config)
+        ? JSON.stringify(draw(config).parts)
+        : make(config, approved).asSVG() + (targetOf(config, approved)?.sign ?? ''),
   };
 }
 

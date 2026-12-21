@@ -32,6 +32,8 @@ export interface Approved {
   ownModifiers?: readonly Sector[];
   /** Civilians in the colour of their identity instead of the library's pink. */
   standardCivilians?: boolean;
+  /** The restricted target and no strike signs, which the library does not have. */
+  targetSigns?: boolean;
 }
 
 export interface SymbolRenderer {
@@ -101,6 +103,7 @@ export function createSymbolEngine(list: CodeList, renderers: readonly SymbolRen
   const approved = ({ sidc }: SymbolConfig): Approved => ({
     ownModifiers: SECTORS.filter((s) => modifierOf(list, sidc, s)?.modifier.render.engine === 'own'),
     standardCivilians: !!list.data.standardCivilians,
+    targetSigns: !!list.data.targetSigns,
   });
 
   const make = (config: SymbolConfig): SymbolDrawing => {

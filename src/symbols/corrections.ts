@@ -46,6 +46,10 @@ export const iconFits = fitData.fits as Readonly<Record<string, IconFit>>;
 export const ownDrawings = ownData.drawings as unknown as Readonly<Record<string, OwnDrawing>>;
 /** By symbol set / sector / code, e.g. "10/1/47". */
 export const ownModifiers = ownModifierData.modifiers as unknown as Readonly<Record<string, OwnDrawing>>;
+/** The restricted target and no strike signs, by context. They always have their own colours. */
+export const targetSigns = ownModifierData.targetSigns as unknown as Readonly<
+  Record<'3' | '4', { parts: OwnPart[] }>
+>;
 /** The library version that the corrections were made for. */
 export const correctedLibraries = [fitData.library, ownData.library, ownModifierData.library];
 

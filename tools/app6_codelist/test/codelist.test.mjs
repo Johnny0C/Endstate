@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { CIVILIAN_FRAMES, CIVILIANS, checkOwn, checkReview, civiliansApproved, withGraphicVerdict, withModifierVerdict, withVerdict } from '../drawing.mjs';
+import { CIVILIAN_FRAMES, CIVILIANS, checkOwn, checkReview, civiliansApproved, targetSignsApproved, withGraphicVerdict, withModifierVerdict, withVerdict } from '../drawing.mjs';
 import { drawingId, verdictsFor } from '../../app6_compare/review.mjs';
 
 const read = (rel) => fs.readFileSync(new URL('../../../' + rel, import.meta.url), 'utf8');
@@ -197,7 +197,7 @@ test('the committed code list follows the committed verdicts', () => {
     const checked = (verdict === 'same' && e.render.engine === 'milsymbol') || e.render.engine === 'own';
     assert.equal(e.render.checked === true, checked, `${e.ss}:${e.code}`);
   }
-  const { modifiers } = JSON.parse(read('data/app6e-v1/own-modifiers.json'));
+  const { modifiers, targetSigns } = JSON.parse(read('data/app6e-v1/own-modifiers.json'));
   const { amplifiers } = JSON.parse(read('data/app6e-v1/drawing-review.json'));
   for (const s of cl.symbolSets)
     for (const sector of [1, 2])
@@ -208,6 +208,7 @@ test('the committed code list follows the committed verdicts', () => {
         assert.equal(m.render.engine === 'own', approved, key);
       }
   assert.equal(!!cl.standardCivilians, civiliansApproved(amplifiers));
+  assert.equal(!!cl.targetSigns, targetSignsApproved(amplifiers, targetSigns));
 });
 
 test('names carry no text-extraction artifacts', () => {
@@ -316,6 +317,12 @@ test('a code that was missing, a modifier and the colour of civilians wait for t
   const frames = (n, d = CIVILIANS) => Object.fromEntries(CIVILIAN_FRAMES.slice(0, n).map((k) => [k, review('same', d)]));
   assert.equal(civiliansApproved(frames(5)), true);
   for (const f of [undefined, frames(4), frames(5, {})]) assert.equal(civiliansApproved(f), false);
+
+  const signs = { 3: { parts: [3] }, 4: { parts: [4] } };
+  const given = { 'context/3/20': review('same', signs[3]), 'context/4/20': review('same', signs[4]) };
+  assert.equal(targetSignsApproved(given, signs), true);
+  assert.equal(targetSignsApproved({ ...given, 'context/4/20': review('unsure', signs[4]) }, signs), false);
+  assert.equal(targetSignsApproved(given, { ...signs, 3: {} }), false);
 });
 
 test('every modifier of our own is one the library draws, and was found to be another sign', () => {

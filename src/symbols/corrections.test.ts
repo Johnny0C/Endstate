@@ -147,15 +147,18 @@ describe('our own sector modifiers (stage 9.4)', () => {
       if (!modifier) throw new Error(`${key} does not exist`);
       modifier.render = { engine: approved ? 'own' : 'milsymbol' };
     }
-    if (approved) data.standardCivilians = true;
-    else delete data.standardCivilians;
+    if (approved) Object.assign(data, { standardCivilians: true, targetSigns: true });
+    else {
+      delete data.standardCivilians;
+      delete data.targetSigns;
+    }
     return createSymbolEngine(indexCodeList(data), [milsymbolRenderer, ownRenderer]);
   };
-  const ENTITY: Record<string, string> = { '10': '10:121100', '20': '20:110600' };
+  const ENTITY: Record<string, string> = { '10': '10:121100', '20': '20:110600', '40': '40:110101' };
 
   it('replace only that sign, for every identity, once they are approved', () => {
     const [before, after] = [engineWith(false), engineWith(true)];
-    expect(Object.keys(ownModifiers)).toHaveLength(10);
+    expect(Object.keys(ownModifiers)).toHaveLength(15);
     for (const key of Object.keys(ownModifiers)) {
       const [set, , code] = key.split('/') as [string, string, string];
       for (const standardIdentity of ['0', '3', '4', '6'] as const) {
@@ -185,6 +188,36 @@ describe('our own sector modifiers (stage 9.4)', () => {
     // The same digits as a common modifier are another sign.
     expect(shown('10:121100', { sector1: '30', commonSector1: '1' })).toEqual([]);
     expect(shown('10:121100', { sector1: '43', commonSector1: '1' })).toEqual(['CIV']);
+  });
+
+  it('come with the restricted target and no strike signs, on every frame but not on control measures', () => {
+    const [before, after] = [engineWith(false), engineWith(true)];
+    const drawn = (engine: typeof after, c: SymbolConfig) => {
+      const d = engine.drawing(c);
+      if (d.state !== 'drawn') throw new Error('not drawn');
+      return d;
+    };
+    for (const key of ['10:121100', '11:110100', '15:110100', '20:110600', '27:110201', '40:110101'])
+      for (const standardIdentity of ['1', '3', '4', '6'] as const) {
+        const plain = drawn(after, config(key, { standardIdentity }));
+        for (const context of ['3', '4'] as const) {
+          const c = config(key, { standardIdentity, context });
+          const d = drawn(after, c);
+          // The symbol itself, with the sign on top and at the same point.
+          expect(d.parts.slice(0, plain.parts.length), key).toEqual(plain.parts);
+          expect(json(d.parts[plain.parts.length]!), key).toContain('#ffff00');
+          expect(d.anchor, key).toEqual(plain.anchor);
+          expect(d.bounds.y, key).toBeLessThanOrEqual(26);
+          expect(d.bounds.x + d.bounds.w, key).toBeGreaterThanOrEqual(175);
+          expect(after.undrawn(c), key).toEqual([]);
+          expect(before.undrawn(c), key).toEqual(['context']);
+        }
+      }
+    // In an exercise: the sign and the library's letter.
+    const both = drawn(after, config('10:121100', { context: '5' }));
+    expect(texts(both)).toEqual(texts(drawn(after, config('10:121100', { context: '1' }))));
+    expect(json(both.parts.at(-1)!)).toBe(json(drawn(after, config('10:121100', { context: '3' })).parts.at(-1)!));
+    expect(after.undrawn(config('25:130100', { context: '3' }))).toEqual(['context']);
   });
 
   it('do not leak into the next symbol', () => {

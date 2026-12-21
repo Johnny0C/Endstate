@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
-import { CIVILIAN_FRAMES, CIVILIANS } from '../app6_codelist/drawing.mjs';
+import { CIVILIAN_FRAMES, CIVILIANS, TARGET_SIGNS } from '../app6_codelist/drawing.mjs';
 import { drawingId } from './review.mjs';
 import { contactSheets } from './sheets.mjs';
 
@@ -105,7 +105,7 @@ export async function amplifierItems() {
   }
   const codeList = read('data/app6e-v1/codelist.json');
   const found = read('data/app6e-v1/symbol-review.json').amplifiers;
-  const own = read('data/app6e-v1/own-modifiers.json').modifiers;
+  const { modifiers: own, targetSigns } = read('data/app6e-v1/own-modifiers.json');
   const list = wanted(codeList, JSON.parse(fs.readFileSync(index, 'utf8')));
   const keys = new Set(list.map((w) => w.key));
   const unknown = Object.keys({ ...found.different, ...found.small }).filter((k) => !keys.has(k));
@@ -123,8 +123,9 @@ export async function amplifierItems() {
     return list.map((w) => {
       // Our correction, shown before it is approved; the verdict is about the correction itself.
       const sign = own[w.key.replace(/^modifier\//, '')];
-      const correction = sign ?? (CIVILIAN_FRAMES.includes(w.key) ? CIVILIANS : undefined);
-      const approved = sign ? { ownModifiers: [w.sidc.sector1 ? 'sector1' : 'sector2'] } : { standardCivilians: !!correction };
+      const target = targetSigns[TARGET_SIGNS[w.key]];
+      const correction = sign ?? target ?? (CIVILIAN_FRAMES.includes(w.key) ? CIVILIANS : undefined);
+      const approved = sign ? { ownModifiers: [w.sidc.sector1 ? 'sector1' : 'sector2'] } : { standardCivilians: true, targetSigns: true };
       const picture = milsymbolRenderer.draw({ sidc: { ...plainSidc(w.set, '000000'), ...w.sidc }, modifiers: w.modifiers }, approved);
       const b = picture.bounds;
       const svg = renderToStaticMarkup(createElement(SymbolGraphic, { drawing: { state: 'drawn', issues: [], ...picture } }));

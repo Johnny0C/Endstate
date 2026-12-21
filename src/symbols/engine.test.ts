@@ -176,7 +176,9 @@ describe('issues and undrawn fields', () => {
     const undrawn = (sidc: Sidc, modifiers: Record<string, string> = {}) =>
       engine.undrawn({ sidc, modifiers });
     expect(undrawn({ ...INFANTRY, amplifier: '16', hqTfDummy: '2' }, { T: '1-11', Q: '045' })).toEqual([]);
-    expect(undrawn({ ...INFANTRY, context: '4' })).toEqual(['context']);
+    // The sign is ours, and drawn once the owner approved it (stage 9.4).
+    expect(undrawn({ ...INFANTRY, context: '4' })).toEqual(list.data.targetSigns ? [] : ['context']);
+    expect(undrawn({ ...plainSidc('25', '130100'), context: '4' })).toEqual(['context']);
     // T1 is not in the template of this point (pointFields.test.ts has those that are).
     expect(undrawn(plainSidc('25', '130100'), { T: 'A', T1: 'B' })).toEqual(['text:T1']);
     expect(undrawn(plainSidc('10', '165400'), { T: 'A' })).toEqual(['text:T']);

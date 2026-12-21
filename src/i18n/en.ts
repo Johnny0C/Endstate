@@ -898,7 +898,7 @@ export const en = {
   'about.cannot.heading': 'What the app does not check',
   'about.cannot.intro': 'Check these yourself:',
   'about.cannot.parts':
-    "Frames, echelons, modifiers and other additions were not compared with the standard's pictures.",
+    "The modifiers of control measures were not compared with the standard's pictures. Frames, echelons and the other modifiers were; small differences in size or shape remain.",
   'about.cannot.prose':
     'Rules that the standard gives only in running text, such as where additions go around the frame, are not enforced.',
   'about.cannot.pointFields':
@@ -910,7 +910,7 @@ export const en = {
   'about.cannot.usOnly':
     'Exercise, simulation, Joker and Faker are for use by the United States only in the standard. The app does not refuse them.',
   'about.cannot.undrawn':
-    'Some values are stored but not drawn, such as "restricted target". The app says so when you use one.',
+    'Some values are stored but not drawn. The app says so when you use one.',
   'about.cannot.graphicSense':
     'Whether a line or area makes tactical sense, such as boundaries that cross, or an opening that should face the enemy.',
   'about.cannot.graphicOwn':

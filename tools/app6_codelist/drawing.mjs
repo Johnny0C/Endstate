@@ -41,6 +41,11 @@ export const CIVILIAN_FRAMES = ['0', '1', '2', '3', '4'].map((identity) => `fram
 export const civiliansApproved = (amplifiers = {}) =>
   CIVILIAN_FRAMES.every((k) => verdictOn({ drawing: CIVILIANS, review: amplifiers[k] }) === 'same');
 
+/** The restricted target and no strike signs, by their key on the review page: used once both are approved. */
+export const TARGET_SIGNS = { 'context/3/20': '3', 'context/4/20': '4' };
+export const targetSignsApproved = (amplifiers = {}, signs) =>
+  Object.entries(TARGET_SIGNS).every(([k, sign]) => verdictOn({ drawing: signs[sign], review: amplifiers[k] }) === 'same');
+
 /**
  * The same for a line or area (decision 47). `corrected`: the library draws it unlike the standard or not at
  * all, and ours waits for approval. (Ours count as engine "mil-sym-ts" too: the app decides which lines are whose.) That a verdict is about the drawing as it is now is checked by a test in the app
