@@ -19,7 +19,7 @@ The planning sheet: where its blocks go, how they are edited, how they are drawn
   cut off. The exports draw these lines; `useBlockTexts.ts` gives the sheet and Properties the ones that do not fit.
   The dashed mark is for the editor only.
 - `frames.ts`: frame geometry, pure: the sketch area's rectangle, where a new frame goes (100 × 70
-  mm, smaller to fit, cascaded 5 mm), the clipped test, and move/resize by a drag. A drag keeps a
+  mm, smaller to fit, in the first free place, or cascaded 5 mm when none is free), the clipped test, and move/resize by a drag. A drag keeps a
   frame inside the area and each side at least 10 mm; a frame already outside may stay or come
   back in, never go further out. Typed values in Properties are not clamped (only 0 < side ≤ 5080).
   `copyFrameRect` places a copy of a sketch: its own size, cascaded from the original's frame.

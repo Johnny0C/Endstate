@@ -30,18 +30,29 @@ const P1 = id();
 const P2 = id();
 
 describe('new frame placement', () => {
-  it('uses the default size and cascades from the top-left', () => {
-    expect(newFrameRect(area, 0)).toEqual({ x: 0, y: 0, ...DEFAULT_FRAME_MM });
-    expect(newFrameRect(area, 2)).toEqual({ x: 10, y: 10, ...DEFAULT_FRAME_MM });
+  const D = DEFAULT_FRAME_MM;
+  it('takes the first free place, from left to right and then down', () => {
+    const wide = { w: 320, h: 160 };
+    const frames: { x: number; y: number; w: number; h: number }[] = [];
+    for (let i = 0; i < 5; i++) frames.push(newFrameRect(wide, frames));
+    expect(frames.map((f) => [f.x, f.y])).toEqual([[0, 0], [105, 0], [210, 0], [0, 75], [105, 75]]); // prettier-ignore
+    expect(frames.every((f) => f.w === D.w && f.h === D.h)).toBe(true);
+    // A place that comes free is used again; a frame in the middle is kept clear.
+    expect(newFrameRect(wide, frames.filter((_, i) => i !== 1))).toEqual({ x: 105, y: 0, ...D });
+    expect(newFrameRect(wide, [{ x: 60, y: 10, ...D }])).toEqual({ x: 165, y: 0, ...D });
+  });
+  it('cascades from the top-left when no place is free', () => {
+    const small = { w: 150, h: 100 };
+    expect(newFrameRect(small, [{ x: 0, y: 0, ...D }, { x: 20, y: 20, ...D }])).toEqual({ x: 10, y: 10, ...D }); // prettier-ignore
   });
   it('stays inside the area when the cascade would push it out', () => {
-    const r = newFrameRect(area, 20);
+    const r = newFrameRect(area, Array.from({ length: 20 }, () => ({ x: 0, y: 0, ...area })));
     expect(r.x + r.w).toBeLessThanOrEqual(area.w);
     expect(r.y + r.h).toBeLessThanOrEqual(area.h);
   });
   it('shrinks to a small area, but never below the minimum', () => {
-    expect(newFrameRect({ w: 40, h: 30 }, 0)).toEqual({ x: 0, y: 0, w: 40, h: 30 });
-    const tiny = newFrameRect({ w: 4, h: 4 }, 0);
+    expect(newFrameRect({ w: 40, h: 30 }, [])).toEqual({ x: 0, y: 0, w: 40, h: 30 });
+    const tiny = newFrameRect({ w: 4, h: 4 }, []);
     expect([tiny.w, tiny.h]).toEqual([MIN_FRAME_MM, MIN_FRAME_MM]);
     expect(isClipped(tiny, { w: 4, h: 4 })).toBe(true);
   });

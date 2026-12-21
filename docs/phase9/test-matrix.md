@@ -89,9 +89,12 @@ All well within use: a file of this size can be mailed, and the file limit (256 
 - Unit: `src/canvas/attach.test.ts` (the place along straight, bent and smooth arrows; moving, one point, smooth, resizing, reversed points; undo and redo; deleting, copying, layers, a copied sketch; a broken link is refused), the migration tests in `src/storage/projectFile.test.ts` and `projects.test.ts` (the v1 file opens as version 3).
 - End to end: dropped from the library on an arrow, detached and attached again, dragged along with the arrow and with its tip, the question on Delete, export and import.
 
-## 5. Found and fixed in stages 9.1 and 9.2
+## 5. Found and fixed in stages 9.1, 9.2 and 9.7
 
 - A save that fell during a drag stored the drag's preview; Esc then put the project back on screen, but nothing saved it until the next change. Now a cancelled gesture saves again when a save stored one of its previews (`saveOnChange.ts`, store change kind `restore`).
 - The read-only view of a damaged project (`salvage.ts`) crashed when one round of checks named both a part and something inside it. Found by the damaged-file test; now the part already removed is skipped.
 - Firefox (9.2): Tab from the symbol search landed on the scrolling results list itself, not on the first tile, so the arrow keys only scrolled. The list and the favourites are out of the Tab order now (`tabIndex={-1}`).
 - Tests (9.2): drags that ended outside the page (Firefox delivers no release there), and SVG boxes measured with getBoundingClientRect (Firefox includes the stroke): fixed in the tests, not app faults.
+- Trial plan (9.7, made by a script through the interface, offline: A3 sheet, three phases, three sketches, attack arrows with units, five tasks, marking, PDF, PNG, print, file; no console errors):
+  - New sketches were stacked on top of each other with room beside them. Now a new one takes the first free place.
+  - Dragging a frame could mark its name as selected text. Not any more.

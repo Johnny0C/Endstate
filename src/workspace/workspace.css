@@ -578,6 +578,7 @@
   font-size: calc(var(--mm) * 2.5);
   color: var(--paper-faint);
   pointer-events: none;
+  user-select: none; /* a drag that starts beside it would mark it as selected text */
   white-space: nowrap;
 }
 .sheet-frame__clipped {

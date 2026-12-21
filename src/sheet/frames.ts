@@ -10,8 +10,10 @@ import { textScale } from './textScale';
 export const DEFAULT_FRAME_MM = { w: 100, h: 70 } as const;
 /** No frame side gets smaller than this by dragging a handle (the custom paper minimum). */
 export const MIN_FRAME_MM = 10;
-/** Each new frame is placed this far right and down from the previous one, so none hides another. */
+/** With no free place left, a new frame goes this far right and down per frame already there. */
 const CASCADE_MM = 5;
+/** Room between a new frame and the frames beside it. */
+const FRAME_GAP_MM = 5;
 /** Less than this past the area's edge is rounding, not clipping. */
 const EPS_MM = 0.01;
 
@@ -35,12 +37,21 @@ export function sketchAreaRect(project: Project): Rect | undefined {
 
 /**
  * Where a new frame goes: the default size, made smaller to fit the area (never below the
- * minimum), and cascaded from the top-left by the number of frames already there.
+ * minimum), in the first free place from left to right, then down (stage 9.7). When none is free, it is
+ * cascaded from the top-left by the number of frames already there.
  */
-export function newFrameRect(area: Size, existing: number): Rect {
+export function newFrameRect(area: Size, frames: readonly Rect[]): Rect {
   const w = Math.max(MIN_FRAME_MM, Math.min(DEFAULT_FRAME_MM.w, area.w));
   const h = Math.max(MIN_FRAME_MM, Math.min(DEFAULT_FRAME_MM.h, area.h));
-  const step = CASCADE_MM * existing;
+  const xs = [0, ...frames.map((f) => f.x + f.w + FRAME_GAP_MM)].sort((a, b) => a - b);
+  const ys = [0, ...frames.map((f) => f.y + f.h + FRAME_GAP_MM)].sort((a, b) => a - b);
+  for (const y of ys)
+    for (const x of xs) {
+      const fits = x >= 0 && y >= 0 && x + w <= area.w + EPS_MM && y + h <= area.h + EPS_MM;
+      const free = frames.every((f) => x >= f.x + f.w || f.x >= x + w || y >= f.y + f.h || f.y >= y + h);
+      if (fits && free) return { x, y, w, h };
+    }
+  const step = CASCADE_MM * frames.length;
   return {
     x: Math.max(0, Math.min(step, area.w - w)),
     y: Math.max(0, Math.min(step, area.h - h)),

@@ -198,7 +198,7 @@ export function LeftPanelBody({
   const addSketch = () => {
     if (!area) return;
     const ids = { frameId: uuidv7(), sketchId: uuidv7() };
-    const rect = newFrameRect(area, project.sheet.frames.length);
+    const rect = newFrameRect(area, project.sheet.frames);
     if (store.commit(addFrame(ids, nextSketchName(project.sketches), rect))) {
       onSelect({ kind: 'frame', id: ids.frameId });
     }
