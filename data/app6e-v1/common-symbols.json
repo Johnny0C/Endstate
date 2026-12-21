@@ -1,6 +1,6 @@
 {
-  "about": "Commonly used symbols for the Phase 9 comparison (stage 9.3, decision 73). A proposal: the owner may add or remove codes before the comparison. Names are the code list's.",
-  "status": "proposal",
+  "about": "Commonly used symbols for the Phase 9 comparison (stage 9.3, decision 73). Approved unchanged by the owner on 2026-12-21. What was found: symbol-review.json. Names are the code list's.",
+  "status": "approved",
   "groups": [
     {
       "name": "Command, signal and liaison units",

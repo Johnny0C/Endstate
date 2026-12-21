@@ -10,13 +10,13 @@ export const drawingId = (drawing) =>
 
 /**
  * Saves one verdict (null takes it back), codes in order, one per line. `drawing`: the id of our own
- * drawing that was judged, or `fields`: that of a symbol's text fields, or `graphic`: that of a line or area; without them the verdict is about
- * the library's drawing.
+ * drawing that was judged, or `fields`: that of a symbol's text fields, or `graphic`: that of a line or area, or
+ * `amplifier`: that of a frame, amplifier or modifier; without them the verdict is about the library's drawing.
  */
-export function saveVerdict(file, key, verdict, { own, fields, graphic } = {}) {
+export function saveVerdict(file, key, verdict, { own, fields, graphic, amplifier } = {}) {
   const review = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const list = graphic ? 'graphics' : fields ? 'fields' : own ? 'own' : 'codes';
-  const drawing = graphic ?? fields ?? own;
+  const list = amplifier ? 'amplifiers' : graphic ? 'graphics' : fields ? 'fields' : own ? 'own' : 'codes';
+  const drawing = amplifier ?? graphic ?? fields ?? own;
   review[list] ??= {};
   if (verdict === null) delete review[list][key];
   else review[list][key] = drawing ? { verdict, drawing } : verdict;
@@ -29,9 +29,10 @@ export function saveVerdict(file, key, verdict, { own, fields, graphic } = {}) {
 /** The verdict for each item on the page: on its text fields, or our own drawing, where it has those. */
 export function verdictsFor(review, items) {
   const out = {};
-  for (const { key, own, fields, graphic } of items) {
-    const given = (graphic ? review.graphics : fields ? review.fields : review.own)?.[key];
-    const version = graphic ?? fields ?? own;
+  for (const { key, own, fields, graphic, amplifier } of items) {
+    const list = amplifier ? 'amplifiers' : graphic ? 'graphics' : fields ? 'fields' : 'own';
+    const given = review[list]?.[key];
+    const version = amplifier ?? graphic ?? fields ?? own;
     const verdict = version ? (given?.drawing === version ? given.verdict : undefined) : review.codes[key];
     if (verdict) out[key] = verdict;
   }

@@ -140,6 +140,7 @@ describe('a wrong value at a random path', () => {
       }
       expect(refused).toBeGreaterThan(300);
       expect(salvaged).toBeGreaterThan(0);
-    });
+      // 600 rounds: about 2 s alone, but over the usual 5 s when all suites run at once.
+    }, 20_000);
   }
 });

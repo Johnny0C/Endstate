@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { amplifierItems, noteOf } from './amplifiers.mjs';
 import { build, out } from './build.mjs';
 import { fieldItems } from './fields.mjs';
 import { lineItems } from './lines.mjs';
@@ -28,11 +29,20 @@ if (process.argv.includes('--build') || !fs.existsSync(path.join(out, 'data.json
   console.log('Comparing the drawings (about two minutes)...');
   await build();
 }
-const items = [...JSON.parse(fs.readFileSync(path.join(out, 'data.json'), 'utf8')), ...(await fieldItems()), ...(await lineItems())];
+const data = (p) => JSON.parse(fs.readFileSync(path.join(root, 'data/app6e-v1', p), 'utf8'));
+// The common symbols (decision 73), with what was found when they were compared.
+const common = new Set(data('common-symbols.json').groups.flatMap((g) => Object.keys(g.codes)));
+const found = data('symbol-review.json').symbols;
+const symbols = JSON.parse(fs.readFileSync(path.join(out, 'data.json'), 'utf8')).map((i) =>
+  common.has(i.key) ? { ...i, commonSymbol: true, ...noteOf(found, i.key) } : i,
+);
+const items = [...symbols, ...(await fieldItems()), ...(await lineItems()), ...(await amplifierItems())];
 // The type of each symbol: its symbol set, and the heading of the standard it falls under.
-const codeList = JSON.parse(fs.readFileSync(path.join(root, 'data/app6e-v1/codelist.json'), 'utf8'));
+const codeList = data('codelist.json');
 const sets = new Map(codeList.symbolSets.map((s) => [s.code, s]));
 for (const i of items) {
+  // Frames and amplifiers bring their own.
+  if (i.type) continue;
   const heading = `${i.code.slice(0, 2)}0000`;
   i.type = `${i.set}:${heading}`;
   i.typeName = sets.get(i.set).entities.find((e) => e.code === heading)?.name ?? heading;
@@ -68,13 +78,13 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
-  const icon = /^\/icons\/(\d{2}-\d{6}-\d\.png)$/.exec(url);
+  const picture = /^\/(icons|figures|modifiers)\/([a-z0-9-]+\.png)$/.exec(url);
   if (url === '/') return send(200, 'text/html; charset=utf-8', fs.readFileSync(path.join(here, 'review.html')));
   if (url === '/data.json') {
     return send(200, 'application/json', JSON.stringify({ items, verdicts: verdictsFor(readReview(), items) }));
   }
-  if (icon && fs.existsSync(path.join(out, 'icons', icon[1]))) {
-    return send(200, 'image/png', fs.readFileSync(path.join(out, 'icons', icon[1])));
+  if (picture && fs.existsSync(path.join(out, picture[1], picture[2]))) {
+    return send(200, 'image/png', fs.readFileSync(path.join(out, picture[1], picture[2])));
   }
   send(404, 'text/plain', 'Not found');
 });

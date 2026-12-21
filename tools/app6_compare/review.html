@@ -48,6 +48,8 @@
     friendly frame. “New drawings” are ours, after the standard’s picture: one is used in the app only after you mark it “same”. Judge the icon’s shape and parts. On control measures, ignore the standard’s letters and arrows.
     “Lines and areas” are drawn through example points (the pink numbers are the points of the template), so judge the parts and
     their order, not the size or the course of the line. The yellow text says what was corrected or what still differs.
+    “Frames and amplifiers” shows each part on a symbol without an icon. Where the standard has no picture of a combination, it
+    shows one picture per part. “To judge” holds the pairs where a difference was found; the yellow text says which.
     “Text fields” shows control points with every field filled in: judge whether each text is in the place of its letter.
     Keys for the outlined card: 1 same, 2 different, 3 unsure, arrows to move. Each choice is saved at once.
   </p>
@@ -61,12 +63,16 @@
   // Lower for control measures: one extra line moves their score very little.
   const FLAG = { octagon: 0.25, search: 0.1 };
   const VERDICTS = ['same', 'different', 'unsure'];
-  let items, verdicts, filter = 'corrected', type = '', shown = [], current = 0;
+  let items, verdicts, filter = 'symbolsToJudge', type = '', shown = [], current = 0;
 
   // A fixed pseudo-random order, so the sample is the same on every visit.
   const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 
   const filters = {
+    symbolsToJudge: ['Common symbols to judge', (i) => i.commonSymbol && i.judge],
+    amplifiersToJudge: ['Frames and amplifiers to judge', (i) => i.amplifier && i.judge],
+    symbols: ['Common symbols', (i) => i.commonSymbol],
+    amplifiers: ['Frames and amplifiers', (i) => i.amplifier],
     corrected: ['Corrected lines and areas', (i) => i.corrected],
     lines: ['Other lines and areas to judge', (i) => i.graphic && !i.corrected && (i.note || i.common)],
     allLines: ['All lines and areas compared', (i) => i.graphic],
@@ -77,10 +83,10 @@
     check: ['To check', (i) => !i.own && (i.flagged || i.sample)],
     flagged: ['Flagged as different', (i) => i.flagged && !i.own],
     sample: ['Sample of the rest', (i) => i.sample],
-    none: ['No picture found', (i) => i.difference === null && !i.fields && !i.graphic],
+    none: ['No picture found', (i) => i.difference === null && !i.fields && !i.graphic && !i.amplifier],
     unsure: ['Unsure', (i) => verdicts[i.key] === 'unsure'],
     different: ['Judged different', (i) => verdicts[i.key] === 'different'],
-    all: ['All drawings', (i) => !i.fields && !i.graphic],
+    all: ['All drawings', (i) => !i.fields && !i.graphic && !i.amplifier],
   };
   const el = (tag, props = {}, ...children) => {
     const e = Object.assign(document.createElement(tag), props);
@@ -179,7 +185,7 @@
   }
   function card(item, index) {
     const standard = item.files.length
-      ? item.files.map((f) => el('figure', {}, el('div', {}, el('img', { src: `icons/${f}`, alt: `The standard: ${item.name}`, loading: 'lazy' }))))
+      ? item.files.map((f) => el('figure', {}, el('div', {}, el('img', { src: `${item.folder ?? 'icons'}/${f}`, alt: `The standard: ${item.name}`, loading: 'lazy' }))))
       : [el('figure', {}, el('div', {}, el('span', { className: 'none', textContent: 'No picture found. Look the code up in the standard.' })))];
     standard[0].append(el('figcaption', { textContent: 'Standard' }));
     const ours = el('div');
@@ -194,8 +200,8 @@
     const c = el('article', {},
       el('h3', { textContent: item.name }),
       el('div', { className: 'meta', textContent:
-        `${item.set} ${item.code} · ` +
-        (item.page ? `picture on p. ${item.page}` : `code on p. ${item.annexPage}`) +
+        (item.amplifier ? '' : `${item.set} ${item.code} · `) +
+        (item.page ? `picture on p. ${item.page}` : item.annexPage ? `code on p. ${item.annexPage}` : '') +
         (item.difference === null ? '' : ` · difference ${Math.round(item.difference * 100)}`) +
         (item.size && Math.abs(item.size - 1) > 0.15 ? ` · our icon is ${Math.round(item.size * 100)}% of the standard’s size` : '') +
         (item.shift > 0.1 ? ' · placed differently' : '') +
@@ -234,7 +240,7 @@
   (async () => {
     ({ items, verdicts } = await (await fetch('/data.json')).json());
     for (const i of items) i.flagged = i.difference !== null && i.difference >= FLAG[i.method];
-    const rest = items.filter((i) => !i.own && !i.flagged && i.difference !== null && !i.graphic).sort((a, b) => hash(a.key) - hash(b.key));
+    const rest = items.filter((i) => !i.own && !i.flagged && i.difference !== null).sort((a, b) => hash(a.key) - hash(b.key));
     for (const i of rest.slice(0, SAMPLE)) i.sample = true;
     // Within a type, the most different first.
     items.sort((a, b) => (b.difference ?? -1) - (a.difference ?? -1));

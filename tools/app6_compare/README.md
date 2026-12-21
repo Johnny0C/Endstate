@@ -4,8 +4,9 @@ Compares the app's symbol drawings with the pictures in the standard, so a perso
 (decision 28). For use on this computer only: the pictures go to `out/`, which is git-ignored, and are
 never committed or shipped.
 
-1. Once, cut the pictures out of the PDF (a few minutes):
+1. Once, cut the pictures out of the PDF (a few minutes; the second one takes half a minute):
    `tools/app6_oracle/.venv/Scripts/python tools/app6_compare/extract_icons.py reference/APP-06_EdE_V1.pdf`
+   `tools/app6_oracle/.venv/Scripts/python tools/app6_compare/extract_modifiers.py reference/APP-06_EdE_V1.pdf`
 2. `npm run compare`, then open http://127.0.0.1:8770. The first time it compares all drawings (about
    two minutes); `npm run compare -- --build` does that again, e.g. after a library update.
    `--build` also measures at which size and place the standard prints each land icon, and writes the
@@ -43,8 +44,14 @@ For pictures of many at once: `node tools/app6_compare/graphics.mjs` puts our dr
 standard's template and example, with the same kind of points, in `out/graphics/`. Options: `--enemy`, `--planned`,
 `--empty` (no texts), `--smooth`, `--large`, `--label=6` (text height in mm), and codes or their first digits. It gives no score: the shapes stretch, so a person looks (decision 47).
 
-Not compared: sector modifiers, frames, echelons and other amplifiers, text fields, and symbols that are
-already placeholders.
+**Common symbols** and **Frames and amplifiers** (Phase 9, decision 73) were compared by eye. The two lists "to judge" hold the
+pairs where a difference was found; the full lists show the rest too. The codes are in `data/app6e-v1/common-symbols.json`, the
+findings in `data/app6e-v1/symbol-review.json`. Verdicts on frames, amplifiers and sector modifiers go to `amplifiers` in
+`drawing-review.json`, with a hash of the drawing; `npm run codelist` does not use them yet (stage 9.4).
+Contact sheets in `out/graphics/`: `node tools/app6_compare/symbols.mjs [set:code ...]` and
+`node tools/app6_compare/amplifiers.mjs [beginning of a key, e.g. modifier/10/1]`.
+
+Not compared: the modifiers of control measures (placeholders), most text fields, and symbols that are already placeholders.
 
 Size corrections (`fit.mjs`): only icons with the right shape (judged same, or scored under 25) that are more
 than 15% off in size or 10% in place. Not corrected, and listed by `--build`: icons with lines that follow
