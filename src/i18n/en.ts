@@ -859,81 +859,66 @@ export const en = {
 
   'about.title': 'About',
   'about.close': 'Close',
+  // The owner's text (2026-12-21): change it only when the owner asks. **…** is printed bold.
   'about.purpose':
-    'Draw operational sketches and planning sheets with APP-6(E) symbols. Everything runs in your browser and works offline.',
-  'about.nato.heading': 'Sources',
-  'about.nato.body':
-    'Symbol codes, names and short meanings are derived from NATO APP-6(E) Version 1, NATO Joint Military Symbology (October 2023), STANAG 2019, published by the NATO Standardization Office. The abbreviations understood by the symbol search are derived from AAP-15(2013), NATO Glossary of Abbreviations. Reproduced with acknowledgement to NATO.',
-  'about.print.heading': 'Printing',
-  'about.print.body':
-    'Print from the Project menu: the app makes a PDF of the exact paper size and opens it in the browser\'s own PDF viewer. Print it from there at "Actual size" or 100 %, not "Fit to page". Printing the app page itself is not offered, because a browser cannot guarantee its paper size or scale.',
-  'about.export.heading': 'Exports',
-  'about.export.body':
-    'The planning sheet, one sketch or the whole project can be exported as PDF, SVG, PNG or JPG, with the fonts included. A sketch is exported at 1:1 on a page of its own size, or fitted to the project\'s paper with its scale printed in a corner. Exports leave out the selection, the editor\'s marks, hidden layers and the orange "!" on symbols that break a rule (the export dialog says how many first); placeholders stay marked. PNG and JPG are limited by the browser to 16,384 pixels a side, so a large page cannot get a high resolution; PDF and SVG have no such limit.',
-  'about.export.marking':
-    'The classification marking is printed top and bottom of every page. It is a marking only: it does not protect the file or the data in this browser.',
-  'about.storage.heading': 'Your data',
-  'about.storage.body':
-    'Projects are stored only in this browser, on this computer. Nothing is sent anywhere. Browser storage is not encrypted. Export a project from its Project menu or from the project list to keep a backup file, or to move it to another computer or browser; a file can be protected with a password.',
-  'about.browsers.heading': 'Browsers',
-  'about.browsers.body':
-    'Tested on Windows in Microsoft Edge and Google Chrome, which can also install the app. Firefox passes the same tests, apart from the few it cannot do: Firefox on a computer cannot install the app, so open it as a page (it still works offline once opened). Safari, Macs, phones and tablets are not tested yet.',
-  'about.symbols.heading': 'Symbol drawings',
-  'about.symbols.body':
-    'Single symbols are drawn with milsymbol, © Måns Beckman (spatialillusions.com), MIT License. Lines and areas are drawn by this app, many of them with shapes from mil-sym-ts, Apache License 2.0. The drawings are not yet checked one by one against the standard, so this app does not claim full APP-6(E) compliance.',
-  'about.symbols.counts':
-    'Of the {total} single symbols that can be placed, a person has compared {checked} drawings with the standard. {unchecked} are not checked yet, and {missing} have no drawing and show a grey "Symbol not available" box. The library says which is which for each symbol.',
-  'about.graphics.counts':
-    'All {total} lines and areas were compared with the standard by the AI that helped build this app. A person has confirmed {checked} of them; {unchecked} still wait for that. Without an approved drawing, and shown as the grey box: {missing}.',
-  // Keep these lists in step with docs/phase4/validation-rules.md and docs/phase5/graphics-rules.md.
-  'about.can.heading': 'What the app checks',
-  'about.can.intro': 'For land symbols, and for lines and areas, following APP-6(E) Version 1:',
-  'about.can.codes': 'Only symbols that exist in the standard can be placed. Headings cannot.',
-  'about.can.fields':
-    'Identity, status, echelon, mobility, headquarters, task force and dummy are offered only where the standard allows them, and only in allowed combinations.',
-  'about.can.modifiers':
-    "Modifiers come only from the symbol's own table or the common table. Those that the standard limits to certain symbols are offered only there.",
-  'about.can.texts':
-    'Text fields are offered only where the standard has them, with its length and format. Control points have the fields of their own template, as far as it was found.',
-  'about.can.graphics':
-    'Lines and areas take the number of points that the standard gives, in its order, and only the text fields, echelon and modifiers of their own template.',
-  'about.can.rotation': 'Of the symbols, only the four control points that the standard lets rotate can be rotated.',
-  'about.can.colours': "Symbols, lines and areas always have the standard's colours.",
-  'about.can.kept': 'A stored symbol that breaks a rule is marked with an orange "!" and is never changed silently.',
-  'about.cannot.heading': 'What the app does not check',
-  'about.cannot.intro': 'Check these yourself:',
-  'about.cannot.parts':
-    "The modifiers of control measures were not compared with the standard's pictures. Frames, echelons and the other modifiers were; small differences in size or shape remain.",
-  'about.cannot.prose':
-    'Rules that the standard gives only in running text, such as where additions go around the frame, are not enforced.',
-  'about.cannot.pointFields':
-    'For 14 control points the text fields are not known, so none are offered.',
-  'about.cannot.texts':
-    'Location (Y), IFF/SIF/AIS (P) and the engagement bar (AO) are checked only on length. A day is checked as 01 to 31, not against the month.',
-  'about.cannot.modifiers':
-    'Common modifiers are accepted for every symbol set, also where a combination makes little sense.',
-  'about.cannot.usOnly':
-    'Exercise, simulation, Joker and Faker are for use by the United States only in the standard. The app does not refuse them.',
-  'about.cannot.undrawn':
-    'Some values are stored but not drawn. The app says so when you use one.',
-  'about.cannot.graphicSense':
-    'Whether a line or area makes tactical sense, such as boundaries that cross, or an opening that should face the enemy.',
-  'about.cannot.graphicOwn':
-    'Not from the standard: the exact curve of a "Smooth" line, the angle at which boundary names become level, the text "TAA" for a tactical assembly area, and the name of an assembly area below "AA" instead of beside it.',
-  'about.cannot.planning':
-    'Phases and tasks: a task that starts outside its phase gets a note but is allowed. A start of only a time is not compared with other starts, and where a phase line stands on the sheet does not follow from the times.',
-  'about.cannot.marking':
-    'The classification marking is yours to choose: the app does not check it against what the plan holds.',
-  'about.missing.heading': 'What the app cannot do yet',
-  'about.missing.attach':
-    'Attaching a symbol to a line or area, such as a unit on an attack arrow, so that they move together (to be considered in Phase 9).',
-  'about.missing.planning':
-    'A planning timeline with milestones, events and zoom (planned as a separate feature after the current plan).',
-  'about.missing.files':
-    'Saving back to the same file on disk, working on one project together, or templates with sketch content: projects move as exported files, and templates hold only the structure (not planned now).',
-  'about.missing.domains':
-    'Symbols outside the land domain, such as air, sea, space and cyberspace (not planned now).',
-  'about.missing.fields': 'The geographical entity in the symbol code, and areas of uncertainty (not planned now).',
+    'Draw operational sketches and planning sheets with APP-6(E) symbols, right in your browser.',
+  'about.features': 'Features',
+  'about.features.symbols':
+    'Land symbols, lines and areas from APP-6(E), with options limited to what the standard allows',
+  'about.features.sheets': 'Planning sheets with phases and tasks',
+  'about.features.export': 'Export to PDF, SVG, PNG and JPG, and print at exact paper size',
+  'about.features.offline': 'Works offline, and can be installed from Edge or Chrome',
+  'about.good': 'Good to know',
+  'about.good.data':
+    '**Your data:** projects are stored unencrypted, only in this browser. Nothing is sent anywhere. Export a project to keep a backup.',
+  'about.good.symbols':
+    '**Symbols:** not every drawing has been checked against the standard, so Endstate does not claim full APP-6(E) compliance. Check your symbols before you rely on them. The library shows the status of each one, and **Known limits** below has the details.',
+  'about.limits': 'Known limits',
+  'about.checked': 'Drawings checked by a person',
+  'about.checked.symbols':
+    'Single symbols: {checked} of {total}. {missing} have no drawing and show a grey "Symbol not available" box.',
+  'about.checked.symbolsOne':
+    'Single symbols: {checked} of {total}. {missing} has no drawing and shows a grey "Symbol not available" box.',
+  'about.checked.graphics':
+    'Lines and areas: {checked} of {total}. {missing} have no approved drawing and show the same box. The AI that helped build this app compared all of them with the standard.',
+  'about.checked.graphicsOne':
+    'Lines and areas: {checked} of {total}. {missing} has no approved drawing and shows the same box. The AI that helped build this app compared all of them with the standard.',
+  'about.yourself': 'Check these yourself',
+  'about.yourself.parts': "Frames, echelons and modifiers were not compared with the standard's pictures.",
+  'about.yourself.prose': 'Rules the standard gives only in running text are not enforced.',
+  'about.yourself.modifiers':
+    'Common modifiers are accepted everywhere, even where the combination makes little sense.',
+  'about.yourself.usOnly':
+    'Exercise, simulation, Joker and Faker are for United States use only in the standard, but the app does not refuse them.',
+  'about.yourself.undrawn':
+    'Some values are stored but not drawn, such as "restricted target". The app tells you when you use one.',
+  'about.yourself.pointFields': 'For 14 control points the text fields are not known, so none are offered.',
+  'about.yourself.texts':
+    'Location (Y), IFF/SIF/AIS (P) and the engagement bar (AO) are checked only for length. Days are not checked against the month.',
+  'about.yourself.sense': 'The app does not judge whether a line or area makes tactical sense.',
+  'about.yourself.own':
+    'The curve of a "Smooth" line, the angle at which boundary names become level, and the text "TAA" are the app\'s own choices, not the standard\'s.',
+  'about.yourself.timing':
+    'Task timing is only partly checked: a task that starts outside its phase gets a note, and a start given only as a time is not compared with others.',
+  'about.yourself.phaseLines': 'Phase lines on the sheet are not positioned by time.',
+  'about.yourself.marking':
+    'The classification marking is only a label. It does not protect the file, and the app does not check it against the content.',
+  'about.exports': 'Exports and browsers',
+  'about.exports.hidden':
+    'Exports leave out hidden layers and the orange "!" that marks symbols breaking a rule. The export dialog says how many there are.',
+  'about.exports.pixels': 'PNG and JPG are limited to 16,384 pixels a side. Use PDF or SVG for large pages.',
+  'about.exports.browsers': 'Safari, Macs, phones and tablets are not tested yet.',
+  'about.missing': 'Not supported',
+  'about.missing.domains': 'Air, sea, space and cyberspace symbols',
+  'about.missing.attach': 'Attaching symbols to lines or areas',
+  'about.missing.timeline': 'A planning timeline',
+  'about.missing.together': 'Working together on one project',
+  'about.sources': 'Sources and licences',
+  'about.sources.nato':
+    'Symbol codes, names and short meanings are derived from NATO APP-6(E) Version 1, NATO Joint Military Symbology (October 2023), STANAG 2019, published by the NATO Standardization Office. Search abbreviations are derived from AAP-15(2013), NATO Glossary of Abbreviations. Reproduced with acknowledgement to NATO.',
+  'about.sources.milsymbol':
+    'Single symbols are drawn with milsymbol, © Måns Beckman (spatialillusions.com), MIT License.',
+  'about.sources.milsymts': 'Many lines and areas use shapes from mil-sym-ts, Apache License 2.0.',
   'about.licences': 'Licences',
 
   'licences.title': 'Licences',

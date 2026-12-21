@@ -7,7 +7,7 @@ standard's tables through `data/app6e-v1/codelist.json`. The formats and the "on
 turned into rules by hand in `tools/app6_codelist/fields.mjs`. This covers single symbols only; lines
 and areas are in `docs/phase5/graphics-rules.md`. **Passing these rules is not a claim of full compliance:** see "Not enforced".
 
-The About screen shows a short version of these lists (`about.can.*` and `about.cannot.*` in `src/i18n/en.ts`): change both.
+The About screen names the main limits (`about.yourself.*` in `src/i18n/en.ts`). That is the owner's text (decision 75): propose changes, do not make them.
 
 ## Enforced
 

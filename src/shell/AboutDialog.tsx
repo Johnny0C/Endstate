@@ -1,64 +1,61 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import type { StringKey } from '../i18n/en';
 import { t } from '../i18n/t';
 import { loadCodeList } from '../symbols/codelist';
 import { drawingCounts, isGraphic, type DrawingCounts } from '../symbols/validate';
-import { BrandBlock, BrandLine } from './BrandBlock';
+import { BrandBlock } from './BrandBlock';
 import { COMPONENT_LICENCES, FONT_LICENCES, type Licence } from './licences';
-import { persistence, type Persistence } from '../storage/persist';
 
 interface Props {
   open: boolean;
   onClose: () => void;
 }
 
-/** What the app enforces, does not enforce (docs/phase4/validation-rules.md, docs/phase5/graphics-rules.md) and cannot do yet. */
-const LIMITS = [
-  {
-    heading: 'about.can.heading',
-    intro: 'about.can.intro',
-    items: [
-      'about.can.codes',
-      'about.can.fields',
-      'about.can.modifiers',
-      'about.can.texts',
-      'about.can.graphics',
-      'about.can.rotation',
-      'about.can.colours',
-      'about.can.kept',
-    ],
-  },
-  {
-    heading: 'about.cannot.heading',
-    intro: 'about.cannot.intro',
-    items: [
-      'about.cannot.parts',
-      'about.cannot.prose',
-      'about.cannot.pointFields',
-      'about.cannot.texts',
-      'about.cannot.modifiers',
-      'about.cannot.usOnly',
-      'about.cannot.undrawn',
-      'about.cannot.graphicSense',
-      'about.cannot.graphicOwn',
-      'about.cannot.planning',
-      'about.cannot.marking',
-    ],
-  },
-  {
-    heading: 'about.missing.heading',
-    intro: undefined,
-    items: [
-      'about.missing.attach',
-      'about.missing.planning',
-      'about.missing.files',
-      'about.missing.domains',
-      'about.missing.fields',
-    ],
-  },
-] as const;
+type AboutKey = Extract<StringKey, `about.${string}`>;
 
-/** About screen: purpose, what the app does and does not check, sources with the NATO acknowledgement (decision 9), printing (8) and storage (15) notes,
-    and the licences of everything bundled. */
+const FEATURES: readonly AboutKey[] = [
+  'about.features.symbols',
+  'about.features.sheets',
+  'about.features.export',
+  'about.features.offline',
+];
+const GOOD_TO_KNOW: readonly AboutKey[] = ['about.good.data', 'about.good.symbols'];
+/** The limits below the counts, by heading. */
+const LIMITS: readonly { heading: AboutKey; items: readonly AboutKey[] }[] = [
+  {
+    heading: 'about.yourself',
+    items: [
+      'about.yourself.parts',
+      'about.yourself.prose',
+      'about.yourself.modifiers',
+      'about.yourself.usOnly',
+      'about.yourself.undrawn',
+      'about.yourself.pointFields',
+      'about.yourself.texts',
+      'about.yourself.sense',
+      'about.yourself.own',
+      'about.yourself.timing',
+      'about.yourself.phaseLines',
+      'about.yourself.marking',
+    ],
+  },
+  {
+    heading: 'about.exports',
+    items: ['about.exports.hidden', 'about.exports.pixels', 'about.exports.browsers'],
+  },
+  {
+    heading: 'about.missing',
+    items: [
+      'about.missing.domains',
+      'about.missing.attach',
+      'about.missing.timeline',
+      'about.missing.together',
+    ],
+  },
+];
+
+/** About screen: what the app is, its limits (folded), and its sources with the NATO acknowledgement
+    (decision 9). The licences of everything bundled are behind the button. */
 export function AboutDialog({ open, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [view, setView] = useState<'about' | 'licences'>('about');
@@ -121,58 +118,60 @@ function About() {
     <div className="dialog__body">
       <BrandBlock />
       <p>
-        <strong>{t('app.name')}</strong> · {__APP_COMMIT__
+        {__APP_COMMIT__
           ? t('app.versionCommit', { version: __APP_VERSION__, commit: __APP_COMMIT__ })
           : t('app.version', { version: __APP_VERSION__ })}
       </p>
       <p>{t('about.purpose')}</p>
-      <h3>{t('about.symbols.heading')}</h3>
-      <p>{t('about.symbols.body')}</p>
-      {counts && (
-        <>
-          <p data-testid="drawing-counts">{t('about.symbols.counts', { ...counts.symbols })}</p>
-          <p data-testid="graphic-counts">{t('about.graphics.counts', { ...counts.graphics })}</p>
-        </>
-      )}
-      {LIMITS.map(({ heading, intro, items }) => (
-        <section key={heading}>
-          <h3>{t(heading)}</h3>
-          {intro && <p>{t(intro)}</p>}
-          <ul className="about-list">
-            {items.map((key) => (
-              <li key={key}>{t(key)}</li>
-            ))}
-          </ul>
-        </section>
-      ))}
-      <h3>{t('about.nato.heading')}</h3>
-      <p data-testid="nato-acknowledgement">{t('about.nato.body')}</p>
-      <h3>{t('about.print.heading')}</h3>
-      <p>{t('about.print.body')}</p>
-      <h3>{t('about.export.heading')}</h3>
-      <p>{t('about.export.body')}</p>
-      <p>{t('about.export.marking')}</p>
-      <h3>{t('about.storage.heading')}</h3>
-      <p>{t('about.storage.body')}</p>
-      <h3>{t('about.browsers.heading')}</h3>
-      <p data-testid="about-browsers">{t('about.browsers.body')}</p>
-      <KeptNote />
-      <BrandLine />
+      <h3>{t('about.features')}</h3>
+      <List items={FEATURES} />
+      <h3>{t('about.good')}</h3>
+      <List items={GOOD_TO_KNOW} />
+      <details className="about-limits" data-testid="about-limits">
+        <summary>{t('about.limits')}</summary>
+        {counts && (
+          <>
+            <h4>{t('about.checked')}</h4>
+            <ul className="about-list">
+              <li data-testid="drawing-counts">
+                {t(counts.symbols.missing === 1 ? 'about.checked.symbolsOne' : 'about.checked.symbols', counts.symbols)}
+              </li>
+              <li data-testid="graphic-counts">
+                {t(counts.graphics.missing === 1 ? 'about.checked.graphicsOne' : 'about.checked.graphics', counts.graphics)}
+              </li>
+            </ul>
+          </>
+        )}
+        {LIMITS.map(({ heading, items }) => (
+          <Fragment key={heading}>
+            <h4>{t(heading)}</h4>
+            <List items={items} />
+          </Fragment>
+        ))}
+      </details>
+      <h3>{t('about.sources')}</h3>
+      <ul className="about-list">
+        <li data-testid="nato-acknowledgement">{t('about.sources.nato')}</li>
+        <li>{t('about.sources.milsymbol')}</li>
+        <li>{t('about.sources.milsymts')}</li>
+      </ul>
     </div>
   );
 }
 
-/** Whether the browser has promised to keep this site's data (stage 7.3, plan 7 choice 9). */
-function KeptNote() {
-  const [kept, setKept] = useState<Persistence | undefined>();
-  useEffect(() => {
-    let live = true;
-    void persistence().then((p) => live && setKept(p));
-    return () => {
-      live = false;
-    };
-  }, []);
-  return kept ? <p data-testid="about-persistence">{t(`storage.persist.${kept}`)}</p> : null;
+function List({ items }: { items: readonly AboutKey[] }) {
+  return (
+    <ul className="about-list">
+      {items.map((key) => (
+        <li key={key}>
+          {/* Every second part stood between ** and **. */}
+          {t(key)
+            .split('**')
+            .map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function Licences() {

@@ -391,29 +391,36 @@ async function suite(kind, port) {
     );
     const commit = execSync('git rev-parse --short=7 HEAD', { cwd: repo }).toString().trim();
     check('About shows the build\'s commit hash next to the version (stage 7.6)', aboutText.includes(`(build ${commit})`), commit);
-    await page.getByTestId('drawing-counts').waitFor({ timeout: 5000 });
-    const limits = await page.locator('dialog[open] .about-list').evaluateAll((l) => l.map((x) => x.children.length));
-    const counted = (await page.getByTestId('drawing-counts').textContent()).match(/\d+/g).map(Number);
+    const limits = page.getByTestId('about-limits');
+    const countLine = page.getByTestId('drawing-counts');
+    await countLine.waitFor({ state: 'attached', timeout: 5000 });
+    const closedAtFirst = !(await countLine.isVisible());
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(repo, `out/about-${kind}-closed.png`) });
+    await limits.locator('summary').focus();
+    await page.keyboard.press('Enter');
+    const opened = await countLine.isVisible();
+    if (process.env.E2E_SHOTS) {
+      await limits.locator('summary').evaluate((el) => el.scrollIntoView());
+      await page.screenshot({ path: path.join(repo, `out/about-${kind}-open.png`) });
+    }
+    const numbers = async (id) => (await page.getByTestId(id).textContent()).match(/\d+/g).map(Number);
+    const [symbolCounts, graphicCounts] = [await numbers('drawing-counts'), await numbers('graphic-counts')];
+    const codeListData = JSON.parse(fs.readFileSync(path.join(repo, 'data/app6e-v1/codelist.json'), 'utf8'));
+    const approved = codeListData.symbolSets
+      .find((s) => s.code === '25')
+      .entities.filter((e) => /line|area/.test(e.geometry?.kind) && e.render.checked).length;
     check(
-      'offline, About lists what is checked, not checked and not possible yet, with counts that add up',
-      limits.length === 3 && limits.every((n) => n >= 5) && counted[0] === counted[1] + counted[2] + counted[3],
-      JSON.stringify({ limits, counted }),
+      'offline, "Known limits" in About is closed at first, opens with the keyboard, and has the live counts',
+      closedAtFirst &&
+        opened &&
+        symbolCounts[0] > 200 &&
+        symbolCounts[1] === 842 &&
+        graphicCounts[0] === approved &&
+        graphicCounts[1] === 302,
+      JSON.stringify({ closedAtFirst, opened, symbolCounts, graphicCounts, approved }),
     );
-    const graphics = (await page.getByTestId('graphic-counts').textContent()).match(/\d+/g).map(Number);
-    check(
-      'offline, About counts the checked lines and areas, and the counts add up',
-      graphics[0] === 302 && graphics[0] === graphics[1] + graphics[2] + graphics[3],
-      JSON.stringify(graphics),
-    );
-    const kept = (await page.getByTestId('about-persistence').textContent({ timeout: 5000 }).catch(() => '')) ?? '';
-    check('About says whether the browser promised to keep the data (stage 7.3)', /promised to keep your data|cannot promise/.test(kept), kept);
-    const browsers = (await page.getByTestId('about-browsers').textContent()) ?? '';
-    check(
-      'About says which browsers are tested, and that Safari is not (stage 9.2)',
-      ['Edge', 'Chrome', 'Firefox', 'Safari'].every((name) => browsers.includes(name)),
-      browsers,
-    );
-    if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(repo, 'out/about.png') });
+    await page.keyboard.press('Space');
+    check('"Known limits" closes with the keyboard', !(await countLine.isVisible()));
     await page.getByRole('button', { name: 'Licences' }).click();
     const licences = await page.evaluate(() =>
       Promise.all(

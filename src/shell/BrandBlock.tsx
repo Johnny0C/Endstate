@@ -10,8 +10,3 @@ export function BrandBlock() {
     </div>
   );
 }
-
-/** The footer line at the bottom of About. Elsewhere the footer bar shows it. */
-export function BrandLine() {
-  return <p className="brand-line">{t('app.descriptor')}</p>;
-}

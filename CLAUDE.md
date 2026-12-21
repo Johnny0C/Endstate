@@ -579,6 +579,7 @@ Read this file first in every session.
 72. **Scope of Phase 9 (owner, 2026-12-19):** testing and the fixes it finds, a mark on block text that does not fit, and both items parked for "the cleanup phase": attaching a symbol to an attack arrow (it moves with the arrow; stored format version 3) and the assembly area's name below "AA"/"TAA".
 73. **Symbol checking in Phase 9 (owner, 2026-12-19; refines decision 28):** Claude compares about 150 commonly used symbols, and the frames, echelons, HQ, task force, status, mobility and modifier drawings, with the standard's examples; the owner judges only the flagged ones. The rest stays "not checked".
 74. **Browsers (owner, 2026-12-19):** the whole e2e suite runs in Edge and Chrome; a shorter run in Firefox, fixing what breaks. Safari cannot be tested on Windows; About says so.
+75. **About page (owner, 2026-12-21; amends decisions 15, 44, 54 and 74, and section 8):** the owner's own, shorter text, with "Known limits" folded and live counts. The wording is the owner's: do not change it yourself. When the app no longer matches a sentence, tell the owner and propose the change. The footer line, the persistent-storage note and "What the app checks" are no longer on it; the Licences button stays.
 
 ### Noted for later (owner)
 - 2026-12-19: **mobile phase** (decision 71): responsive layout, panels as drawers, pinch zoom, two-finger pan, touch drawing, drag and drop by touch, hover help by touch. After the desktop app is fully functional.
