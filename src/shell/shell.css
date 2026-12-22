@@ -250,6 +250,12 @@ a {
   font-size: var(--font-size-sm);
   z-index: 10;
 }
+/* The note that a project came from an older version: left, so it never covers the update banner. */
+.update-banner--left {
+  right: auto;
+  left: var(--space-4);
+  max-width: min(640px, calc(100vw - 2 * var(--space-4)));
+}
 
 .btn:disabled {
   opacity: 0.45;

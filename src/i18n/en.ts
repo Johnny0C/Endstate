@@ -942,6 +942,11 @@ export const en = {
   'update.available': 'A new version is available.',
   'update.reload': 'Reload',
   'update.later': 'Later',
+  'upgrade.stored':
+    'This project was last saved by an older version of Endstate (stored format {from}). It has been updated to the current format ({to}). It is stored in the new format at your next change; older versions of Endstate cannot open it after that.',
+  'upgrade.imported':
+    'This file was made with Endstate {app} (format {from}). The project has been updated to the current format ({to}) and stored here in it; the file itself is unchanged.',
+  'upgrade.close': 'Close',
   'update.saving': 'Saving…',
   'update.notSaved': 'Not reloaded: your last change could not be stored. Try again, or export the project first.',
 } as const;

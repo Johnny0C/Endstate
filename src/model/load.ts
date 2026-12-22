@@ -29,7 +29,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
 const TEMPLATE_MIGRATIONS: Readonly<Record<number, Migration>> = {};
 
 export type LoadFailure = { ok: false; reason: 'newerVersion' | 'invalid'; issues: string[] };
-export type LoadResult = { ok: true; project: Project } | LoadFailure;
+/** `from`: the stored format version, only when it was older and has been migrated (1.0.1). */
+export type LoadResult = { ok: true; project: Project; from?: number } | LoadFailure;
 type TemplateLoadResult = { ok: true; template: ProjectTemplate } | LoadFailure;
 
 /** The version check and the migrations, shared by projects and templates. */
@@ -37,7 +38,7 @@ export function migrate(
   raw: unknown,
   migrations: Readonly<Record<number, Migration>>,
   current: number,
-): { ok: true; data: Record<string, unknown> } | LoadFailure {
+): { ok: true; data: Record<string, unknown>; from: number } | LoadFailure {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { ok: false, reason: 'invalid', issues: [t('validation.notAnObject')] };
   }
@@ -52,7 +53,7 @@ export function migrate(
     if (!step) return { ok: false, reason: 'invalid', issues: [t('validation.noMigration', { from: v })] };
     data = { ...step(data), schemaVersion: v + 1 };
   }
-  return { ok: true, data };
+  return { ok: true, data, from: version };
 }
 
 export function parseProject(
@@ -65,7 +66,11 @@ export function parseProject(
   const parsed = ProjectSchema.safeParse(migrated.data);
   if (!parsed.success)
     return { ok: false, reason: 'invalid', issues: formatIssues(parsed.error.issues, migrated.data) };
-  return { ok: true, project: parsed.data };
+  return {
+    ok: true,
+    project: parsed.data,
+    ...(migrated.from < current ? { from: migrated.from } : {}),
+  };
 }
 
 /** As parseProject, for a project template (data model §9, stage 7.5). */

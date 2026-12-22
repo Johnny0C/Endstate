@@ -22,17 +22,28 @@ import { clearJournal, journalOf, replayJournal } from '../storage/journal';
 import { fileNameFor, writeProjectFile } from '../storage/projectFile';
 import { loadProject, rawProject, saveProject, type StoredLoadResult } from '../storage/projects';
 import { Workspace } from '../workspace/Workspace';
+import { UpgradeNote } from './UpgradeNote';
+import { takeUpgradeNote, type Upgrade } from './upgrades';
 
 type Loaded = StoredLoadResult | { error: string };
+/** Where the project came from an older version: migrated now, or imported from an older file. */
+const upgradeOf = (value: Loaded, imported: Upgrade | undefined): Upgrade | undefined =>
+  'ok' in value && value.ok && value.from !== undefined ? { from: value.from } : imported;
 
 export function ProjectScreen({ projectId, sketchId }: { projectId: string; sketchId?: string | undefined }) {
-  const [result, setResult] = useState<{ id: string; value: Loaded; journal: StoredJournalEntry[] } | null>(null);
+  const [result, setResult] = useState<{
+    id: string;
+    value: Loaded;
+    journal: StoredJournalEntry[];
+    upgrade?: Upgrade | undefined;
+  } | null>(null);
 
   useEffect(() => {
     let live = true;
     const db = getDb();
     Promise.all([loadProject(db, projectId), journalOf(db, projectId)]).then(
-      ([value, journal]) => live && setResult({ id: projectId, value, journal }),
+      ([value, journal]) =>
+        live && setResult({ id: projectId, value, journal, upgrade: upgradeOf(value, takeUpgradeNote(projectId)) }),
       (e: unknown) => live && setResult({ id: projectId, value: { error: String(e) }, journal: [] }),
     );
     return () => {
@@ -62,11 +73,20 @@ export function ProjectScreen({ projectId, sketchId }: { projectId: string; sket
       <RestorePrompt
         saved={v.project}
         entries={result.journal}
-        onDone={(project) => setResult({ id: projectId, value: { ok: true, project }, journal: [] })}
+        onDone={(project) =>
+          setResult({ id: projectId, value: { ok: true, project }, journal: [], upgrade: result.upgrade })
+        }
       />
     );
   }
-  if (v.ok) return <Workspace key={v.project.id} initial={v.project} sketchId={sketchId} />;
+  if (v.ok) {
+    return (
+      <>
+        <Workspace key={v.project.id} initial={v.project} sketchId={sketchId} />
+        {result.upgrade && <UpgradeNote key={v.project.id} upgrade={result.upgrade} />}
+      </>
+    );
+  }
   if (v.reason === 'notFound') {
     return (
       <>

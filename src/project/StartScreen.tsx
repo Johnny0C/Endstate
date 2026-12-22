@@ -43,12 +43,13 @@ import {
   saveProject,
   type ProjectSummary,
 } from '../storage/projects';
-import type { Project } from '../model/schema';
+import { CURRENT_SCHEMA_VERSION, type Project } from '../model/schema';
 import { createProject } from './factory';
 import { projectFromTemplate } from './projectTemplate';
 import { NewProjectDialog, type NewProjectRequest } from './NewProjectDialog';
 import { PasswordDialog } from './PasswordDialog';
 import { RenameDialog } from './RenameDialog';
+import { leaveUpgradeNote } from './upgrades';
 
 type ListState =
   | { kind: 'loading' }
@@ -99,6 +100,9 @@ async function importBytes(name: string, bytes: Uint8Array, password?: string): 
     await saveProject(getDb(), project);
   } catch (e) {
     return { error: t('import.error.save', { name, error: message(e) }) };
+  }
+  if (read.manifest.schemaVersion < CURRENT_SCHEMA_VERSION) {
+    leaveUpgradeNote(project.id, { from: read.manifest.schemaVersion, app: read.manifest.appVersion });
   }
   void requestPersistence();
   return { id: project.id };

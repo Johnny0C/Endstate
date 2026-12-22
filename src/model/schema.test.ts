@@ -164,6 +164,9 @@ describe('schema round-trip', () => {
   it('survives structured clone (the IndexedDB route) unchanged', () => {
     const p = richProject();
     expect(parseProject(structuredClone(p))).toEqual({ ok: true, project: p });
+    // An older stored version says where it came from (1.0.1), so the app can tell the user.
+    const old = parseProject({ ...structuredClone(p), schemaVersion: 1 });
+    expect(old).toMatchObject({ ok: true, from: 1, project: { schemaVersion: CURRENT_SCHEMA_VERSION } });
   });
 });
 

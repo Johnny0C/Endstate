@@ -4212,9 +4212,61 @@ async function suite(kind, port) {
         'import: a file that is not a project is refused, and nothing is added',
         refused && (await other.locator('[data-project-id]').count()) === 0,
       );
+      // 1.0.1: a file of an older format opens with a note that names its app and the update. In a
+      // context of its own, so the project counts below stay as they are.
+      const oldContext = await fresh.newContext();
+      try {
+        const old = await guard(oldContext, origin, seen).newPage();
+        await old.goto(base);
+        await old.waitForSelector('text=No projects yet', { timeout: 8000 });
+        await old.getByTestId('import-file').setInputFiles(path.join(repo, 'src/storage/fixtures/project-v1.endstate'));
+        await old.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
+        const oldNote = await old.getByTestId('upgrade-note').textContent({ timeout: 5000 }).catch(() => '');
+        await old.getByTestId('upgrade-note').getByRole('button', { name: 'Close' }).click().catch(() => {});
+        const oldNoteClosed = (await old.getByTestId('upgrade-note').count()) === 0;
+        await backToProjects(old);
+        await old.locator('[data-project-id] a').first().click();
+        await old.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
+        const noteAgain = await old.getByTestId('upgrade-note').count();
+        check(
+          'import: a file of an older format says which app made it and that it was updated; not again later',
+          !!oldNote?.includes('made with Endstate 0.6.0 (format 1)') && oldNoteClosed && noteAgain === 0,
+          JSON.stringify({ oldNote, oldNoteClosed, noteAgain }),
+        );
+        // A project stored by an older version in this browser: as if the last save was in format 3.
+        await backToProjects(old);
+        await old.evaluate(async () => {
+          const db = await new Promise((ok, fail) => {
+            const r = indexedDB.open('endstate-db');
+            r.onsuccess = () => ok(r.result);
+            r.onerror = () => fail(r.error);
+          });
+          await new Promise((ok, fail) => {
+            const store = db.transaction('projects', 'readwrite').objectStore('projects');
+            const all = store.getAll();
+            all.onsuccess = () => {
+              for (const p of all.result) store.put({ ...p, schemaVersion: 3 });
+              store.transaction.oncomplete = ok;
+            };
+            all.onerror = () => fail(all.error);
+          });
+          db.close();
+        });
+        await old.locator('[data-project-id] a').first().click();
+        await old.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
+        const storedNote = await old.getByTestId('upgrade-note').textContent({ timeout: 5000 }).catch(() => '');
+        check(
+          'a project last saved by an older version opens with a note on its stored format',
+          !!storedNote?.includes('older version of Endstate (stored format 3)'),
+          String(storedNote),
+        );
+      } finally {
+        await oldContext.close();
+      }
       await other.getByTestId('import-file').setInputFiles(exportPath);
       await other.waitForSelector('.project-page [data-testid="paper"]', { timeout: 8000 });
       const importedId = await other.getAttribute('.project-page', 'data-project-id');
+      check('import: a file of the current format opens without that note', (await other.getByTestId('upgrade-note').count()) === 0);
       const importedMarking = await other.getByTestId('sheet-marking').getAttribute('aria-label').catch(() => null);
       check(
         'marking (8.4): kept in the project file, and shown again after the import',
