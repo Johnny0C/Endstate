@@ -161,6 +161,7 @@ export function PlacedGraphicInfo({
         [t('info.category'), categoryPath(list, set, code).slice(1).join(' › ')],
         ...describeSymbol(list, o, graphicTextName).map(({ label, value }): Row => [label, value]),
         ...(o.tactical ? [[t('graphics.tactical'), t('card.yes')] as const] : []),
+        ...(o.textTop ? [[t('graphics.textTop'), t('card.yes')] as const] : []),
       ]}
     />
   );

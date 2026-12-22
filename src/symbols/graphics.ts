@@ -108,6 +108,12 @@ export const graphicFieldIds = (entity: string): string[] =>
 /** The assembly area: it can be written as a tactical assembly area (decision 53). */
 export const canBeTactical = (entity: string): boolean => entity === '150200';
 
+/** Areas whose text stands in the middle: it can stand at the top instead, clear of the symbols inside (owner, 2026-12-22). */
+export const canTextTop = (entity: string): boolean => {
+  const g = graphicOf(entity);
+  return g?.rule === 'area' && !!g.labels?.some((l) => l.at === 'centre');
+};
+
 /**
  * Whether it can be drawn as a curve through its points: where the shape between them is free (decision 48).
  * An overhead wire (282003) runs straight from pylon to pylon.

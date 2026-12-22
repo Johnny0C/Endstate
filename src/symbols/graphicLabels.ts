@@ -66,6 +66,8 @@ interface LabelSource {
   sector2Name: string | undefined;
   /** "TAA" for "AA" (decision 53). */
   tactical?: boolean;
+  /** The text in the middle of an area at its top instead (owner, 2026-12-22). */
+  textTop?: boolean;
 }
 
 /** A line of a template that only names its field says nothing when the field is empty. */
@@ -320,6 +322,19 @@ export function placeLabels(s: LabelSource): PlacedLabel[] {
     });
   };
 
+  /**
+   * Where a text block stands at the top of an area: centred over the middle, just below the highest
+   * edge, then lower until it touches no line (a slanting top), but never below the middle.
+   */
+  const atTop = (rows: readonly Row[], mid: Pt): Pt => {
+    if (!rows.length) return mid;
+    const { box } = block(rows, mid, 0, s);
+    const top = outlineAt(outline, mid, pt(0, -1));
+    const clear = (y: number) => !drawn.some((l) => crosses(l, { ...box, x: mid.x, y, w: box.w + 2 * AIR, h: box.h + AIR }));
+    let y = top.y + box.h / 2 + AIR;
+    while (y < mid.y && !clear(y)) y += 0.5;
+    return pt(mid.x, Math.min(y, mid.y));
+  };
   /** The straight pieces that a text in the middle goes on: every one it fits on, or else the longest. */
   const pieces = (width: number): [Pt, Pt][] => {
     if (!graphic?.segments && rule !== 'corridor' && entity !== '290101') return [];
@@ -525,7 +540,7 @@ export function placeLabels(s: LabelSource): PlacedLabel[] {
           break;
         }
         const angle = rule === 'gap' || rule === 'lane' ? upright(direction(a, b)) : 0;
-        put(rows, centre(), angle, false, hasList(entity) ? 'start' : undefined);
+        put(rows, s.textTop && rule === 'area' ? atTop(rows, centre()) : centre(), angle, false, hasList(entity) ? 'start' : undefined);
         break;
       }
       case 'centreRight':

@@ -15,7 +15,7 @@ import { loadGraphicLibrary } from './graphicLibrary';
 import type { GraphicLibrary } from './graphicRenderer';
 import { withWaitingDrawings } from './graphicReview';
 import { samplePoints } from './graphicSamples';
-import { canBeSmooth, graphicFieldIds, graphicOf, graphicsData, pointRole, pointRule, type PointRole } from './graphics';
+import { canBeSmooth, canTextTop, graphicFieldIds, graphicOf, graphicsData, pointRole, pointRule, type PointRole } from './graphics';
 import { mmPerUnit } from './graphicUnits';
 import { plainSidc } from './sidc';
 import type { SvgPart } from './svgParts';
@@ -372,6 +372,52 @@ describe('names, and the tactical assembly area (decision 53)', () => {
     // Also without a name, and only for the assembly area.
     expect(textsOf(engine.drawing({ ...graphic('150200'), tactical: true }))).toContain('TAA');
     expect(textsOf(engine.drawing({ ...graphic('140300'), tactical: true }))).toEqual(['PL', 'PL']);
+  });
+});
+
+describe('text at the top of an area (owner, 2026-12-22)', () => {
+  const topCodes = codes.filter(canTextTop);
+  /** The highest and lowest edge of the texts. */
+  const span = (d: GraphicDrawing) => {
+    if (d.state !== 'drawn') throw new Error('not drawn');
+    const ys = d.touch.boxes.flatMap((b) => [b.y - b.h / 2, b.y + b.h / 2]);
+    return { top: Math.min(...ys), bottom: Math.max(...ys), boxes: d.touch.boxes };
+  };
+
+  it('is offered for the areas with their text in the middle only', () => {
+    expect(topCodes.length).toBe(65);
+    for (const code of ['120100', '150200', '151700', '151600', '151100']) expect(canTextTop(code)).toBe(true);
+    for (const code of ['140300', '151401', '110100']) expect(canTextTop(code)).toBe(false);
+    // Elsewhere the switch changes nothing.
+    expect(textsOf(engine.drawing({ ...graphic('140300'), textTop: true }))).toEqual(textsOf(draw('140300')));
+  });
+
+  it('moves the text up as one block, inside the shape, centred as before', () => {
+    let moved = 0;
+    for (const code of topCodes) {
+      const mods = graphicFieldIds(code).includes('T') ? { T: 'Raven' } : {};
+      const middle = draw(code, mods);
+      const top = engine.drawing({ ...graphic(code, mods), textTop: true });
+      expect(textsOf(top), code).toEqual(textsOf(middle));
+      const a = span(middle);
+      const b = span(top);
+      if (!a.boxes.length) continue;
+      // Never lower than in the middle, the block keeps its height and its place from left to right.
+      expect(b.top, code).toBeLessThanOrEqual(a.top + 1e-6);
+      expect(b.bottom - b.top, code).toBeCloseTo(a.bottom - a.top, 3);
+      for (const [i, box] of b.boxes.entries()) expect(box.x, code).toBeCloseTo((a.boxes[i] as typeof box).x, 3);
+      // Below the highest edge of the drawing.
+      if (top.state === 'drawn') expect(b.top, code).toBeGreaterThanOrEqual(top.bounds.y - 1e-6);
+      if (b.top < a.top - 1) moved++;
+    }
+    expect(moved).toBeGreaterThan(55);
+  });
+
+  it('stands just below the top of a rectangle', () => {
+    const square = [pt(0, 0), pt(100, 0), pt(100, 100), pt(0, 100)];
+    const b = span(engine.drawing({ ...graphic('120100', { T: 'Raven' }, {}, square), textTop: true }));
+    expect(b.top).toBeGreaterThan(0);
+    expect(b.top).toBeLessThan(3);
   });
 });
 

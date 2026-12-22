@@ -13,7 +13,7 @@ import { projectIntegrityIssues, projectTemplateIssues } from './integrity';
  * The stored format version of projects (data model §10.3). 1 from stage 7.1; 2 from stage 8.4, which
  * added the optional classification marking (decision 67).
  */
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 /** The stored format version of project templates: they have no marking, so they stay at 1. */
 export const TEMPLATE_SCHEMA_VERSION = 1;
 
@@ -193,6 +193,8 @@ const TacticalGraphicObjectSchema = z.strictObject({
   tactical: z.boolean().optional(),
   /** Drawn as a curve through its points (decision 48). Only where the shape between them is free. */
   smooth: z.boolean().optional(),
+  /** The text in the middle of an area stands at its top instead (owner, 2026-12-22; format version 4). */
+  textTop: z.boolean().optional(),
   modifiers: Modifiers,
 });
 

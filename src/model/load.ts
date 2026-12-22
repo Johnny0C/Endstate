@@ -21,6 +21,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   1: (data) => data,
   // 2 → 3 (stage 9.6): the optional `attach` of a symbol was added. Nothing changes here either.
   2: (data) => data,
+  // 3 → 4 (1.0.1): the optional `textTop` of a line or area was added. Nothing changes here either.
+  3: (data) => data,
 };
 
 /** Template migrations, keyed the same way. Templates have their own, because their shape differs. */

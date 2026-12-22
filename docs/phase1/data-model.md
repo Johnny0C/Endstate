@@ -238,6 +238,7 @@ interface TacticalGraphicObject extends ObjectBase {
   labelMm?: number;                 // text height; marks on the line scale with it; missing = 3 (stage 5.2)
   tactical?: boolean;               // an assembly area written as "TAA" (decision 53)
   smooth?: boolean;                 // a curve through the points instead of straight pieces (decision 48, stage 5.4b)
+  textTop?: boolean;                // the text in the middle of an area stands at its top (owner, 1.0.1, format version 4)
   modifiers: Record<string, string>;
 }
 ```
@@ -395,6 +396,7 @@ Called `.nsk` until 2026-12-16 (CLAUDE.md decision 39); no such files were ever 
 - **The format is frozen from stage 7.1 (2026-12-18):** every change to the stored format from then on ships with a migration.
 - **Version 2 (stage 8.4, 2026-12-19):** adds the optional `classification`. The migration 1 → 2 changes nothing (a version-1 project has no marking); the new number makes the 0.7 app refuse a file that may carry a marking ("made with a newer version") instead of calling it invalid. Tested on the version-1 fixture.
 - **Version 3 (stage 9.6, 2026-12-21):** adds the optional `attach` of a symbol. The migration 2 → 3 changes nothing. Tested on the version-1 fixture.
+- **Version 4 (1.0.1, 2026-12-22):** adds the optional `textTop` of a line or area. The migration 3 → 4 changes nothing. Tested on the version-1 fixture.
 - Templates have their own version (`TEMPLATE_SCHEMA_VERSION`, still 1): they carry no marking, so template files and stored templates did not change.
 
 ## 11. Undo and redo

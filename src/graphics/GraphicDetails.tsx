@@ -10,13 +10,13 @@ import { common } from '../library/shared';
 import { DroppedNote, SymbolForm } from '../library/SymbolForm';
 import type { Sketch } from '../model/schema';
 import type { ProjectStore } from '../project/store';
-import { canBeSmooth, canBeTactical } from '../symbols/graphics';
+import { canBeSmooth, canBeTactical, canTextTop } from '../symbols/graphics';
 import { DEFAULT_LABEL_MM } from '../symbols/graphicUnits';
 import { useSymbolEngine } from '../symbols/useSymbolEngine';
 import { changeConfig, validateGraphic, type SymbolConfig, type SymbolIssue } from '../symbols/validate';
 import { SaveFavorite } from '../library/Favorites';
 import { graphicFavorites } from './favorites';
-import { LabelSize, SmoothSwitch, TacticalSwitch } from './GraphicFields';
+import { LabelSize, SmoothSwitch, TacticalSwitch, TextTopSwitch } from './GraphicFields';
 import { graphicName, graphicTextName } from './names';
 
 const graphicsOf = (s: Sketch, ids: ReadonlySet<string>): GraphicObject[] =>
@@ -152,6 +152,20 @@ function Details({
               const next = { ...o };
               if (on) next.smooth = true;
               else delete next.smooth;
+              return next;
+            })
+          }
+        />
+      )}
+      {graphics.every((o) => canTextTop(o.sidc.entity)) && (
+        <TextTopSwitch
+          label={labelOf(t('graphics.textTop'))}
+          checked={common(graphics, (o) => o.textTop ?? false)}
+          onChange={(on) =>
+            change((o) => {
+              const next = { ...o };
+              if (on) next.textTop = true;
+              else delete next.textTop;
               return next;
             })
           }

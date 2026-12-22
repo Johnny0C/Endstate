@@ -180,3 +180,9 @@ offline use. Its network function, `SVGLookup.getData()`, is not called anywhere
 - "Tactical assembly area (TAA)" writes TAA for AA in 25:150200. **This is not in APP-6(E) Ver 1**, which has no
   symbol or text for a TAA; AAP-15 has the abbreviation. The code stays that of an assembly area.
 - The name stands below "AA" or "TAA", in the middle of the area (owner; stage 9.5). The standard prints it beside it, "AA BLUE" (p. 420).
+
+## Text at the top (owner, 2026-12-22, version 1.0.1)
+
+- The 65 areas whose text stands in the middle (rule `area` with a `centre` label, e.g. 120100, 150200, 151000, 151100, 151600, 151700) have a switch "Text at the top", so symbols inside stay readable. Off by default, so nothing drawn before changes. **The standard prints the text in the middle; the top is the owner's choice**, like TAA.
+- The whole text block (also "AA" with the name below) moves as one: centred over the same middle from left to right, just below the highest edge of the outline; where that edge slants it steps down until it touches no line, never below the middle.
+- Stored as `textTop` (format version 4).

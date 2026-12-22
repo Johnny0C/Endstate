@@ -189,11 +189,13 @@ export interface NewGraphic {
   tactical?: boolean | undefined;
   /** Drawn as a curve through its points (decision 48). */
   smooth?: boolean | undefined;
+  /** The text in the middle of an area at its top (owner, 2026-12-22). */
+  textTop?: boolean | undefined;
 }
 
 /** The new object for a line or area with these points, on the given layer (or the base level). */
 export function graphicObject(
-  { sidc, modifiers, labelMm, tactical, smooth }: NewGraphic,
+  { sidc, modifiers, labelMm, tactical, smooth, textTop }: NewGraphic,
   points: readonly Point[],
   layerId: string | undefined,
   id: string = uuidv7(),
@@ -209,6 +211,7 @@ export function graphicObject(
     ...(labelMm === undefined ? {} : { labelMm }),
     ...(tactical ? { tactical } : {}),
     ...(smooth ? { smooth } : {}),
+    ...(textTop ? { textTop } : {}),
     modifiers: { ...modifiers },
   };
 }

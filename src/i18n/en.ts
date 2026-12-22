@@ -576,6 +576,8 @@ export const en = {
   'graphics.name': 'Name',
   'graphics.tactical': 'Tactical assembly area (TAA)',
   'graphics.tacticalNote': 'Writes TAA instead of AA. APP-6(E) has no TAA symbol of its own: the code stays that of an assembly area.',
+  'graphics.textTop': 'Text at the top',
+  'graphics.textTopHint': 'Puts the text at the top of the area instead of in the middle, so symbols inside it stay readable.',
   'graphics.smooth': 'Smooth',
   'graphics.smoothHint': 'Draws a curve through the points instead of straight pieces.',
   'graphics.reverse': 'Reverse direction',

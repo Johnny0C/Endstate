@@ -7,7 +7,7 @@
 
 *Operational sketching with APP-6(E) symbology.* A browser app for drawing military operational sketches with **APP-6(E)** symbols, and for building an operational planning sheet around them. It works fully offline and keeps all project data in your own browser.
 
-> **Version 1.0.0.** Open it at **https://endstate.tdelta.nl** and click Install, or run the zip version on your own computer. You can make planning sheets, draw on them, place APP-6(E) symbols and the lines and areas of the standard, plan phases and tasks on the sheet, save projects and templates as files, and export or print the sheet and its sketches. **Not every drawing has been checked against the standard**, and the app says so for each symbol, line and area: check what you use before you rely on it.
+> **Version 1.0.1.** Open it at **https://endstate.tdelta.nl** and click Install, or run the zip version on your own computer. You can make planning sheets, draw on them, place APP-6(E) symbols and the lines and areas of the standard, plan phases and tasks on the sheet, save projects and templates as files, and export or print the sheet and its sketches. **Not every drawing has been checked against the standard**, and the app says so for each symbol, line and area: check what you use before you rely on it.
 
 ![A planning sheet with a sketch of friendly and hostile units](docs/phase4/screenshots/02-sheet.png)
 

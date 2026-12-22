@@ -10,7 +10,7 @@ import { GraphicInfo } from '../library/SymbolInfo';
 import type { CodeList, Entity } from '../symbols/codelist';
 import type { GraphicDrawing } from '../symbols/graphicEngine';
 import { samplePoints } from '../symbols/graphicSamples';
-import { canBeSmooth, canBeTactical, graphicOf, startsSmooth } from '../symbols/graphics';
+import { canBeSmooth, canBeTactical, canTextTop, graphicOf, startsSmooth } from '../symbols/graphics';
 import { DEFAULT_LABEL_MM } from '../symbols/graphicUnits';
 import { entryKey, type Abbreviation, type LibraryEntry } from '../symbols/search';
 import { plainSidc, sidcToString } from '../symbols/sidc';
@@ -26,7 +26,7 @@ import {
 } from '../symbols/validate';
 import { Favorites, SaveFavorite } from '../library/Favorites';
 import { graphicFavorites } from './favorites';
-import { LabelSize, SmoothSwitch, TacticalSwitch } from './GraphicFields';
+import { LabelSize, SmoothSwitch, TacticalSwitch, TextTopSwitch } from './GraphicFields';
 import { GraphicPreview } from './GraphicPreview';
 import { graphicName, graphicTextName } from './names';
 
@@ -171,7 +171,7 @@ function Picker({
       </p>
       <div className="symbol-tile symbol-tile--still" data-testid="graphic-preview">
         <GraphicPreview
-          graphic={{ sidc: shown.sidc, modifiers: shown.modifiers, tactical: graphic.tactical, smooth: graphic.smooth }}
+          graphic={{ sidc: shown.sidc, modifiers: shown.modifiers, tactical: graphic.tactical, smooth: graphic.smooth, textTop: graphic.textTop }}
         />
       </div>
       {drawing?.state === 'placeholder' ? (
@@ -205,6 +205,13 @@ function Picker({
           checked={graphic.tactical ?? false}
           label={labelOf(t('graphics.tactical'))}
           onChange={(tactical) => onGraphic({ ...graphic, tactical })}
+        />
+      )}
+      {canTextTop(sidc.entity) && (
+        <TextTopSwitch
+          label={labelOf(t('graphics.textTop'))}
+          checked={graphic.textTop ?? false}
+          onChange={(textTop) => onGraphic({ ...graphic, textTop })}
         />
       )}
       {canBeSmooth(sidc.entity) && (

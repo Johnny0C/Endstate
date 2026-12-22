@@ -92,7 +92,7 @@ describe('the stored version-1 file', () => {
     const loaded = parseProject(raw);
     expect(loaded.ok).toBe(true);
     if (!loaded.ok) return;
-    expect(loaded.project.schemaVersion).toBe(3);
+    expect(loaded.project.schemaVersion).toBe(4);
     expect({ ...loaded.project, schemaVersion: 1 }).toEqual(raw);
   });
 
@@ -102,7 +102,7 @@ describe('the stored version-1 file', () => {
     // What the 0.7 app ran: its current version was 1, with no migrations.
     expect(parseProject(marked, {}, 1)).toMatchObject({ ok: false, reason: 'newerVersion' });
     const read = readProjectFile(writeProjectFile(marked as Project, '0.8.0', NOW));
-    expect(read).toMatchObject({ ok: true, project: marked, manifest: { schemaVersion: 3 } });
+    expect(read).toMatchObject({ ok: true, project: marked, manifest: { schemaVersion: 4 } });
   });
 });
 

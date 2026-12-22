@@ -27,6 +27,7 @@ const GraphicSchema = z.strictObject({
   labelMm: z.number().positive().optional(),
   tactical: z.boolean().optional(),
   smooth: z.boolean().optional(),
+  textTop: z.boolean().optional(),
 });
 
 export interface Favorite<T> {
@@ -117,19 +118,21 @@ export const symbolStore = favoriteStore<NewSymbol, z.infer<typeof SymbolSchema>
 export const graphicStore = favoriteStore<NewGraphic, z.infer<typeof GraphicSchema>>(
   (db) => db.graphicFavorites,
   GraphicSchema,
-  ({ sidc, modifiers, labelMm, tactical, smooth }) => ({
+  ({ sidc, modifiers, labelMm, tactical, smooth, textTop }) => ({
     sidc,
     modifiers,
     ...(labelMm === undefined ? {} : { labelMm }),
     ...(tactical ? { tactical } : {}),
     ...(smooth ? { smooth } : {}),
+    ...(textTop ? { textTop } : {}),
   }),
   // Only these: a placed one also has its points and its layer.
-  ({ sidc, modifiers, labelMm, tactical, smooth }) => ({
+  ({ sidc, modifiers, labelMm, tactical, smooth, textTop }) => ({
     sidc,
     modifiers: { ...modifiers },
     ...(labelMm === undefined ? {} : { labelMm }),
     ...(tactical ? { tactical } : {}),
     ...(smooth ? { smooth } : {}),
+    ...(textTop ? { textTop } : {}),
   }),
 );

@@ -18,7 +18,7 @@ import {
 import { filledIn, placeLabels, type Figure } from './graphicLabels';
 import type { loadGraphicLibrary } from './graphicLibrary';
 import { laidAround, laidOn, smoothPieces, smoothRing, stretched } from './graphicCurve';
-import { canBeSmooth, canBeTactical, graphicOf, pointRule } from './graphics';
+import { canBeSmooth, canBeTactical, canTextTop, graphicOf, pointRule } from './graphics';
 import { hatchingOf, isDecoratedArea, LINE_WIDTH, outlineOf, shapesOf, type LibraryShapes, type Shape } from './graphicShapes';
 import { UNITS_PER_LABEL } from './graphicUnits';
 import { parseSvg, type SvgPart } from './svgParts';
@@ -170,6 +170,7 @@ export function drawGraphic(
     points: readonly Pt[];
     tactical?: boolean | undefined;
     smooth?: boolean | undefined;
+    textTop?: boolean | undefined;
   },
 ): GraphicPicture {
   const { sidc, modifiers } = config;
@@ -205,6 +206,7 @@ export function drawGraphic(
     modifiers,
     color,
     tactical: !!config.tactical && canBeTactical(entity),
+    textTop: !!config.textTop && canTextTop(entity),
     figure: () => sector1Figure(library, sidc),
     sector2Name: modifierOf(list, sidc, 'sector2')?.modifier.name,
   });

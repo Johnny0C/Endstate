@@ -55,6 +55,32 @@ export function SmoothSwitch({
   );
 }
 
+/** The text in the middle of an area at its top (owner, 2026-12-22). */
+export function TextTopSwitch({
+  checked,
+  label,
+  onChange,
+}: {
+  checked: boolean | 'mixed';
+  label: string;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <label className="props__check" title={t('graphics.textTopHint')}>
+      <input
+        type="checkbox"
+        aria-label={label}
+        checked={checked === true}
+        ref={(el) => {
+          if (el) el.indeterminate = checked === 'mixed';
+        }}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <span>{t('graphics.textTop')}</span>
+    </label>
+  );
+}
+
 /** "TAA" instead of "AA" (decision 53). */
 export function TacticalSwitch({
   checked,

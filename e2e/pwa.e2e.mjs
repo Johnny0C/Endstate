@@ -2785,6 +2785,31 @@ async function suite(kind, port) {
           namedArea.sidc.entity === '150200',
         JSON.stringify({ written, tactical: namedArea?.tactical, T: namedArea?.modifiers?.T }),
       );
+
+      // Owner, 2026-12-22: the text of an area at its top, clear of the symbols inside.
+      // The test area is small (20 by 10 mm): with 1 mm text the block has room to move up.
+      const textTops = () => areaTexts.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+      await page.getByLabel('Text height (mm) of the selected lines and areas').fill('1');
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(100);
+      const [middleTop] = await textTops();
+      await page.getByLabel('Text at the top of the selected lines and areas').check();
+      await page.waitForTimeout(100);
+      const [upTop] = await textTops();
+      const topArea = await stored(lineSketch, line_areaId);
+      await page.keyboard.press('Control+z');
+      await page.waitForTimeout(100);
+      const [backTop] = await textTops();
+      const middleArea = await stored(lineSketch, line_areaId);
+      await page.keyboard.press('Control+z');
+      check(
+        'the text of an area can stand at its top, one undo step',
+        topArea.textTop === true &&
+          upTop < middleTop - 1 &&
+          middleArea.textTop === undefined &&
+          Math.abs(backTop - middleTop) < 1,
+        JSON.stringify({ middleTop, upTop, backTop, stored: topArea?.textTop }),
+      );
       await page.keyboard.press('Escape');
 
       // Decision 50: a bend for the Line and Arrow tools, and a handle that changes it.
@@ -4127,8 +4152,8 @@ async function suite(kind, port) {
         download.suggestedFilename().startsWith(exportedTitle) &&
         fileManifest.format === 'endstate' &&
         fileManifest.kind === 'project' &&
-        fileManifest.schemaVersion === 3 &&
-        fileProject.schemaVersion === 3 &&
+        fileManifest.schemaVersion === 4 &&
+        fileProject.schemaVersion === 4 &&
         fileProject.classification?.level === 'NATO UNCLASSIFIED' &&
         fileManifest.appVersion === V1 &&
         fileProject.id === exportedId &&

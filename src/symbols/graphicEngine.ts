@@ -15,6 +15,8 @@ export interface GraphicToDraw extends GraphicConfig {
   tactical?: boolean | undefined;
   /** A curve through the points, where the shape is free (decision 48). */
   smooth?: boolean | undefined;
+  /** The text in the middle of an area at its top (owner, 2026-12-22). */
+  textTop?: boolean | undefined;
 }
 
 export type GraphicDrawing = { issues: SymbolIssue[] } & (
@@ -88,7 +90,7 @@ export function createGraphicEngine(list: CodeList, library: GraphicLibrary): Gr
 
   return {
     drawing(config) {
-      const { sidc, modifiers, points, labelMm, tactical, smooth } = config;
+      const { sidc, modifiers, points, labelMm, tactical, smooth, textTop } = config;
       const [o] = points;
       const key = JSON.stringify([
         sidcToString(sidc),
@@ -96,6 +98,7 @@ export function createGraphicEngine(list: CodeList, library: GraphicLibrary): Gr
         labelMm ?? DEFAULT_LABEL_MM,
         tactical ?? false,
         smooth ?? false,
+        textTop ?? false,
         // Only the shape counts, so a graphic that is moved or copied keeps its drawing.
         points.map((p) => [Math.round((p.x - (o?.x ?? 0)) * 1e4), Math.round((p.y - (o?.y ?? 0)) * 1e4)]),
       ]);

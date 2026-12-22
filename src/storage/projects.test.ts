@@ -103,7 +103,7 @@ describe('invalid stored data is refused and reported, never fixed silently', ()
   it('refuses a newer schema version with the agreed message', async () => {
     const p = richProject();
     await saveProject(db, p);
-    await db.projects.update(p.id, { schemaVersion: 4 });
+    await db.projects.update(p.id, { schemaVersion: 5 });
     expect(await loadProject(db, p.id)).toMatchObject({ ok: false, reason: 'newerVersion' });
   });
 

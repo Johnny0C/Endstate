@@ -20,6 +20,6 @@ export const graphicFavorites: FavoriteKind<NewGraphic> = {
   // The points are set by placing it, so the example points stand in for them.
   issues: (list, { sidc, modifiers }) =>
     validateGraphic(list, { sidc, modifiers, points: samplePoints(sidc.entity) }),
-  rest: (g) => [g.labelMm ?? DEFAULT_LABEL_MM, g.tactical ?? false, g.smooth ?? false],
+  rest: (g) => [g.labelMm ?? DEFAULT_LABEL_MM, g.tactical ?? false, g.smooth ?? false, g.textTop ?? false],
   nameOf: (list, g) => graphicName(list, g.sidc.entity),
 };

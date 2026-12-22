@@ -1,7 +1,7 @@
 // Pictures of our lines and areas next to the standard's template and example (Phase 5). It judges nothing: a
 // person looks at them. Needs out/icons from extract_icons.py. Writes out/graphics/<name>-<n>.png (git-ignored).
 //
-//   node tools/app6_compare/graphics.mjs [--enemy] [--planned] [--empty] [--smooth] [--large] [--label=6] [code ...]
+//   node tools/app6_compare/graphics.mjs [--enemy] [--planned] [--empty] [--smooth] [--top] [--large] [--label=6] [code ...]
 //
 // The pink numbers are the points. Without codes it draws all 302, 33 on a page; with --large 12 on a page. A code
 // may also be a beginning: 34 is all mission tasks.
@@ -53,6 +53,7 @@ const cells = await withGraphics(({ graphics, canBeSmooth, reviewGraphic, draw }
       ...(has('empty') ? { modifiers: {} } : {}),
       points: (has('smooth') && CURVY[graphics[code].rule]) || example.points,
       smooth: has('smooth'),
+      textTop: has('top'),
     });
     return `<div class="c"><b>${code}</b><div class="r">${picture(code, 1)}${picture(code, 2)}
       <svg viewBox="-12 -12 124 94" font-family="Arial">${svg}</svg></div></div>`;
@@ -62,7 +63,7 @@ const cells = await withGraphics(({ graphics, canBeSmooth, reviewGraphic, draw }
 const large = has('large');
 const perPage = large ? 12 : 33;
 const [pictures, width, height] = large ? [250, 262, 200] : wanted.length ? [50, 420, 320] : [150, 215, 165];
-const name = ['graphics', ...['enemy', 'planned', 'empty', 'smooth'].filter(has)].join('-');
+const name = ['graphics', ...['enemy', 'planned', 'empty', 'smooth', 'top'].filter(has)].join('-');
 const browser = await chromium.launch({ channel: 'msedge' });
 try {
   const page = await browser.newPage({ viewport: { width: 1590, height: 500 } });
