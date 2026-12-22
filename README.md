@@ -7,22 +7,22 @@
 
 *Operational sketching with APP-6(E) symbology.* A browser app for drawing military operational sketches with **APP-6(E)** symbols, and for building an operational planning sheet around them. It works fully offline and keeps all project data in your own browser.
 
-> **Status: in development (version 0.8.0).** You can make planning sheets, draw on them, find, fill in and place single APP-6(E) symbols, save your own as favourites, draw the lines and areas of the standard, plan phases and tasks on the sheet, save projects and templates as files, and export or print the sheet and its sketches. **Not every drawing has been checked against the standard** (see the [roadmap](#roadmap)), so do not rely on the app for real work yet. The app is not hosted online yet; the zip version runs it on your own computer.
+> **Version 1.0.0.** Open it at **https://endstate.tdelta.nl** and click Install, or run the zip version on your own computer. You can make planning sheets, draw on them, place APP-6(E) symbols and the lines and areas of the standard, plan phases and tasks on the sheet, save projects and templates as files, and export or print the sheet and its sketches. **Not every drawing has been checked against the standard**, and the app says so for each symbol, line and area: check what you use before you rely on it.
 
 ![A planning sheet with a sketch of friendly and hostile units](docs/phase4/screenshots/02-sheet.png)
 
 ![A phase line selected in a sketch with a boundary, an attack arrow, an assembly area and an obstacle](docs/phase5/screenshots/02-selected-line.png)
 
-## What works now
+## What it does
 
 - **Projects:** an operational planning sheet or a blank canvas, on A0 to A6 or a custom size in mm. Projects are saved automatically in the browser, and with Save now or Ctrl+S.
 - **Project files:** export a project as one `.endstate` file, optionally protected with a password (AES-256), and import it in any browser or on another computer. Rename, duplicate, export and delete projects from the start screen, which also says when each was last exported and suggests a backup after 7 days.
 - **Templates:** save a project's structure (paper, sheet layout and labels, frames, layers, phase names; no content) as a template, start new projects from it, and export or import templates as files.
 - **Recovery:** changes that were not stored because the browser or computer stopped are offered back when the project is opened again. A damaged project opens read-only, with the list of problems and its data as a file.
-- **Planning sheet:** blocks with editable text, renamable labels and movable dividers.
+- **Planning sheet:** blocks with editable text, renamable labels and movable dividers. Text that does not fit its block is marked.
 - **Sketches:** any number per project, in frames you can move and resize, or across the whole page. Draw on them directly on the sheet or opened full-size, and duplicate them.
 - **Drawing:** freehand, lines, arrows, polylines, rectangles, circles, ellipses, polygons, filled areas and text, with colours, line styles and transparency. Lines and arrows can be bent into an arc. Select, move, rotate, resize, duplicate and delete one or many objects.
-- **APP-6(E) symbols:** place land units, equipment, installations, individuals, activities and single control points by clicking or dragging. Move, resize and duplicate them; rotate only the few that the standard lets rotate.
+- **APP-6(E) symbols:** place land units, equipment, installations, individuals, activities and single control points by clicking or dragging. Move, resize and duplicate them; rotate only the few that the standard lets rotate. A unit placed in an attack arrow is attached to it and moves with it.
 - **Symbol builder:** set identity, status, echelon or mobility, headquarters, modifiers and text fields, with a live preview. Only what the standard allows for that symbol is offered. Placed symbols are edited in the same way, also several at once. Rest the pointer on a symbol to read its details.
 - **Symbol library:** browse the standard's own categories, or search by name, code or military abbreviation ("APC", "CIMIC", "MSR"). A card shows each symbol's official name, code, category and possible modifiers, and whether its drawing has been checked.
 - **Lines and areas (tactical graphics):** boundaries, phase lines, areas, attack arrows, obstacles and more, all 302 in the standard's control measures. Find one by name, code or abbreviation, fill in its fields and click its points; move, add and delete points afterwards, or draw it smooth. A person has checked **only part** of their drawings against the standard (95 of 302), and one still shows a grey "Symbol not available" box.
@@ -47,22 +47,11 @@
 
 ![The export dialog: a sketch fitted to the project's paper, as PDF, with the marking](docs/phase8/screenshots/03-export-dialog.png)
 
-## What it will do when finished
+## Where it runs
 
-- **Operational sketches** on real paper sizes (A0 to A6 and custom sizes up to about 5 m), drawn with:
-  - APP-6(E) land symbols
-  - tactical graphics (boundaries, phase lines, assembly areas, and so on)
-  - general drawing tools
-- **Planning sheet:** blocks for the order (Opdracht), Role / Effect / End state, a timeline, sketch frames and assigned tasks. The sheet labels are Dutch by default and can be renamed.
-- **Layers and folders:** up to 10 layers per sketch, with unlimited folders.
-- **Phases and tasks** linked to the sketches, with phase lines on the sheet. A planning timeline with milestones and events comes later.
-- **Export** to exact-size vector PDF, and to PNG, JPG and SVG.
-- **Dark, tactical interface** around a print-accurate white sheet.
-- **Offline and private:**
-  - installs as an app (PWA) and runs without a network connection
-  - tested in Microsoft Edge and Google Chrome on Windows; Firefox too, apart from installing (Firefox cannot install apps on a computer; it runs the app as a page, offline too); Safari, Macs, phones and tablets not yet
-  - project data never leaves the browser
-  - projects are saved and shared as `.endstate` files
+- Installs as an app (PWA) and runs without a network connection. Project data never leaves the browser; projects are shared as `.endstate` files.
+- Tested in Microsoft Edge and Google Chrome on Windows, and in Firefox apart from installing (Firefox cannot install apps on a computer; it runs the app as a page, offline too).
+- Not yet: Safari and Macs, phones and tablets (a phase of its own comes next), symbols outside the land domain, and a planning timeline with milestones and events.
 
 ## Symbols
 
@@ -93,7 +82,7 @@ npm run package       # builds out/endstate-<version>.zip (app/ + start.cmd)
 npm run check:deploy -- <hostname>   # checks a hosted copy: HTTPS, headers, caching, icons (read-only)
 ```
 
-**Hosting:** the app is prepared for Cloudflare Workers with static assets (only files, no server). Nothing is deployed yet; the steps are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+**Hosting:** https://endstate.tdelta.nl, on Cloudflare Workers with static assets (only files, no server). Every push to `main` is deployed; the steps are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 **Zip version:** extract it and double-click `start.cmd`. It serves the app on `http://localhost:8765` (always this port, because browser data belongs to that address). Once the app is opened or installed, it also starts without the launcher.
 
@@ -103,11 +92,12 @@ npm run check:deploy -- <hostname>   # checks a hosted copy: HTTPS, headers, cac
 |---|---|
 | `docs/master-prompt.md` | Full product requirements |
 | `CLAUDE.md` | Decisions made since the requirements, and current status |
-| `PHASE0_REPORT.md` to `PHASE8_REPORT.md` | Phase reports: feasibility, design, interface, drawing, symbols, lines and areas, phases and tasks, project files, export and printing |
+| `PHASE0_REPORT.md` to `PHASE9_REPORT.md` | Phase reports: feasibility, design, interface, drawing, symbols, lines and areas, phases and tasks, project files, export and printing, testing |
 | `brand/` | Endstate logo, icons, fonts and colours; rules in `brand/docs/BRAND.md`, report in `docs/endstate-report.md` |
 | `src/` | The app, one folder per module, each with a README |
 | `e2e/`, `launcher/`, `scripts/` | End-to-end tests, the zip launcher, build helpers |
 | `docs/phase2/`, `docs/phase3/` | Plans and screenshots of those phases |
+| `docs/phase9/` | Plan and test matrix of the testing phase |
 | `docs/phase8/` | Plan and screenshots of export, printing and the classification marking |
 | `docs/phase7/` | Plan and screenshots of project files, templates and recovery |
 | `docs/DEPLOYMENT.md`, `wrangler.jsonc`, `public/_headers` | Hosting on Cloudflare: the steps, the configuration, and the security policy |
@@ -123,7 +113,7 @@ npm run check:deploy -- <hostname>   # checks a hosted copy: HTTPS, headers, cac
 
 ## Technology
 
-TypeScript, React and Vite; the planning sheet in HTML at mm scale, and sketches in SVG; IndexedDB storage (Dexie), with data checked by Zod; project files are zipped with fflate and encrypted with the browser's own Web Crypto. PDF export uses jsPDF and svg2pdf.js; PNG and JPG are drawn from the same SVG in the browser. Hosting is prepared as a static site on Cloudflare with a strict Content-Security-Policy, with the zip-and-launcher version as the second route.
+TypeScript, React and Vite; the planning sheet in HTML at mm scale, and sketches in SVG; IndexedDB storage (Dexie), with data checked by Zod; project files are zipped with fflate and encrypted with the browser's own Web Crypto. PDF export uses jsPDF and svg2pdf.js; PNG and JPG are drawn from the same SVG in the browser. Hosting is a static site on Cloudflare with a strict Content-Security-Policy, with the zip-and-launcher version as the second route.
 
 ## Roadmap
 
@@ -138,4 +128,5 @@ TypeScript, React and Vite; the planning sheet in HTML at mm scale, and sketches
 | 6 | Phases, tasks, phase lines on the sheet | Done (`PHASE6_REPORT.md`; plan `docs/phase6/plan.md` and `plan-rework.md`) |
 | 7 | Projects, autosave, import/export, installation | Done and approved (`PHASE7_REPORT.md`; plan `docs/phase7/plan.md`) |
 | 8 | Export and printing | Done and approved (`PHASE8_REPORT.md`; plan `docs/phase8/plan.md`) |
-| 9 | Testing and refinement | |
+| 9 | Testing and refinement | Done (`PHASE9_REPORT.md`; plan `docs/phase9/plan.md`); version 1.0.0 |
+| next | Phones and tablets | Not started |
